@@ -3212,3 +3212,261 @@ async function toggleSessionResults(sessionKey, element) {
     resultContainer.innerHTML = '<div class="text-center text-danger small py-3">ระบบเชื่อมต่อผลการแข่งขันไม่พร้อมใช้งาน</div>';
   }
 }
+// =========================================================
+// 📸 ADMIN HD PREDICTION SHEET IMAGE GENERATOR (STYLE: RACE BADGE + DARK GRID)
+// =========================================================
+function loadCorsImage(url) {
+  return new Promise((resolve) => {
+    if (!url) { resolve(null); return; }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+async function exportAdminPredictionsImage() {
+  triggerHaptic();
+  const pin = document.getElementById("adminPin")?.value;
+  const raceId = document.getElementById("adRaceCheck")?.value;
+  const btn = document.getElementById("btnExportPredImg");
+
+  if (!pin) { showToast("กรุณากรอก Admin PIN ด้านบนก่อนครับ", "error"); return; }
+  if (!raceId) { showToast("กรุณาเลือกสนามในช่องเช็กคนส่งคำทายก่อนครับ", "error"); return; }
+
+  const oldHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>กำลังวาด...';
+  }
+
+  try {
+    const res = await callGAS("adminExportPredictions", { pin: pin, raceId: raceId });
+    if (!res || !res.success) {
+      showToast(res?.msg || "ไม่สามารถดึงข้อมูลคำทายได้", "error");
+      return;
+    }
+
+    const rows = res.rows || [];
+    if (rows.length === 0) {
+      showToast("ยังไม่มีผู้เล่นส่งคำทายในสนามนี้ครับ", "error");
+      return;
+    }
+
+    const isSprint = String(res.raceType || "").toLowerCase() === "sprint";
+    const cleanTitle = String(res.raceName || raceId)
+      .replace(/\s*\(\s*main(?:\s*gp|\s*race)?\s*\)/gi, "")
+      .replace(/\s*grand\s*prix/gi, "")
+      .trim();
+
+    let flagCode = "";
+    const lowerName = String(res.raceName || "").toLowerCase();
+    if (typeof COUNTRY_FLAGS !== "undefined") {
+      Object.keys(COUNTRY_FLAGS).forEach(k => {
+        if (lowerName.includes(k)) flagCode = COUNTRY_FLAGS[k];
+      });
+    }
+    const flagImg = flagCode ? await loadCorsImage(`https://flagcdn.com/w80/${flagCode}.png`) : null;
+
+    // ตั้งค่าขนาดตารางความละเอียดสูง (Retina 2x คมกริบเวลาส่งเข้า LINE)
+    const scale = 2;
+    const padX = 24;
+    const topBarH = 74;
+    const headerRowH = 40;
+    const rowH = 50;
+
+    const colWidths = isSprint
+      ? [220, 235, 235, 235, 235]          // PLAYER, P1, P2, P3, P4
+      : [215, 225, 225, 225, 225, 225];    // PLAYER, P1, P2, P3, P4, FL
+
+    const tableW = colWidths.reduce((a, b) => a + b, 0);
+    const totalW = tableW + padX * 2;
+    const totalH = topBarH + headerRowH + (rows.length * rowH) + 26;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = totalW * scale;
+    canvas.height = totalH * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    // 1. พื้นหลังสีดำสนิทเหมือนภาพต้นฉบับ
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, totalW, totalH);
+
+    // 2. วาดป้ายแคปซูลมุมซ้ายบน: [ Race | ชื่อสนาม + ธงชาติ ] สไตล์เดียวกับภาพแนบ!
+    const badgeX = padX;
+    const badgeY = 16;
+    const badgeH = 42;
+    const prefixText = isSprint ? "Sprint" : "Race";
+
+    ctx.font = "700 24px 'Kanit', 'Titillium Web', sans-serif";
+    const prefixW = ctx.measureText(prefixText).width + 24;
+    const raceLabelW = ctx.measureText(cleanTitle).width + (flagImg ? 54 : 24);
+    const totalBadgeW = prefixW + raceLabelW;
+
+    // กรอบชมพูอ่อนด้านขวา (พื้นหลังป้ายรวม)
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(badgeX, badgeY, totalBadgeW, badgeH, 8);
+    ctx.fillStyle = "#f8d7da";
+    ctx.fill();
+
+    // แถบสีแดงสดฝั่งคำว่า Race
+    ctx.beginPath();
+    ctx.roundRect(badgeX, badgeY, prefixW, badgeH, [8, 0, 0, 8]);
+    ctx.fillStyle = "#d91e18";
+    ctx.fill();
+
+    // ข้อความ "Race" สีขาว
+    ctx.fillStyle = "#ffffff";
+    ctx.textBaseline = "middle";
+    ctx.fillText(prefixText, badgeX + 12, badgeY + badgeH / 2 + 1);
+
+    // ข้อความชื่อประเทศ สีน้ำตาลแดงเข้มตามต้นฉบับ
+    ctx.fillStyle = "#2b0b0e";
+    ctx.fillText(cleanTitle, badgeX + prefixW + 12, badgeY + badgeH / 2 + 1);
+
+    // วาดธงชาติท้ายป้าย
+    if (flagImg) {
+      const fw = 30, fh = 20;
+      const fx = badgeX + prefixW + ctx.measureText(cleanTitle).width + 20;
+      const fy = badgeY + (badgeH - fh) / 2;
+      ctx.drawImage(flagImg, fx, fy, fw, fh);
+      ctx.strokeStyle = "rgba(0,0,0,0.25)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(fx, fy, fw, fh);
+    }
+    ctx.restore();
+
+    // ข้อความจำนวนคนส่งมุมขวาบนจางๆ
+    ctx.font = "600 14px 'Rajdhani', 'Kanit', sans-serif";
+    ctx.fillStyle = "#64748b";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`F1 PREDICTOR 2026 • ${rows.length} PLAYERS`, totalW - padX, badgeY + badgeH / 2);
+    ctx.textAlign = "left";
+
+    // 3. วาดหัวตาราง (Header Row)
+    const tableTop = topBarH;
+    const headers = isSprint
+      ? ["PLAYER", "P1", "P2", "P3", "P4"]
+      : ["PLAYER", "P1", "P2", "P3", "P4", "FASTEST LAP"];
+    const headerColors = ["#94a3b8", "#f59e0b", "#cbd5e1", "#fb923c", "#94a3b8", "#c084fc"];
+
+    ctx.fillStyle = "#0f1117";
+    ctx.fillRect(padX, tableTop, tableW, headerRowH);
+
+    let curX = padX;
+    headers.forEach((hText, colIdx) => {
+      ctx.font = "700 14px 'Rajdhani', 'Titillium Web', sans-serif";
+      ctx.fillStyle = headerColors[colIdx] || "#94a3b8";
+      ctx.textBaseline = "middle";
+      ctx.fillText(hText, curX + 14, tableTop + headerRowH / 2 + 1);
+      curX += colWidths[colIdx];
+    });
+
+    // 4. วาดแถวข้อมูลคำทายของแต่ละคน
+    rows.forEach((r, rowIdx) => {
+      const y = tableTop + headerRowH + rowIdx * rowH;
+
+      // สลับสีพื้นหลังจางมากๆ เพื่อให้ไล่สายตาตรงบรรทัดได้ง่ายบนพื้นดำ
+      ctx.fillStyle = rowIdx % 2 === 0 ? "#030304" : "#090b10";
+      ctx.fillRect(padX, y, tableW, rowH);
+
+      const cells = isSprint
+        ? [r.player, r.p1, r.p2, r.p3, r.p4]
+        : [r.player, r.p1, r.p2, r.p3, r.p4, r.fl || "-"];
+
+      let cx = padX;
+      cells.forEach((val, cIdx) => {
+        const cellW = colWidths[cIdx];
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cx + 2, y, cellW - 6, rowH);
+        ctx.clip();
+
+        if (cIdx === 0) {
+          // ชื่อผู้เล่น (รองรับ Emoji ครบทุกตัว)
+          ctx.font = "600 18px 'Kanit', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.fillStyle = "#f1f5f9";
+          ctx.textBaseline = "middle";
+          ctx.fillText(val, cx + 12, y + rowH / 2 + 1);
+        } else {
+          // ชื่อนักแข่ง + ขีดสีประจำทีมเล็กๆ ด้านหน้า
+          const dColor = (typeof DRIVER_INFO !== "undefined" && DRIVER_INFO[val])
+            ? DRIVER_INFO[val].color
+            : null;
+
+          let textOffsetX = cx + 12;
+          if (dColor) {
+            ctx.fillStyle = dColor;
+            ctx.fillRect(cx + 10, y + 15, 3, rowH - 30);
+            textOffsetX = cx + 20;
+          }
+
+          ctx.font = "400 18px 'Inter', 'Helvetica Neue', 'Kanit', sans-serif";
+          ctx.fillStyle = "#e2e8f0";
+          ctx.textBaseline = "middle";
+          ctx.fillText(val || "-", textOffsetX, y + rowH / 2 + 1);
+        }
+        ctx.restore();
+        cx += cellW;
+      });
+    });
+
+    // 5. ตีเส้นตารางสีเทาเข้มคมกริบเหมือนภาพต้นฉบับ
+    const totalTableH = headerRowH + rows.length * rowH;
+    ctx.strokeStyle = "#2b2f3a";
+    ctx.lineWidth = 1;
+
+    // เส้นแนวนอน
+    for (let i = 0; i <= rows.length; i++) {
+      const lineY = tableTop + headerRowH + i * rowH;
+      ctx.beginPath();
+      ctx.moveTo(padX, lineY);
+      ctx.lineTo(padX + tableW, lineY);
+      ctx.stroke();
+    }
+    // เส้นแนวตั้ง
+    let vx = padX;
+    for (let c = 0; c <= colWidths.length; c++) {
+      ctx.beginPath();
+      ctx.moveTo(vx, tableTop);
+      ctx.lineTo(vx, tableTop + totalTableH);
+      ctx.stroke();
+      if (c < colWidths.length) vx += colWidths[c];
+    }
+    // กรอบนอกสุดของตาราง
+    ctx.strokeRect(padX, tableTop, tableW, totalTableH);
+
+    // 6. แปลงเป็น PNG แสดงตัวอย่างใน Modal (กดค้างเซฟรูปบน iPhone ได้ทันที) + สั่งดาวน์โหลดไฟล์อัตโนมัติ
+    const dataUrl = canvas.toDataURL("image/png");
+    const safeFileRace = cleanTitle.replace(/[^a-z0-9]/gi, "_") || raceId;
+
+    // เปิดโชว์ใน Image Preview Modal เพื่อให้บนมือถือแตะค้าง "บันทึกรูปภาพ" หรือแชร์เข้า LINE ได้สะดวกที่สุด
+    const previewEl = document.getElementById("previewImageSrc");
+    if (previewEl && imagePreviewModalInstance) {
+      previewEl.src = dataUrl;
+      imagePreviewModalInstance.show();
+    }
+
+    // สั่งดาวน์โหลดไฟล์ .png อัตโนมัติสำหรับ PC / Android
+    const link = document.createElement("a");
+    link.download = `F1_Predictions_${safeFileRace}.png`;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    showToast("สร้างรูปตารางคำทายสำเร็จ! (แตะค้างที่รูปเพื่อบันทึกบนมือถือได้ทันที)", "success");
+  } catch (err) {
+    console.error("Export Image Error:", err);
+    showToast("สร้างรูปไม่สำเร็จ: " + err.message, "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    }
+  }
+}
