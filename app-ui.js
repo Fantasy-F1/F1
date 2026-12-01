@@ -3235,6 +3235,16 @@ async function exportAdminPredictionsImage() {
   if (!pin) { showToast("กรุณากรอก Admin PIN ด้านบนก่อนครับ", "error"); return; }
   if (!raceId) { showToast("กรุณาเลือกสนามในช่องเช็กคนส่งคำทายก่อนครับ", "error"); return; }
 
+  // 🔒 ดักเช็กเวลา Parc Fermé ฝั่งหน้าบ้านก่อนเลย (แอดมินเป็นผู้เล่นร่วมลีก ห้ามดูโพยก่อนหมดเวลา!)
+  const targetRace = (Array.isArray(globalRaces) ? globalRaces : []).find(r => r.id === raceId);
+  if (targetRace && String(targetRace.status || "").toUpperCase() === "OPEN") {
+    const dlDate = targetRace.deadline ? parseThaiDeadline(targetRace.deadline) : null;
+    if (!dlDate || isNaN(dlDate.getTime()) || Date.now() <= dlDate.getTime()) {
+      showToast("🔒 PARC FERMÉ: ส่งออกรูปโพยได้หลังจากหมดเวลาทายผลเท่านั้นครับ!", "error");
+      return;
+    }
+  }
+
   const oldHtml = btn ? btn.innerHTML : "";
   if (btn) {
     btn.disabled = true;
