@@ -470,22 +470,20 @@ function showTab(tabId, el) {
 
   // 🚀 [ใหม่] เลื่อนหน้าจอไปที่สนาม NEXT อัตโนมัติเมื่อกดแท็บ SCHEDULE
   // (หมายเหตุ: ถ้า ID แท็บตารางเวลาของคุณไม่ใช่ 'tab-schedule' ให้แก้ชื่อให้ตรงนะครับ)
-  if (tabId === 'tab-schedule') { 
+    if (tabId === 'tab-schedule') { 
     setTimeout(function() {
       const scheduleContainer = document.getElementById(tabId);
       if (scheduleContainer) {
-        // ค้นหา Element ทุกตัวในหน้านี้
         const elements = scheduleContainer.querySelectorAll('*');
         for (let i = 0; i < elements.length; i++) {
-          // ดักจับคำว่า 'NEXT' ที่เราใช้เป็นป้าย
-          if (elements[i].textContent.trim() === 'NEXT') {
-            // เลื่อนการ์ดนั้นมาไว้ตรงกลางจอ (center) แบบนุ่มนวล (smooth)
+          const badgeTxt = elements[i].textContent.trim();
+          if (badgeTxt === 'LIVE' || badgeTxt === 'NEXT') {
             elements[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
-            break; // เจอแล้วหยุดหา
+            break;
           }
         }
       }
-    }, 150); // หน่วงเวลาเล็กน้อย 0.15 วิ ให้หน้าต่างแสดงผลเสร็จก่อนแล้วค่อยเลื่อน
+    }, 150);
   }
 }
 function forceRefreshData() { 
@@ -2914,14 +2912,24 @@ async function renderScheduleTab() {
   const container = document.getElementById('scheduleListContainer');
   if (!container || !globalRaces || globalRaces.length === 0) return;
 
-  const now = new Date();
+    const now = new Date();
   let nextRaceId = null;
 
   // คัดกรองเอาเฉพาะแถวที่เป็น Main Race เพื่อไม่ให้การ์ดแสดงเบิ้ลกับแถว Sprint
   const weekendRaces = globalRaces.filter(r => r.id.includes('-MAIN') || r.type === 'Main');
 
-  const upcomingRaces = weekendRaces.filter(r => r.deadline && new Date(r.deadline) > now);
-  if (upcomingRaces.length > 0) nextRaceId = upcomingRaces[0].id;
+  // ตรึงสนามปัจจุบันไว้ตลอดวันเสาร์-อาทิตย์จนกว่าจะจบสุดสัปดาห์หรือคำนวณคะแนนแล้ว
+  const activeOrUpcoming = weekendRaces.filter(r => {
+    if (String(r.status || '').toUpperCase() === 'CALCULATED') return false;
+    const dl = r.deadline ? (typeof parseThaiDeadline === 'function' ? parseThaiDeadline(r.deadline) : new Date(r.deadline)) : null;
+    if (!dl || isNaN(dl.getTime())) return false;
+    const addDaysToSun = dl.getDay() === 6 ? 1 : (dl.getDay() === 5 ? 2 : 0);
+    const endOfSunday = new Date(dl.getFullYear(), dl.getMonth(), dl.getDate() + addDaysToSun, 23, 59, 59, 999);
+    const postRaceBuffer = new Date(dl.getTime() + 5 * 3600 * 1000);
+    const weekendFinish = postRaceBuffer > endOfSunday ? postRaceBuffer : endOfSunday;
+    return now <= weekendFinish;
+  });
+  if (activeOrUpcoming.length > 0) nextRaceId = activeOrUpcoming[0].id;
 
   let openF1Meetings = [];
   try {
@@ -3016,7 +3024,38 @@ async function renderScheduleTab() {
     // 4. ผูก Event เปิด Modal 
     const clickAction = `onclick="openWeekendTimetable('${race.id}', '${shortCountryName.replace(/'/g, "\\'")}', '${officialName.replace(/'/g, "\\'")}', '${flagCode}', '${coverImgSrc}', '${modalTrackImgSrc}', '${apiMatch ? apiMatch.meeting_key : ''}')"`;
     
-    if (isNext) {
+        if (isNext) {
+      let isLiveWeekend = false;
+      const dlObj = race.deadline ? (typeof parseThaiDeadline === 'function' ? parseThaiDeadline(race.deadline) : new Date(race.deadline)) : null;
+      let wkStart = null;
+      let wkEnd = null;
+
+      if (apiMatch && apiMatch.date_start) {
+        const sDate = new Date(apiMatch.date_start);
+        wkStart = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate(), 0, 0, 0, 0);
+        wkEnd = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate() + 2, 23, 59, 59, 999);
+        if (dlObj && !isNaN(dlObj.getTime())) {
+          const postRace = new Date(dlObj.getTime() + 5 * 3600 * 1000);
+          if (postRace > wkEnd) wkEnd = postRace;
+        }
+      } else if (dlObj && !isNaN(dlObj.getTime())) {
+        const backToFri = dlObj.getDay() === 6 ? 1 : (dlObj.getDay() === 0 ? 2 : (dlObj.getDay() === 1 ? 3 : 2));
+        const fwdToSun = dlObj.getDay() === 6 ? 1 : (dlObj.getDay() === 5 ? 2 : 0);
+        wkStart = new Date(dlObj.getFullYear(), dlObj.getMonth(), dlObj.getDate() - backToFri, 0, 0, 0, 0);
+        const sunEnd = new Date(dlObj.getFullYear(), dlObj.getMonth(), dlObj.getDate() + fwdToSun, 23, 59, 59, 999);
+        const postRace = new Date(dlObj.getTime() + 5 * 3600 * 1000);
+        wkEnd = postRace > sunEnd ? postRace : sunEnd;
+      }
+
+      if (wkStart && wkEnd && now >= wkStart && now <= wkEnd) {
+        isLiveWeekend = true;
+      }
+
+      const badgeLabel = isLiveWeekend ? 'LIVE' : 'NEXT';
+      const badgeStyle = isLiveWeekend
+        ? 'background: linear-gradient(135deg, #0088ff 0%, #00c6ff 100%); box-shadow: 0 0 12px rgba(0, 198, 255, 0.6);'
+        : 'background-color: #e10600;';
+
       html += `
         <div class="card border-0 rounded-4 overflow-hidden position-relative shadow-lg" ${clickAction} style="margin-bottom: 6px; min-height: 220px; cursor: pointer;">
           
@@ -3025,7 +3064,7 @@ async function renderScheduleTab() {
           <div class="position-absolute w-100 h-100 z-1" style="background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.2) 40%, transparent 60%, rgba(0,0,0,0.9) 100%); pointer-events: none;"></div>
 
           <div class="position-absolute top-0 end-0 z-3 m-3">
-            <span class="badge text-white px-3 py-2 shadow" style="background-color: #e10600; font-size: 0.85rem; letter-spacing: 1.5px; border-radius: 6px;">NEXT</span>
+            <span class="badge text-white px-3 py-2 shadow" style="${badgeStyle} font-size: 0.85rem; font-weight: 800; letter-spacing: 1.5px; border-radius: 6px;">${badgeLabel}</span>
           </div>
 
           <div class="position-absolute top-0 start-0 p-3 z-2 w-75">
