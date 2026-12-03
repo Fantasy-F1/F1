@@ -2,9 +2,9 @@
 // 🏎️ F1 PREDICTOR 2026 - SERVICE WORKER (PWA ENGINE v5)
 // ====================================================================
 
-const APP_CACHE_NAME = 'f1-app-shell-v11';
-const IMG_CACHE_NAME = 'f1-media-cache-v11';
-const CDN_CACHE_NAME = 'f1-cdn-assets-v11';
+const APP_CACHE_NAME = 'f1-app-shell-v16';
+const IMG_CACHE_NAME = 'f1-media-cache-v16';
+const CDN_CACHE_NAME = 'f1-cdn-assets-v16';
 const ACTIVE_CACHES = [APP_CACHE_NAME, IMG_CACHE_NAME, CDN_CACHE_NAME];
 const MAX_IMAGE_CACHE_ITEMS = 120;
 
@@ -93,8 +93,8 @@ self.addEventListener('fetch', event => {
 
   const urlObj = new URL(req.url);
 
-  // 🎯 กฎที่ 1: ปล่อยผ่าน API สดทั้งหมด ไม่ยุ่งเกี่ยวกับระบบแคชของ SW
-  if (BYPASS_DOMAINS.some(domain => urlObj.hostname.includes(domain))) {
+    // 🎯 กฎที่ 1: ปล่อยผ่าน API สดทั้งหมด และรูปที่ดึงแบบ CORS สำหรับวาดลง Canvas โพย HD
+  if (BYPASS_DOMAINS.some(domain => urlObj.hostname.includes(domain)) || urlObj.searchParams.has('cors_export')) {
     return;
   }
 

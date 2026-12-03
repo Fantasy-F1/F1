@@ -4416,3 +4416,313 @@ body {
 #driverHeroModal .modal-header {
   padding-top: calc(16px + env(safe-area-inset-top, 12px)) !important;
 }
+/* ดันโลโก้ F1 และปุ่มกากบาท X ลงมาพ้นรอยบาก Dynamic Island อย่างสวยงามพอดีเป๊ะ */
+#driverHeroModal .modal-header {
+  padding-top: calc(16px + env(safe-area-inset-top, 12px)) !important;
+}
+
+/* =========================================================
+   🛡️ FIA RACE CONTROL ADMIN CONSOLE (UPGRADED UI/UX)
+   ========================================================= */
+.admin-rc-modal {
+  background: linear-gradient(165deg, #131620 0%, #090b10 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-top: 3px solid var(--f1-red, #e10600) !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+
+.admin-rc-header {
+  padding: 16px 16px 12px 16px;
+  background: rgba(8, 10, 15, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.rc-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e10600;
+  box-shadow: 0 0 10px #e10600;
+  animation: hudBlink 1.6s infinite ease-in-out;
+}
+
+/* Security PIN Bar */
+.admin-pin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #07080c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 6px 10px 6px 12px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.admin-pin-bar.unlocked {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.12);
+}
+.admin-pin-status {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  color: #64748b;
+}
+.admin-pin-bar.unlocked .admin-pin-status {
+  color: #34d399;
+}
+.admin-pin-input {
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.95rem;
+  letter-spacing: 3px;
+  text-align: right;
+  width: 150px;
+  outline: none;
+}
+.admin-pin-input::placeholder {
+  letter-spacing: 0.8px;
+  font-size: 0.72rem;
+  color: rgba(148, 163, 184, 0.5);
+}
+.btn-pin-eye {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  padding: 2px 6px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.btn-pin-eye:hover { color: #f8fafc; }
+
+/* Segmented Sub-Tabs */
+.admin-seg-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  background: #06070a;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.admin-seg-btn {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 4px;
+  color: #64748b;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.2s ease;
+}
+.admin-seg-btn i { font-size: 0.88rem; }
+.admin-seg-btn.active {
+  background: linear-gradient(135deg, rgba(225, 6, 0, 0.24) 0%, rgba(24, 27, 38, 0.95) 100%);
+  color: #ffffff;
+  border: 1px solid rgba(225, 6, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.admin-seg-btn.active i { color: #ff4d4d; }
+
+/* Unified Carbon Panel Cards */
+.admin-panel-card {
+  position: relative;
+  background: linear-gradient(145deg, rgba(22, 25, 35, 0.85) 0%, rgba(11, 13, 19, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 15px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+.admin-panel-card::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: 3px;
+}
+.admin-panel-card.accent-red::before { background: #e10600; box-shadow: 2px 0 10px rgba(225, 6, 0, 0.5); }
+.admin-panel-card.accent-cyan::before { background: #0dcaf0; box-shadow: 2px 0 10px rgba(13, 202, 240, 0.5); }
+.admin-panel-card.accent-gold::before { background: #f59e0b; box-shadow: 2px 0 10px rgba(245, 158, 11, 0.5); }
+.admin-panel-card.accent-purple::before { background: #a855f7; box-shadow: 2px 0 10px rgba(168, 85, 247, 0.5); }
+.admin-panel-card.accent-subtle::before { background: #475569; }
+
+.admin-card-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+}
+.admin-card-sub {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.admin-field-label {
+  display: block;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.6px;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.admin-select,
+.admin-input {
+  background-color: #0b0d13 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 9px !important;
+  color: #f8fafc !important;
+  font-size: 0.84rem !important;
+  padding: 9px 12px !important;
+}
+.admin-select:focus,
+.admin-input:focus {
+  border-color: rgba(225, 6, 0, 0.6) !important;
+  box-shadow: 0 0 0 2px rgba(225, 6, 0, 0.18) !important;
+}
+
+/* Driver Dropdown Team Color Strip */
+.admin-driver-select-wrap {
+  position: relative;
+  border-radius: 9px;
+  border-left: 3px solid var(--sel-team-color, transparent);
+  transition: border-color 0.2s ease;
+}
+.admin-driver-select-wrap.dup-error .admin-select {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.25) !important;
+}
+
+.admin-dup-alert {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.admin-danger-zone {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+/* Action Buttons */
+.btn-rc-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f8fafc;
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 20px;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.btn-rc-pill.btn-rc-red {
+  background: rgba(225, 6, 0, 0.15);
+  border-color: rgba(225, 6, 0, 0.45);
+  color: #ff6b6b;
+}
+.btn-rc-pill.btn-rc-red:hover { background: #e10600; color: #fff; }
+.btn-rc-pill.btn-rc-gold {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+}
+.btn-rc-pill.btn-rc-gold:hover { background: #f59e0b; color: #000; }
+
+.btn-rc-block {
+  width: 100%;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+.btn-rc-cyan { background: rgba(13, 202, 240, 0.14); border-color: rgba(13, 202, 240, 0.4); color: #38bdf8; }
+.btn-rc-cyan:hover { background: #0dcaf0; color: #000; }
+.btn-rc-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
+.btn-rc-green:hover { filter: brightness(1.08); }
+.btn-rc-gold { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
+.btn-rc-gold:hover { background: #f59e0b; color: #000; }
+.btn-rc-purple { background: rgba(168, 85, 247, 0.18); border-color: rgba(168, 85, 247, 0.45); color: #d8b4fe; }
+.btn-rc-purple:hover { background: #9333ea; color: #fff; }
+.btn-rc-outline { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); color: #cbd5e1; }
+.btn-rc-outline:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+/* Submissions Progress & Pill Boxes */
+.admin-progress-box {
+  background: #080a0f;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.admin-progress-track {
+  width: 100%;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.admin-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0dcaf0, #10b981);
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+.admin-sub-box {
+  background: #080a0f;
+  border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.admin-sub-box.pending-box { border-left: 3px solid #ef4444; }
+.admin-sub-box.submitted-box { border-left: 3px solid #10b981; }
+
+.admin-pending-chip {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fecaca;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Media Live Thumbnail Row */
+.admin-media-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-media-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #07080c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+  cursor: pointer;
+  display: none;
+}
+.admin-media-thumb.loaded {
+  display: block;
+}

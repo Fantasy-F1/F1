@@ -771,85 +771,268 @@
   <div class="modal fade" id="breakdownModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content f1-card border-success text-white"><div class="modal-header border-secondary"><h6 class="modal-title f1-font text-success"><i class="fa-solid fa-square-poll-vertical me-2"></i>RACE RESULT & SCORE BREAKDOWN</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body" id="breakdownBody">กำลังคำนวณผลการตรวจคะแนน...</div></div></div></div>
   <div class="modal fade" id="statsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content f1-card border-secondary text-white"><div class="modal-header border-secondary"><h6 class="modal-title f1-font text-warning"><i class="fa-solid fa-chart-simple me-2"></i>PLAYER CAREER STATS</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body text-center" id="statsBody">กำลังประมวลผลสถิติ...</div></div></div></div>
   
+      <!-- =========================================================
+       🏎️ FIA RACE CONTROL ADMIN CONSOLE (UPGRADED UI/UX)
+       ========================================================= -->
   <div class="modal fade" id="adminModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content f1-card border-danger text-white">
-        <div class="modal-header border-secondary">
-          <h6 class="modal-title f1-font text-danger"><i class="fa-solid fa-shield-halved me-2"></i>ADMIN PANEL</h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3"><input type="password" id="adminPin" class="form-control text-center fs-5" placeholder="Admin PIN" required></div>
-          
-          <div class="p-2 border border-primary rounded mb-3 bg-black">
-            <span class="small text-primary fw-bold"><i class="fa-solid fa-link me-1"></i>อัปเดตลิงก์รูปภาพ & อัตราต่อรอง</span>
-            <div class="mt-2 mb-2"><select id="adMediaRace" class="form-select form-select-sm" onchange="onAdminMediaRaceChange()"></select></div>
-            <input type="url" id="adTrackImgUrl" class="form-control form-control-sm mb-2" placeholder="URL รูปปกสนาม / โปสเตอร์ (โชว์หน้าทายผล)">
-            <input type="url" id="adPracticeUrl" class="form-control form-control-sm mb-2" placeholder="URL รูปผลซ้อมรวม">
-            <div class="row g-2 mb-2">
-              <div class="col-6"><input type="url" id="adQuali2025Url" class="form-control form-control-sm" placeholder="URL Quali ปีก่อน"></div>
-              <div class="col-6"><input type="url" id="adRace2025Url" class="form-control form-control-sm" placeholder="URL Race ปีก่อน"></div>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content f1-card admin-rc-modal text-white">
+        
+        <!-- 1. Sticky Header + Security PIN Bar + Segmented Nav -->
+        <div class="admin-rc-header">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="rc-pulse-dot"></span>
+              <h6 class="modal-title f1-font text-white m-0" style="letter-spacing: 1.5px; font-weight: 900;">
+                FIA RACE CONTROL <span class="text-danger">CONSOLE</span>
+              </h6>
             </div>
-            <input type="url" id="adExtLink" class="form-control form-control-sm mb-2" placeholder="URL อัตราต่อรอง">
-            <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="handleAdminSaveMediaLinks()">บันทึกลิงก์ทั้งหมด</button>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
           </div>
-          
-                    <div class="p-2 border border-info rounded mb-3 bg-black">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="small text-info fw-bold">เช็กคนส่ง & ส่งออกรูปโพย</span>
-              <div class="d-flex gap-1">
-                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="checkAdminSubmissions()">เช็กสถานะ</button>
-                <button type="button" id="btnExportPredImg" class="btn btn-sm btn-success py-0 px-2 fw-bold" onclick="exportAdminPredictionsImage()">
-                  <i class="fa-solid fa-image me-1"></i>สร้างรูปโพย
-                </button>
-              </div>
-            </div>
-            <select id="adRaceCheck" class="form-select form-select-sm mb-2"></select>
 
-            <div id="subStatusContainer" style="display: none;">
-              <div class="d-flex justify-content-between small text-secondary mb-2" id="subStatusSummary"></div>
-              <div class="mb-2 p-2 rounded bg-dark border border-danger">
-                <div class="d-flex justify-content-between align-items-center mb-1"><span class="small text-danger fw-bold">ยังไม่ส่ง (<span id="cntPending">0</span>):</span><button type="button" class="btn btn-xs btn-outline-warning py-0 px-1" onclick="copyPendingList()">ก๊อปปี้ไปทวง</button></div>
-                <div id="listPending" class="small text-white">-</div>
+          <!-- Security Authorization Bar -->
+          <div class="admin-pin-bar" id="adminPinWrapper">
+            <div class="d-flex align-items-center gap-2">
+              <i class="fa-solid fa-lock text-secondary" id="adminPinIcon"></i>
+              <span class="admin-pin-status" id="adminPinStatusText">LOCKED</span>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-grow-1 justify-content-end">
+              <input type="password" id="adminPin" class="admin-pin-input" placeholder="ENTER ADMIN PIN" oninput="updateAdminPinStatus()" autocomplete="off" required>
+              <button type="button" class="btn-pin-eye" onclick="toggleAdminPinVisibility()" title="Show/Hide PIN">
+                <i class="fa-regular fa-eye" id="adminPinEyeIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Segmented Sub-Tabs (4 โหมดการทำงาน) -->
+          <div class="admin-seg-nav mt-3">
+            <button type="button" class="admin-seg-btn active" onclick="switchAdminTab('ad-tab-results', this)">
+              <i class="fa-solid fa-flag-checkered"></i><span>RESULTS</span>
+            </button>
+            <button type="button" class="admin-seg-btn" onclick="switchAdminTab('ad-tab-subs', this)">
+              <i class="fa-solid fa-users-viewfinder"></i><span>SUBS</span>
+            </button>
+            <button type="button" class="admin-seg-btn" onclick="switchAdminTab('ad-tab-schedule', this)">
+              <i class="fa-regular fa-calendar-check"></i><span>SCHEDULE</span>
+            </button>
+            <button type="button" class="admin-seg-btn" onclick="switchAdminTab('ad-tab-media', this)">
+              <i class="fa-solid fa-photo-film"></i><span>MEDIA</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Modal Body -->
+        <div class="modal-body p-3">
+
+          <!-- [TAB 1] บันทึกผลการแข่งขัน & ตัดคะแนน -->
+          <div id="ad-tab-results" class="admin-sub-pane">
+            <form onsubmit="handleAdminSubmit(event)">
+              <div class="admin-panel-card accent-red">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                  <div>
+                    <div class="admin-card-title"><i class="fa-solid fa-trophy text-warning me-2"></i>OFFICIAL CLASSIFICATION</div>
+                    <div class="admin-card-sub">ระบุผลการแข่งขันจริงเพื่อตัดคะแนนผู้เล่นทั้งลีก</div>
+                  </div>
+                  <button type="button" id="btnApiFetch" class="btn-rc-pill btn-rc-red" onclick="handleFetchOfficialResults()">
+                    <i class="fa-solid fa-satellite-dish me-1"></i>ดึงผลจริง API
+                  </button>
+                </div>
+
+                <label class="admin-field-label">TARGET GRAND PRIX</label>
+                <select id="adminRace" class="form-select admin-select mb-3" required onchange="onAdminRaceChange()"></select>
+
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-1">1</span> P1 WINNER</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP1">
+                      <select id="adP1" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-2">2</span> P2 SECOND</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP2">
+                      <select id="adP2" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-3">3</span> P3 THIRD</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP3">
+                      <select id="adP3" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-4">4</span> P4 FOURTH</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP4">
+                      <select id="adP4" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="adminDupWarning" class="admin-dup-alert mb-3" style="display: none;">
+                  <i class="fa-solid fa-triangle-exclamation me-2"></i>พบรายชื่อนักแข่งซ้ำกันในอันดับ P1 - P4 กรุณาตรวจสอบ!
+                </div>
+
+                <div class="mb-3" id="adminFlWrapper">
+                  <label class="admin-field-label"><span class="pos-badge pos-fl"><i class="fa-solid fa-bolt"></i></span> FASTEST LAP (+1 PT)</label>
+                  <div class="admin-driver-select-wrap" id="wrap-adFL">
+                    <select id="adFL" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
+                  </div>
+                </div>
+
+                <label class="admin-field-label">OFFICIAL REFERENCE URL (OPTIONAL)</label>
+                <input type="url" id="adLink" class="form-control admin-input mb-3" placeholder="https://www.formula1.com/...">
+
+                <div class="admin-danger-zone">
+                  <button type="submit" id="btnAdmin" class="btn btn-race w-100 f1-font">
+                    <i class="fa-solid fa-calculator me-2"></i>บันทึกผล & สำรองข้อมูล & ตัดคะแนน
+                  </button>
+                </div>
               </div>
-              <div class="p-2 rounded bg-dark border border-success">
-                <div class="small text-success fw-bold mb-1">ส่งเรียบร้อยแล้ว (<span id="cntSubmitted">0</span>):</div>
-                <div id="listSubmitted" class="small text-secondary" style="max-height: 90px; overflow-y: auto;">-</div>
+            </form>
+          </div>
+
+          <!-- [TAB 2] เช็กคนส่ง & สร้างรูปโพย HD -->
+          <div id="ad-tab-subs" class="admin-sub-pane" style="display: none;">
+            <div class="admin-panel-card accent-cyan">
+              <div class="admin-card-title mb-1"><i class="fa-solid fa-clipboard-check text-info me-2"></i>SUBMISSION STATUS & POSTER</div>
+              <div class="admin-card-sub mb-3">ตรวจสอบผู้เล่นที่ยังไม่ส่งโพย และส่งออกโปสเตอร์ Broadcast 4K</div>
+
+              <label class="admin-field-label">เลือกสนามแข่งขัน</label>
+              <select id="adRaceCheck" class="form-select admin-select mb-3"></select>
+
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <button type="button" class="btn-rc-block btn-rc-cyan" onclick="checkAdminSubmissions()">
+                    <i class="fa-solid fa-magnifying-glass me-1"></i>เช็กสถานะคนส่ง
+                  </button>
+                </div>
+                <div class="col-6">
+                  <button type="button" id="btnExportPredImg" class="btn-rc-block btn-rc-green" onclick="exportAdminPredictionsImage()">
+                    <i class="fa-solid fa-image me-1"></i>สร้างรูปโพย HD
+                  </button>
+                </div>
+              </div>
+
+              <div id="subStatusContainer" style="display: none;">
+                <div class="admin-progress-box mb-3">
+                  <div class="d-flex justify-content-between align-items-center small mb-1">
+                    <span class="text-secondary" id="subStatusSummary">กำลังตรวจสอบ...</span>
+                    <span class="fw-bold text-info f1-font" id="subProgressPct">0%</span>
+                  </div>
+                  <div class="admin-progress-track">
+                    <div class="admin-progress-fill" id="subProgressBar" style="width: 0%;"></div>
+                  </div>
+                </div>
+
+                <div class="admin-sub-box pending-box mb-2">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-danger fw-bold"><i class="fa-solid fa-clock me-1"></i>ยังไม่ส่ง (<span id="cntPending">0</span>)</span>
+                    <button type="button" class="btn-rc-pill btn-rc-gold" onclick="copyPendingList()">
+                      <i class="fa-regular fa-copy me-1"></i>ก๊อปปี้ไปทวง
+                    </button>
+                  </div>
+                  <div id="listPending" class="d-flex flex-wrap gap-1 small text-white">-</div>
+                </div>
+
+                <div class="admin-sub-box submitted-box">
+                  <div class="small text-success fw-bold mb-2"><i class="fa-solid fa-circle-check me-1"></i>ส่งเรียบร้อยแล้ว (<span id="cntSubmitted">0</span>)</div>
+                  <div id="listSubmitted" class="small text-secondary" style="max-height: 140px; overflow-y: auto;">-</div>
+                </div>
               </div>
             </div>
           </div>
-          
-          <div class="p-2 border border-warning rounded mb-3 bg-black">
-            <div class="d-flex justify-content-between align-items-center mb-2"><span class="small text-warning fw-bold">จัดการปฏิทินแข่งขัน</span></div>
-            <div class="row g-2 mb-3">
-              <div class="col-8"><input type="number" id="adSeasonYear" class="form-control form-control-sm" value="2027"></div>
-              <div class="col-4"><button type="button" class="btn btn-sm btn-warning w-100 fw-bold" onclick="handleAdminSetupNewSeason()">ดึงตาราง</button></div>
+
+          <!-- [TAB 3] จัดการปฏิทิน & เวลาปิดรับ -->
+          <div id="ad-tab-schedule" class="admin-sub-pane" style="display: none;">
+            <div class="admin-panel-card accent-gold mb-3">
+              <div class="admin-card-title mb-1"><i class="fa-solid fa-stopwatch text-warning me-2"></i>RACE STATUS & PARC FERMÉ</div>
+              <div class="admin-card-sub mb-3">ตั้งเวลาปิดรับคำทาย (Deadline) และเปิด/ปิดสถานะสนาม</div>
+
+              <label class="admin-field-label">เลือกสนามแข่งขัน</label>
+              <select id="adRaceDead" class="form-select admin-select mb-3" onchange="onAdminDeadlineRaceChange()"></select>
+
+              <div class="row g-2 mb-3">
+                <div class="col-7">
+                  <label class="admin-field-label">DEADLINE (เวลาไทย)</label>
+                  <input type="datetime-local" id="adNewDead" class="form-control admin-input">
+                </div>
+                <div class="col-5">
+                  <label class="admin-field-label">STATUS</label>
+                  <select id="adNewStatus" class="form-select admin-select">
+                    <option value="OPEN">🟢 OPEN (เปิด)</option>
+                    <option value="CLOSED">🔴 CLOSED (ปิด)</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="button" class="btn-rc-block btn-rc-gold" onclick="handleAdminDeadline()">
+                <i class="fa-solid fa-floppy-disk me-1"></i>บันทึกอัปเดตสนาม
+              </button>
             </div>
-            <hr class="border-secondary mt-1 mb-2">
-            <select id="adRaceDead" class="form-select form-select-sm mb-2"></select>
-            <div class="row g-2 mb-2">
-              <div class="col-7"><input type="datetime-local" id="adNewDead" class="form-control form-control-sm"></div>
-              <div class="col-5"><select id="adNewStatus" class="form-select form-select-sm"><option value="OPEN">OPEN (เปิด)</option><option value="CLOSED">CLOSED (ปิด)</option></select></div>
+
+            <div class="admin-panel-card accent-subtle">
+              <div class="admin-card-title mb-1"><i class="fa-solid fa-calendar-plus text-secondary me-2"></i>SEASON CALENDAR SYNC</div>
+              <div class="admin-card-sub mb-2">ซิงค์ตารางการแข่งขันฤดูกาลใหม่จาก API เข้าสู่ Google Sheets</div>
+              <div class="row g-2 align-items-center">
+                <div class="col-7">
+                  <input type="number" id="adSeasonYear" class="form-control admin-input text-center fw-bold" value="2027">
+                </div>
+                <div class="col-5">
+                  <button type="button" class="btn-rc-block btn-rc-outline" onclick="handleAdminSetupNewSeason()">
+                    <i class="fa-solid fa-cloud-arrow-down me-1"></i>ดึงตาราง
+                  </button>
+                </div>
+              </div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-warning w-100" onclick="handleAdminDeadline()">บันทึกอัปเดตสนาม</button>
           </div>
-          
-          <form onsubmit="handleAdminSubmit(event)">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <label class="form-label text-danger fw-bold m-0">บันทึกผลแข่ง & ตัดคะแนน</label>
-              <button type="button" id="btnApiFetch" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="handleFetchOfficialResults()">ดึงผลจริง API</button>
+
+          <!-- [TAB 4] อัปเดตลิงก์รูปภาพ & อัตราต่อรอง -->
+          <div id="ad-tab-media" class="admin-sub-pane" style="display: none;">
+            <div class="admin-panel-card accent-purple">
+              <div class="admin-card-title mb-1"><i class="fa-solid fa-images text-purple me-2"></i>CIRCUIT MEDIA & ODDS LINKS</div>
+              <div class="admin-card-sub mb-3">จัดการรูปแบนเนอร์สนาม ผลซ้อม ผลปีก่อน พร้อมพรีวิวเช็กภาพสด</div>
+
+              <label class="admin-field-label">เลือกสนามที่ต้องการอัปเดตสื่อ</label>
+              <select id="adMediaRace" class="form-select admin-select mb-3" onchange="onAdminMediaRaceChange()"></select>
+
+              <label class="admin-field-label">1. รูปปกสนาม / โปสเตอร์ (หน้าทายผล)</label>
+              <div class="admin-media-row mb-2">
+                <input type="url" id="adTrackImgUrl" class="form-control admin-input" placeholder="วางลิงก์ Google Drive หรือ URL รูปภาพ" oninput="refreshAdminMediaThumbs()">
+                <img id="thumb-adTrackImgUrl" class="admin-media-thumb" src="" alt="" onclick="previewTrackImageById('thumb-adTrackImgUrl')">
+              </div>
+
+              <label class="admin-field-label">2. รูปผลการซ้อมรวม (Practice Sessions)</label>
+              <div class="admin-media-row mb-2">
+                <input type="url" id="adPracticeUrl" class="form-control admin-input" placeholder="URL รูปผลซ้อมรวม" oninput="refreshAdminMediaThumbs()">
+                <img id="thumb-adPracticeUrl" class="admin-media-thumb" src="" alt="" onclick="previewTrackImageById('thumb-adPracticeUrl')">
+              </div>
+
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="admin-field-label">3. QUALI ปีก่อน</label>
+                  <div class="admin-media-row">
+                    <input type="url" id="adQuali2025Url" class="form-control admin-input" placeholder="URL Quali" oninput="refreshAdminMediaThumbs()">
+                    <img id="thumb-adQuali2025Url" class="admin-media-thumb" src="" alt="" onclick="previewTrackImageById('thumb-adQuali2025Url')">
+                  </div>
+                </div>
+                <div class="col-6">
+                  <label class="admin-field-label">4. MAIN RACE ปีก่อน</label>
+                  <div class="admin-media-row">
+                    <input type="url" id="adRace2025Url" class="form-control admin-input" placeholder="URL Race" oninput="refreshAdminMediaThumbs()">
+                    <img id="thumb-adRace2025Url" class="admin-media-thumb" src="" alt="" onclick="previewTrackImageById('thumb-adRace2025Url')">
+                  </div>
+                </div>
+              </div>
+
+              <label class="admin-field-label mt-1">5. ลิงก์อัตราต่อรองการแข่งขัน (External URL)</label>
+              <input type="url" id="adExtLink" class="form-control admin-input mb-3" placeholder="https://...">
+
+              <button type="button" class="btn-rc-block btn-rc-purple" onclick="handleAdminSaveMediaLinks()">
+                <i class="fa-solid fa-cloud-arrow-up me-1"></i>บันทึกลิงก์สื่อทั้งหมด
+              </button>
             </div>
-            <select id="adminRace" class="form-select mb-3" required onchange="onAdminRaceChange()"></select>
-            <div class="row g-2 mb-3">
-              <div class="col-6"><label class="form-label"><span class="pos-badge pos-1">1</span> P1</label><select id="adP1" class="form-select driver-opt" required></select></div>
-              <div class="col-6"><label class="form-label"><span class="pos-badge pos-2">2</span> P2</label><select id="adP2" class="form-select driver-opt" required></select></div>
-              <div class="col-6"><label class="form-label"><span class="pos-badge pos-3">3</span> P3</label><select id="adP3" class="form-select driver-opt" required></select></div>
-              <div class="col-6"><label class="form-label"><span class="pos-badge pos-4">4</span> P4</label><select id="adP4" class="form-select driver-opt" required></select></div>
-            </div>
-            <div class="mb-3" id="adminFlWrapper"><label class="form-label"><span class="pos-badge pos-fl"><i class="fa-solid fa-bolt"></i></span> Fastest Lap</label><select id="adFL" class="form-select driver-opt"></select></div>
-            <input type="url" id="adLink" class="form-control mb-3" placeholder="Official URL">
-            <button type="submit" id="btnAdmin" class="btn btn-race w-100 f1-font">บันทึกผล & สำรองข้อมูล & ตัดคะแนน</button>
-          </form>
+          </div>
+
         </div>
       </div>
     </div>

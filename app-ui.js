@@ -508,6 +508,7 @@ function onAdminMediaRaceChange() {
     document.getElementById('adRace2025Url').value = ""; 
     document.getElementById('adExtLink').value = ""; 
   }
+  if (typeof refreshAdminMediaThumbs === 'function') refreshAdminMediaThumbs();
 }
 
 function onAdminRaceChange() {
@@ -1559,13 +1560,17 @@ function matchDriverOption(selectId, apiName) {
   const cleanApi = apiName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); 
   for (let i = 0; i < select.options.length; i++) {
     if (select.options[i].value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim() === cleanApi) { 
-      select.selectedIndex = i; return; 
+      select.selectedIndex = i; 
+      if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
+      return; 
     } 
   }
   const lastName = cleanApi.split(" ").pop(); 
   for (let i = 0; i < select.options.length; i++) {
     if (select.options[i].value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().includes(lastName)) { 
-      select.selectedIndex = i; return; 
+      select.selectedIndex = i; 
+      if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
+      return; 
     } 
   }
 }
@@ -1656,17 +1661,24 @@ async function handleFetchOfficialResults() {
 
 function checkAdminSubmissions() { 
   const pin = document.getElementById('adminPin').value, raceId = document.getElementById('adRaceCheck').value; 
-  if (!pin || !raceId) return; 
+  if (!pin) { showToast('กรุณากรอก Admin PIN ด้านบนสุดก่อนครับ', 'error'); return; }
+  if (!raceId) { showToast('กรุณาเลือกสนามที่ต้องการตรวจสอบก่อนครับ', 'error'); return; }
   document.getElementById('subStatusContainer').style.display = 'block'; 
-  document.getElementById('subStatusSummary').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>'; 
+  document.getElementById('subStatusSummary').innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>กำลังซิงค์รายชื่อ...'; 
   callGAS("adminGetSubmissionStatus", { pin: pin, raceId: raceId }).then(function(res) { 
     if (!res.success) { showToast(res.msg, 'error'); document.getElementById('subStatusContainer').style.display = 'none'; return; } 
     lastPendingList = res.pending || []; 
-    document.getElementById('subStatusSummary').innerHTML = 'รวม: <strong>' + res.total + '</strong> | ส่งแล้ว: <strong class="text-success">' + res.submittedCount + '</strong> | ค้าง: <strong class="text-danger">' + res.pendingCount + '</strong>'; 
+    const pct = res.total > 0 ? Math.round((res.submittedCount / res.total) * 100) : 0;
+    const pctEl = document.getElementById('subProgressPct');
+    const barEl = document.getElementById('subProgressBar');
+    if (pctEl) pctEl.innerText = pct + '%';
+    if (barEl) barEl.style.width = pct + '%';
+
+    document.getElementById('subStatusSummary').innerHTML = 'ทั้งหมด <strong class="text-white">' + res.total + '</strong> | ส่งแล้ว <strong class="text-success">' + res.submittedCount + '</strong> | ค้าง <strong class="text-danger">' + res.pendingCount + '</strong>'; 
     document.getElementById('cntPending').innerText = res.pendingCount; 
     document.getElementById('cntSubmitted').innerText = res.submittedCount; 
-    document.getElementById('listPending').innerHTML = res.pending.length ? res.pending.map(function(name) { return '<span class="badge bg-danger text-white me-1 mb-1">' + name + '</span>'; }).join('') : '<span class="text-success small">ส่งครบทุกคนแล้ว!</span>'; 
-    document.getElementById('listSubmitted').innerHTML = res.submitted.length ? res.submitted.map(function(s) { return '<div class="d-flex justify-content-between py-1 border-bottom border-secondary"><span class="text-white">✅ ' + s.name + '</span><span class="text-secondary">' + s.time + '</span></div>'; }).join('') : 'ยังไม่มีใครส่ง'; 
+    document.getElementById('listPending').innerHTML = res.pending.length ? res.pending.map(function(name) { return '<span class="admin-pending-chip">' + escapeHtml(name) + '</span>'; }).join('') : '<span class="text-success small">🎉 ส่งครบทุกคนแล้ว!</span>'; 
+    document.getElementById('listSubmitted').innerHTML = res.submitted.length ? res.submitted.map(function(s) { return '<div class="d-flex justify-content-between py-1 border-bottom border-dark"><span class="text-white">✅ ' + escapeHtml(s.name) + '</span><span class="text-secondary" style="font-family:\'Share Tech Mono\',monospace;">' + escapeHtml(s.time) + '</span></div>'; }).join('') : 'ยังไม่มีใครส่ง'; 
   }); 
 }
 
@@ -1791,17 +1803,35 @@ async function handlePrediction(e) {
 
 function handleAdminSubmit(e) { 
   e.preventDefault(); 
-  if (!confirm('ยืนยันบันทึกผลและตัดคะแนน?')) return; 
+  const pinVal = document.getElementById('adminPin').value;
+  if (!pinVal) { showToast('กรุณากรอก Admin PIN ด้านบนสุดก่อนครับ', 'error'); return; }
+
+  const p1 = document.getElementById('adP1').value,
+        p2 = document.getElementById('adP2').value,
+        p3 = document.getElementById('adP3').value,
+        p4 = document.getElementById('adP4').value;
+
+  if (new Set([p1, p2, p3, p4]).size < 4) {
+    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน P1 - P4 กรุณาตรวจสอบก่อนตัดคะแนน!', 'error');
+    return;
+  }
+
+  if (!confirm('ยืนยันบันทึกผลการแข่งขันและประมวลผลคะแนนทั้งลีก?')) return; 
   const btn = document.getElementById('btnAdmin'), 
         oldHtml = btn.innerHTML,
         rSel = document.getElementById('adminRace'); 
   btn.disabled = true; 
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังบันทึกและตัดคะแนน...';
 
-  callGAS("saveResultAndCalculate", { pin: document.getElementById('adminPin').value, resultData: { raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: document.getElementById('adP1').value, p2: document.getElementById('adP2').value, p3: document.getElementById('adP3').value, p4: document.getElementById('adP4').value, fl: document.getElementById('adFL').value, link: document.getElementById('adLink').value } })
+  callGAS("saveResultAndCalculate", { pin: pinVal, resultData: { raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, fl: document.getElementById('adFL').value, link: document.getElementById('adLink').value } })
     .then(function(res) { 
       showToast(res.msg, res.success ? 'success' : 'error'); 
-      if (res.success) { document.getElementById('adminPin').value = ''; adminModalInstance.hide(); forceRefreshData(); } 
+      if (res.success) { 
+        document.getElementById('adminPin').value = ''; 
+        updateAdminPinStatus();
+        adminModalInstance.hide(); 
+        forceRefreshData(); 
+      } 
     })
     .catch(function(err) {
       showToast('เกิดข้อผิดพลาดขณะตัดคะแนน: ' + err.message, 'error');
@@ -1810,6 +1840,114 @@ function handleAdminSubmit(e) {
       btn.disabled = false;
       btn.innerHTML = oldHtml;
     }); 
+}
+
+// --- ฟังก์ชันควบคุม UI เสริมสำหรับ FIA Race Control Admin Console ---
+function switchAdminTab(paneId, btnEl) {
+  triggerHaptic();
+  document.querySelectorAll('#adminModal .admin-sub-pane').forEach(function(el) {
+    el.style.display = 'none';
+  });
+  document.querySelectorAll('#adminModal .admin-seg-btn').forEach(function(b) {
+    b.classList.remove('active');
+  });
+  const target = document.getElementById(paneId);
+  if (target) target.style.display = 'block';
+  if (btnEl) btnEl.classList.add('active');
+}
+
+function updateAdminPinStatus() {
+  const pinInput = document.getElementById('adminPin');
+  const bar = document.getElementById('adminPinWrapper');
+  const icon = document.getElementById('adminPinIcon');
+  const statusTxt = document.getElementById('adminPinStatusText');
+  if (!pinInput || !bar) return;
+
+  if (pinInput.value.trim().length >= 4) {
+    bar.classList.add('unlocked');
+    if (icon) icon.className = 'fa-solid fa-unlock-keyhole text-success';
+    if (statusTxt) statusTxt.innerText = 'READY';
+  } else {
+    bar.classList.remove('unlocked');
+    if (icon) icon.className = 'fa-solid fa-lock text-secondary';
+    if (statusTxt) statusTxt.innerText = 'LOCKED';
+  }
+}
+
+function toggleAdminPinVisibility() {
+  const pinInput = document.getElementById('adminPin');
+  const eyeIcon = document.getElementById('adminPinEyeIcon');
+  if (!pinInput) return;
+  if (pinInput.type === 'password') {
+    pinInput.type = 'text';
+    if (eyeIcon) eyeIcon.className = 'fa-regular fa-eye-slash text-warning';
+  } else {
+    pinInput.type = 'password';
+    if (eyeIcon) eyeIcon.className = 'fa-regular fa-eye';
+  }
+}
+
+function syncAdminDriverSelects() {
+  const ids = ['adP1', 'adP2', 'adP3', 'adP4', 'adFL'];
+  const top4Vals = [];
+  ids.forEach(function(id, idx) {
+    const sel = document.getElementById(id);
+    const wrap = document.getElementById('wrap-' + id);
+    if (!sel || !wrap) return;
+    const val = sel.value;
+    const color = (val && typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[val]) ? DRIVER_INFO[val].color : 'transparent';
+    wrap.style.setProperty('--sel-team-color', color);
+    wrap.classList.remove('dup-error');
+    if (idx < 4 && val) top4Vals.push({ id: id, val: val });
+  });
+
+  // ตรวจจับชื่อนักแข่งซ้ำในช่อง P1 - P4
+  let hasDup = false;
+  top4Vals.forEach(function(item, i) {
+    const isDup = top4Vals.some(function(other, j) { return i !== j && other.val === item.val; });
+    if (isDup) {
+      hasDup = true;
+      const w = document.getElementById('wrap-' + item.id);
+      if (w) w.classList.add('dup-error');
+    }
+  });
+  const warnBox = document.getElementById('adminDupWarning');
+  if (warnBox) warnBox.style.display = hasDup ? 'block' : 'none';
+}
+
+function onAdminDeadlineRaceChange() {
+  const raceId = document.getElementById('adRaceDead').value;
+  const raceObj = globalRaces.find(function(r) { return r.id === raceId; });
+  if (!raceObj) return;
+  const statusEl = document.getElementById('adNewStatus');
+  if (statusEl && (raceObj.status === 'OPEN' || raceObj.status === 'CLOSED')) {
+    statusEl.value = raceObj.status;
+  }
+  const deadEl = document.getElementById('adNewDead');
+  if (deadEl && raceObj.deadline) {
+    const dt = parseThaiDeadline(raceObj.deadline);
+    if (dt && !isNaN(dt.getTime())) {
+      const pad = function(n) { return String(n).padStart(2, '0'); };
+      deadEl.value = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()) + 'T' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+    }
+  }
+}
+
+function refreshAdminMediaThumbs() {
+  ['adTrackImgUrl', 'adPracticeUrl', 'adQuali2025Url', 'adRace2025Url'].forEach(function(inputId) {
+    const inputEl = document.getElementById(inputId);
+    const thumbEl = document.getElementById('thumb-' + inputId);
+    if (!inputEl || !thumbEl) return;
+    const raw = inputEl.value.trim();
+    if (raw) {
+      thumbEl.src = getDriveDirectLink(raw);
+      thumbEl.classList.add('loaded');
+      thumbEl.onerror = function() { thumbEl.classList.remove('loaded'); };
+    } else {
+      thumbEl.src = '';
+      thumbEl.classList.remove('loaded');
+    }
+  });
 }
 
 function refreshRaceCenter() {
@@ -3495,11 +3633,29 @@ async function toggleSessionResults(sessionKey, element) {
 function loadCorsImage(url) {
   return new Promise((resolve) => {
     if (!url) { resolve(null); return; }
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
+
+    // 1. เติมพารามิเตอร์แยก URL ไม่ให้ชนกับ Opaque Cache เดิมใน Service Worker
+    const sep = url.includes("?") ? "&" : "?";
+    const corsUrl = url + sep + "cors_export=1";
+
+    const tryLoad = (targetSrc, isFallback) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.referrerPolicy = "no-referrer";
+      img.onload = () => resolve(img);
+      img.onerror = () => {
+        if (!isFallback) {
+          // 2. Fallback: หาก Google Drive บล็อก CORS บน Safari/iOS ให้ดึงผ่าน Image CORS Proxy อัตโนมัติ
+          const proxyUrl = "https://wsrv.nl/?url=" + encodeURIComponent(url) + "&output=png";
+          tryLoad(proxyUrl, true);
+        } else {
+          resolve(null);
+        }
+      };
+      img.src = targetSrc;
+    };
+
+    tryLoad(corsUrl, false);
   });
 }
 
