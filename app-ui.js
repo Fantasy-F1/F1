@@ -3867,7 +3867,7 @@ async function exportAdminPredictionsImage() {
           ctx.textBaseline = "middle";
           ctx.fillText(String(rowIdx + 1).padStart(2, "0"), cx + 16, y + rowH / 2 + 1);
 
-          ctx.font = "800 28px 'Kanit', 'Titillium Web', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.font = "800 30px 'Kanit', 'Titillium Web', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
           ctx.fillStyle = "#ffffff";
           ctx.fillText(val, cx + 52, y + rowH / 2 + 2, cellW - 62);
           } else {
@@ -3927,11 +3927,11 @@ async function exportAdminPredictionsImage() {
             ctx.textBaseline = "alphabetic";
             ctx.fillText(firstName, textX, midY - 7, maxTextW);
 
-            ctx.font = "900 27px 'Titillium Web', 'Rajdhani', sans-serif";
+            ctx.font = "900 29px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = cIdx === 5 ? "#f3e8ff" : "#ffffff";
             ctx.fillText(lastName, textX, midY + 21, maxTextW);
           } else {
-            ctx.font = "900 27px 'Titillium Web', 'Rajdhani', sans-serif";
+            ctx.font = "900 29px 'Titillium Web', 'Rajdhani', sans-serif";
             ctx.fillStyle = "#ffffff";
             ctx.textBaseline = "middle";
             ctx.fillText(lastName, textX, y + rowH / 2 + 2, maxTextW);
