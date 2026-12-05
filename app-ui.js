@@ -3112,58 +3112,553 @@ function loadCommunityPredictions() {
 // =========================================================
 // 📰 LATEST PADDOCK NEWS (ระบบดึงข่าวอัตโนมัติจาก RSS)
 // =========================================================
+let paddockNewsItemsCache = [];
+let currentNewsIndex = 0;
+let newsReaderModalInstance = null;
+let isNewsShowingThai = false;
+const newsThaiTranslationCache = {};
+
+function stripHtmlToCleanText(htmlStr) {
+  if (!htmlStr) return '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = htmlStr;
+  // แยกย่อหน้าให้อ่านง่ายและลบแท็ก HTML ที่ติดมาจาก RSS ออกทั้งหมด
+  tmp.querySelectorAll('script, style, figure, img, iframe').forEach(function(el) { el.remove(); });
+  return (tmp.textContent || tmp.innerText || '')
+    .replace(/\s+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+  const F1_NEWS_FEEDS = [
+  {
+    name: 'Formula1.com',
+    urls: [
+      'https://www.formula1.com/content/fom-website/en/latest/all.xml',
+      'https://www.formula1.com/en/latest/all.xml'
+    ]
+  },
+  {
+    name: 'Motorsport.com',
+    urls: [
+      'https://www.motorsport.com/rss/f1/news/'
+    ]
+  },
+  {
+    name: 'Crash.net',
+    urls: [
+      'https://www.crash.net/rssnewsfeeds/f1',
+      'https://www.crash.net/id/rss/1',
+      'https://rss.crash.net/crash_f1.xml'
+    ]
+  },
+  {
+    name: 'GPFans.com',
+    urls: [
+      'https://www.gpfans.com/en/rss.xml'
+    ]
+  },
+  {
+    name: 'F1i.com',
+    urls: [
+      'https://f1i.com/feed',
+      'https://en.f1i.com/news/feed'
+    ]
+  }
+];
+
+const newsOgImageMapCache = (function() {
+  try {
+    return JSON.parse(localStorage.getItem('f1_news_og_img_v1') || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+})();
+
+function normalizeNewsImgUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  let u = rawUrl.trim().replace(/&amp;/g, '&');
+  if (u.startsWith('//')) u = 'https:' + u;
+  if (!u.startsWith('http')) return '';
+  if (/1x1|pixel|spacer|avatar|icon/i.test(u)) return '';
+  return u;
+}
+
+function extractImgFromHtmlStr(htmlStr) {
+  if (!htmlStr) return '';
+  const str = String(htmlStr);
+  const patterns = [
+    /<img[^>]+(?:data-src|data-lazy-src|data-original)=["']([^"']+)["']/i,
+    /<img[^>]+srcset=["']([^"'\s,]+)/i,
+    /<img[^>]+src=["']([^"']+)["']/i
+  ];
+  for (let i = 0; i < patterns.length; i++) {
+    const m = str.match(patterns[i]);
+    if (m && m[1]) {
+      const clean = normalizeNewsImgUrl(m[1]);
+      if (clean) return clean;
+    }
+  }
+  return '';
+}
+
+function handleNewsImgFallback(imgEl, defaultCover) {
+  if (!imgEl) return;
+  const rawUrl = imgEl.dataset.rawSrc || '';
+  const stage = imgEl.dataset.fallbackStage || '0';
+  if (stage === '0' && rawUrl && rawUrl !== defaultCover && !rawUrl.includes('wsrv.nl')) {
+    imgEl.dataset.fallbackStage = '1';
+    imgEl.src = 'https://wsrv.nl/?url=' + encodeURIComponent(rawUrl) + '&w=900&output=webp';
+    return;
+  }
+  imgEl.onerror = null;
+  imgEl.src = defaultCover;
+}
+
+async function resolveArticleOgImage(articleUrl) {
+  if (!articleUrl || articleUrl === '#') return '';
+  if (newsOgImageMapCache[articleUrl]) return newsOgImageMapCache[articleUrl];
+
+  // ชั้นที่ 1: ดึงภาพปก og:image ผ่าน Microlink API
+  try {
+    const c1 = new AbortController();
+    const t1 = setTimeout(function() { c1.abort(); }, 4500);
+    const r1 = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(articleUrl), { signal: c1.signal })
+      .finally(function() { clearTimeout(t1); });
+    if (r1.ok) {
+      const j1 = await r1.json();
+      const found1 = normalizeNewsImgUrl(j1?.data?.image?.url || '');
+      if (found1) {
+        newsOgImageMapCache[articleUrl] = found1;
+        try { localStorage.setItem('f1_news_og_img_v1', JSON.stringify(newsOgImageMapCache)); } catch (e) {}
+        return found1;
+      }
+    }
+  } catch (e) {}
+
+  // ชั้นที่ 2: อ่านเมตาแท็ก og:image / twitter:image จากหน้าบทความต้นทาง
+  try {
+    const c2 = new AbortController();
+    const t2 = setTimeout(function() { c2.abort(); }, 5000);
+    const r2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(articleUrl), { signal: c2.signal })
+      .finally(function() { clearTimeout(t2); });
+    if (r2.ok) {
+      const html = (await r2.text()).substring(0, 35000);
+      const ogMatch = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i) ||
+                      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+      const found2 = ogMatch && ogMatch[1] ? normalizeNewsImgUrl(ogMatch[1]) : '';
+      if (found2) {
+        newsOgImageMapCache[articleUrl] = found2;
+        try { localStorage.setItem('f1_news_og_img_v1', JSON.stringify(newsOgImageMapCache)); } catch (e) {}
+        return found2;
+      }
+    }
+  } catch (e) {}
+
+  return '';
+}
+
+function hydrateMissingNewsImages(newsList, defaultCover) {
+  newsList.forEach(function(item, idx) {
+    if (!item || !item.link || (item.imgUrl && item.imgUrl !== defaultCover)) return;
+    resolveArticleOgImage(item.link).then(function(realImg) {
+      if (!realImg) return;
+      item.imgUrl = realImg;
+
+      const cardImgs = document.querySelectorAll('#newsScrollContainer .news-card-cinematic .news-bg-img');
+      if (cardImgs[idx]) {
+        cardImgs[idx].dataset.rawSrc = realImg;
+        cardImgs[idx].dataset.fallbackStage = '0';
+        cardImgs[idx].src = realImg;
+      }
+
+      const modalEl = document.getElementById('newsReaderModal');
+      if (modalEl && modalEl.classList.contains('show') && currentNewsIndex === idx) {
+        const heroImg = document.getElementById('nrHeroImg');
+        if (heroImg) {
+          heroImg.dataset.rawSrc = realImg;
+          heroImg.dataset.fallbackStage = '0';
+          heroImg.src = realImg;
+        }
+      }
+
+      try {
+        localStorage.setItem('f1_multi_paddock_news_v2', JSON.stringify({
+          timestamp: Date.now(),
+          items: paddockNewsItemsCache
+        }));
+      } catch (e) {}
+    });
+  });
+}
+
+function formatNewsRelativeTime(tsMs) {
+  const diffMins = Math.max(1, Math.floor((Date.now() - tsMs) / 60000));
+  const diffHrs = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays >= 1) return diffDays === 1 ? '1 day ago' : (diffDays + ' days ago');
+  if (diffHrs >= 1) return diffHrs === 1 ? '1 hour ago' : (diffHrs + ' hours ago');
+  return diffMins <= 2 ? 'Just now' : (diffMins + ' mins ago');
+}
+
+function parsePubDateToMs(rawDate) {
+  if (!rawDate) return Date.now();
+  const str = String(rawDate).trim();
+  let dt = new Date(str);
+  if (isNaN(dt.getTime())) {
+    const isoTry = str.replace(' ', 'T') + (str.includes('Z') || /[+-]\d{2}:?\d{2}$/.test(str) ? '' : 'Z');
+    dt = new Date(isoTry);
+  }
+  const ms = dt.getTime();
+  if (isNaN(ms)) return Date.now() - 3600000;
+  return Math.min(ms, Date.now());
+}
+
+async function fetchSingleFeedUrl(rssUrl, sourceName, defaultCover) {
+  try {
+    const ctrl1 = new AbortController();
+    const t1 = setTimeout(function() { ctrl1.abort(); }, 4500);
+    const api1 = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl);
+    const r1 = await fetch(api1, { signal: ctrl1.signal }).finally(function() { clearTimeout(t1); });
+    if (r1.ok) {
+      const d1 = await r1.json();
+      if (d1 && d1.status === 'ok' && Array.isArray(d1.items) && d1.items.length > 0) {
+        return d1.items.slice(0, 5).map(function(item) {
+          const rawBody = item.content || item.description || '';
+          const linkUrl = item.link || '#';
+          const pickedImg = normalizeNewsImgUrl(
+            (item.enclosure && (item.enclosure.link || item.enclosure.url || item.enclosure.thumbnail)) ||
+            item.thumbnail ||
+            extractImgFromHtmlStr(rawBody) ||
+            newsOgImageMapCache[linkUrl] ||
+            ''
+          );
+          const tsMs = parsePubDateToMs(item.pubDate);
+          const cleanDesc = stripHtmlToCleanText(rawBody);
+          return {
+            title: stripHtmlToCleanText(item.title || 'F1 Breaking News'),
+            summary: cleanDesc || 'Tap "Read more" below to read the full coverage from the paddock.',
+            imgUrl: pickedImg || defaultCover,
+            link: linkUrl,
+            pubMs: tsMs,
+            timeText: formatNewsRelativeTime(tsMs),
+            source: sourceName
+          };
+        });
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const ctrl2 = new AbortController();
+    const t2 = setTimeout(function() { ctrl2.abort(); }, 5500);
+    const api2 = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl);
+    const r2 = await fetch(api2, { signal: ctrl2.signal }).finally(function() { clearTimeout(t2); });
+    if (!r2.ok) return [];
+    const xmlText = await r2.text();
+    const xmlDoc = new DOMParser().parseFromString(xmlText, 'text/xml');
+    const nodes = Array.from(xmlDoc.querySelectorAll('item, entry')).slice(0, 5);
+    if (nodes.length === 0) return [];
+
+    return nodes.map(function(node) {
+      const titleRaw = node.querySelector('title')?.textContent || 'F1 Breaking News';
+      const linkNode = node.querySelector('link');
+      const linkHref = (linkNode?.getAttribute('href') || linkNode?.textContent || '#').trim();
+      const descRaw = node.querySelector('encoded, description, summary, content')?.textContent || '';
+      const pubRaw = node.querySelector('pubDate, published, updated')?.textContent || '';
+
+      let mediaImg = '';
+      const enc = node.querySelector('enclosure[url], content[url], thumbnail[url]');
+      if (enc && enc.getAttribute('url')) mediaImg = normalizeNewsImgUrl(enc.getAttribute('url'));
+      if (!mediaImg) {
+        const mediaNodes = node.getElementsByTagNameNS('*', 'content');
+        for (let k = 0; k < mediaNodes.length; k++) {
+          const u = normalizeNewsImgUrl(mediaNodes[k].getAttribute('url') || '');
+          if (u) { mediaImg = u; break; }
+        }
+      }
+      if (!mediaImg) {
+        const thumbNodes = node.getElementsByTagNameNS('*', 'thumbnail');
+        for (let k = 0; k < thumbNodes.length; k++) {
+          const u = normalizeNewsImgUrl(thumbNodes[k].getAttribute('url') || '');
+          if (u) { mediaImg = u; break; }
+        }
+      }
+      if (!mediaImg) mediaImg = extractImgFromHtmlStr(descRaw) || newsOgImageMapCache[linkHref] || '';
+
+      const tsMs = parsePubDateToMs(pubRaw);
+      const cleanDesc = stripHtmlToCleanText(descRaw);
+      return {
+        title: stripHtmlToCleanText(titleRaw),
+        summary: cleanDesc || 'Tap "Read more" below to read the full coverage from the paddock.',
+        imgUrl: mediaImg || defaultCover,
+        link: linkHref,
+        pubMs: tsMs,
+        timeText: formatNewsRelativeTime(tsMs),
+        source: sourceName
+      };
+    });
+  } catch (err) {
+    return [];
+  }
+}
+
+async function fetchSourceWithFallbackUrls(feedCfg, defaultCover) {
+  for (let i = 0; i < feedCfg.urls.length; i++) {
+    const items = await fetchSingleFeedUrl(feedCfg.urls[i], feedCfg.name, defaultCover);
+    if (items && items.length > 0) return items;
+  }
+  return [];
+}
+
+function renderPaddockNewsCardsDOM(newsList, defaultCover) {
+  const container = document.getElementById('newsScrollContainer');
+  if (!container) return;
+  paddockNewsItemsCache = newsList;
+  container.innerHTML = newsList.map(function(n, idx) {
+    const freshTime = n.pubMs ? formatNewsRelativeTime(n.pubMs) : n.timeText;
+    n.timeText = freshTime;
+    const finalImg = (n.imgUrl && n.imgUrl !== defaultCover) ? n.imgUrl : (newsOgImageMapCache[n.link] || defaultCover);
+    n.imgUrl = finalImg;
+    return `
+      <div class="news-card-cinematic" style="cursor:pointer;" onclick="openNewsReaderModal(${idx})">
+        <img src="${finalImg}" data-raw-src="${escapeHtml(finalImg)}" data-fallback-stage="0" referrerpolicy="no-referrer" class="news-bg-img" alt="News Image" loading="lazy" onerror="handleNewsImgFallback(this, '${defaultCover}')">
+        <div class="news-gradient-overlay"></div>
+        <div class="news-content-overlay">
+          <div style="color: #0dcaf0; font-size: 0.75rem; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
+            ${escapeHtml(freshTime)} • ${escapeHtml(n.source)}
+          </div>
+          <div class="news-headline-overlay">${escapeHtml(n.title)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  hydrateMissingNewsImages(newsList, defaultCover);
+}
+
 async function loadLatestNews() {
   const container = document.getElementById('newsScrollContainer');
   if (!container) return;
 
-  try {
-    const rssUrl = 'https://www.motorsport.com/rss/f1/news/';
-    const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&api_key=`;
-    
-    const response = await fetch(apiUrl);
-    const data = await response.json();
+  const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+  const cacheKey = 'f1_multi_paddock_news_v2';
 
-    if (data.status !== 'ok' || !data.items || data.items.length === 0) {
-      container.innerHTML = '<div class="text-secondary small py-5 text-center w-100">ไม่สามารถเชื่อมต่อศูนย์ข่าวได้</div>';
+  let hasRenderedCache = false;
+  try {
+    const cachedRaw = localStorage.getItem(cacheKey);
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        renderPaddockNewsCardsDOM(parsed.items, defaultCover);
+        hasRenderedCache = true;
+        if (parsed.timestamp && (Date.now() - parsed.timestamp < 600000)) {
+          return;
+        }
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const results = await Promise.allSettled(
+      F1_NEWS_FEEDS.map(function(cfg) {
+        return fetchSourceWithFallbackUrls(cfg, defaultCover);
+      })
+    );
+
+    let merged = [];
+    results.forEach(function(res) {
+      if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+        merged = merged.concat(res.value);
+      }
+    });
+
+    const seenTitles = new Set();
+    const skipPattern = /\b(bet builder|early bets|betting markets|gambling|casino)\b/i;
+    const cleaned = merged.filter(function(item) {
+      if (!item || !item.title || skipPattern.test(item.title)) return false;
+      const normTitle = item.title.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 45);
+      if (!normTitle || seenTitles.has(normTitle)) return false;
+      seenTitles.add(normTitle);
+      return true;
+    }).sort(function(a, b) {
+      return (b.pubMs || 0) - (a.pubMs || 0);
+    }).slice(0, 15);
+
+    if (cleaned.length === 0) {
+      if (!hasRenderedCache) {
+        container.innerHTML = '<div class="text-secondary small py-5 text-center w-100">ไม่สามารถเชื่อมต่อศูนย์ข่าวได้</div>';
+      }
       return;
     }
 
-    const latestNews = data.items.slice(0, 6);
-    let newsHtml = '';
-    
-    latestNews.forEach(item => {
-      let imgUrl = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
-      if (item.enclosure && item.enclosure.link) {
-        imgUrl = item.enclosure.link;
-      } else if (item.thumbnail) {
-        imgUrl = item.thumbnail;
-      }
-
-      const pubDate = new Date(item.pubDate.replace(' ', 'T'));
-      const diffHrs = Math.floor((new Date() - pubDate) / (1000 * 60 * 60));
-      const diffDays = Math.floor(diffHrs / 24);
-      let timeText = diffHrs < 1 ? 'Just now' : (diffHrs < 24 ? `${diffHrs} hrs ago` : `${diffDays} days ago`);
-
-      newsHtml += `
-        <a href="${item.link}" class="news-card-cinematic" target="_blank">
-          <img src="${imgUrl}" class="news-bg-img" alt="News Image" onerror="this.src='https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj'">
-          <div class="news-gradient-overlay"></div>
-          <div class="news-content-overlay">
-            <div style="color: #0dcaf0; font-size: 0.75rem; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
-              ${timeText} • Motorsport.com
-            </div>
-            <div class="news-headline-overlay">${item.title}</div>
-          </div>
-        </a>
-      `;
-    });
-
-    container.innerHTML = newsHtml;
-
+    renderPaddockNewsCardsDOM(cleaned, defaultCover);
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({
+        timestamp: Date.now(),
+        items: cleaned
+      }));
+    } catch (e) {}
   } catch (error) {
-    console.error("News Fetch Error:", error);
-    container.innerHTML = '<div class="text-danger small py-5 text-center w-100">เกิดข้อผิดพลาดในการโหลดข่าวสาร</div>';
+    console.error("Multi-News Fetch Error:", error);
+    if (!hasRenderedCache) {
+      container.innerHTML = '<div class="text-danger small py-5 text-center w-100">เกิดข้อผิดพลาดในการโหลดข่าวสาร</div>';
+    }
   }
+}
+
+function openNewsReaderModal(index, isSwiping) {
+  if (!paddockNewsItemsCache || !paddockNewsItemsCache[index]) return;
+  if (!isSwiping) triggerHaptic();
+
+  currentNewsIndex = index;
+  isNewsShowingThai = false;
+
+  const item = paddockNewsItemsCache[index];
+  const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+
+  const imgEl = document.getElementById('nrHeroImg');
+  if (imgEl) {
+    const heroSrc = (item.imgUrl && item.imgUrl !== defaultCover) ? item.imgUrl : (newsOgImageMapCache[item.link] || defaultCover);
+    imgEl.referrerPolicy = 'no-referrer';
+    imgEl.dataset.rawSrc = heroSrc;
+    imgEl.dataset.fallbackStage = '0';
+    imgEl.onerror = function() { handleNewsImgFallback(imgEl, defaultCover); };
+    imgEl.src = heroSrc;
+
+    if (heroSrc === defaultCover && item.link) {
+      resolveArticleOgImage(item.link).then(function(foundImg) {
+        if (foundImg && currentNewsIndex === index) {
+          item.imgUrl = foundImg;
+          imgEl.dataset.rawSrc = foundImg;
+          imgEl.dataset.fallbackStage = '0';
+          imgEl.src = foundImg;
+        }
+      });
+    }
+  }
+
+  document.getElementById('nrSourceName').textContent = item.source;
+  document.getElementById('nrSourceDomainLink').href = item.link;
+  document.getElementById('nrTitle').textContent = item.title;
+  document.getElementById('nrSummary').textContent = item.summary;
+  document.getElementById('nrTimeAgo').textContent = item.timeText;
+  document.getElementById('nrReadMoreBtn').href = item.link;
+
+  const trBtn = document.getElementById('nrTranslateBtn');
+  if (trBtn) trBtn.classList.remove('translated-active');
+
+  const scrollBody = document.getElementById('nrScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
+
+  const modalEl = document.getElementById('newsReaderModal');
+  if (!newsReaderModalInstance) {
+    newsReaderModalInstance = new bootstrap.Modal(modalEl);
+    initNewsReaderSwipe(modalEl);
+  }
+  if (!modalEl.classList.contains('show')) {
+    newsReaderModalInstance.show();
+  }
+}
+
+// ปุ่ม 文A มุมขวาล่าง: แปลพาดหัวข่าวและเนื้อหาสรุปเป็นภาษาไทยในหน้าแอปทันที! (กดซ้ำสลับกลับ EN)
+async function toggleNewsTranslation() {
+  triggerHaptic();
+  const item = paddockNewsItemsCache[currentNewsIndex];
+  if (!item) return;
+
+  const titleEl = document.getElementById('nrTitle');
+  const sumEl = document.getElementById('nrSummary');
+  const trBtn = document.getElementById('nrTranslateBtn');
+
+  if (isNewsShowingThai) {
+    isNewsShowingThai = false;
+    titleEl.textContent = item.title;
+    sumEl.textContent = item.summary;
+    if (trBtn) trBtn.classList.remove('translated-active');
+    return;
+  }
+
+  if (newsThaiTranslationCache[item.link]) {
+    isNewsShowingThai = true;
+    titleEl.textContent = newsThaiTranslationCache[item.link].title;
+    sumEl.textContent = newsThaiTranslationCache[item.link].summary;
+    if (trBtn) trBtn.classList.add('translated-active');
+    return;
+  }
+
+  if (trBtn) trBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="font-size:1.1rem;"></i>';
+
+  try {
+    const translateText = async function(txt) {
+      const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t&q=' + encodeURIComponent(txt);
+      const r = await fetch(url);
+      const j = await r.json();
+      return (j && Array.isArray(j[0])) ? j[0].map(function(seg) { return seg[0]; }).join('') : txt;
+    };
+
+    const [thTitle, thSummary] = await Promise.all([
+      translateText(item.title),
+      translateText(item.summary)
+    ]);
+
+    newsThaiTranslationCache[item.link] = { title: thTitle, summary: thSummary };
+    if (paddockNewsItemsCache[currentNewsIndex] === item) {
+      isNewsShowingThai = true;
+      titleEl.textContent = thTitle;
+      sumEl.textContent = thSummary;
+      if (trBtn) trBtn.classList.add('translated-active');
+    }
+  } catch (e) {
+    showToast('ไม่สามารถแปลภาษาได้ในขณะนี้', 'error');
+  } finally {
+    if (trBtn) trBtn.innerHTML = '<i class="fa-solid fa-language" style="font-size: 1.25rem;"></i>';
+  }
+}
+
+// ปุ่มแชร์ข่าวมุมขวาล่างสุด (รองรับ iOS/Android Native Share Sheet)
+async function shareCurrentNewsArticle() {
+  triggerHaptic();
+  const item = paddockNewsItemsCache[currentNewsIndex];
+  if (!item) return;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: item.title, text: item.title, url: item.link });
+      return;
+    } catch (e) {}
+  }
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(item.title + '\n' + item.link).then(function() {
+      showToast('คัดลอกลิงก์ข่าวเรียบร้อยแล้ว!', 'success');
+    });
+  }
+}
+
+// รองรับการปัดนิ้วซ้าย-ขวาเพื่อเลื่อนอ่านข่าวถัดไปได้ทันที
+function initNewsReaderSwipe(modalEl) {
+  const body = modalEl.querySelector('.bb-news-scroll-body');
+  if (!body || body.dataset.swipeBound === '1') return;
+  body.dataset.swipeBound = '1';
+
+  let sx = 0, sy = 0;
+  body.addEventListener('touchstart', function(e) {
+    if (e.changedTouches && e.changedTouches.length > 0) {
+      sx = e.changedTouches[0].screenX;
+      sy = e.changedTouches[0].screenY;
+    }
+  }, { passive: true });
+
+  body.addEventListener('touchend', function(e) {
+    if (!e.changedTouches || e.changedTouches.length === 0 || paddockNewsItemsCache.length <= 1) return;
+    const dx = e.changedTouches[0].screenX - sx;
+    const dy = e.changedTouches[0].screenY - sy;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const next = (currentNewsIndex + (dx < 0 ? 1 : -1) + paddockNewsItemsCache.length) % paddockNewsItemsCache.length;
+      openNewsReaderModal(next, true);
+    }
+  }, { passive: true });
 }
 
 // =========================================================
@@ -3301,112 +3796,211 @@ function getShortRaceCode(nameStr, fallbackIdx) {
   return cleaned ? cleaned.substring(0, 3).toUpperCase() : ("R" + fallbackIdx);
 }
 
-// ดึงประวัติอันดับจบจริง 7 สนามล่าสุดของนักแข่งทั้งกริด (โหลดครั้งเดียว จำแคช 30 นาที ปัดลื่น 0ms)
+// ดึงประวัติอันดับจบจริง 7 สนามล่าสุดของนักแข่งทั้งกริด (Jolpica Live-Safe Primary + OpenF1 Bulk Fallback + Instant Cache)
 async function loadRecent7RacesHistory() {
-  if (recent7RacesCache) return recent7RacesCache;
+  if (recent7RacesCache && recent7RacesCache.labels && recent7RacesCache.labels.length > 0) {
+    return recent7RacesCache;
+  }
   if (recent7RacesPromise) return recent7RacesPromise;
 
-  // เช็กแคชใน localStorage ก่อน (อายุแคช 30 นาที)
+  // 1. เช็กแคชสดใน localStorage ก่อน (อายุแคช 30 นาที เปิดปุ๊บติดปั๊บ 0ms!)
+  let staleBackup = null;
   try {
-    const raw = localStorage.getItem("f1_last7_form_v1");
+    const raw = localStorage.getItem("f1_last7_form_v2") || localStorage.getItem("f1_last7_form_v1");
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 1800000) && parsed.labels?.length > 0) {
-        recent7RacesCache = parsed;
-        return parsed;
+      if (parsed && Array.isArray(parsed.labels) && parsed.labels.length > 0 && parsed.driverMap) {
+        staleBackup = parsed;
+        if (parsed.timestamp && (Date.now() - parsed.timestamp < 1800000)) {
+          recent7RacesCache = parsed;
+          return parsed;
+        }
       }
     }
   } catch (e) {}
 
   recent7RacesPromise = (async () => {
+    const labels = [];
+    const driverMap = {};
+    Object.keys(typeof DRIVER_INFO !== "undefined" ? DRIVER_INFO : {}).forEach(name => {
+      driverMap[name] = [];
+    });
+
+    // ⚡ ชั้นที่ 1: ดึงจาก Jolpica 2026 Results (ไม่เคยล็อกช่วงถ่ายทอดสด + แม่นยำเฉพาะ Main GP 100%)
     try {
-      const [meetings, raceSessions] = await Promise.all([
-        fetchOpenF1Cached("https://api.openf1.org/v1/meetings?year=2026", 900000).catch(() => []),
-        fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000)
-      ]);
+      const ctrl1 = new AbortController();
+      const t1 = setTimeout(() => ctrl1.abort(), 4000);
+      const headResp = await fetch("https://api.jolpi.ca/ergast/f1/2026/results.json?limit=1", { signal: ctrl1.signal }).finally(() => clearTimeout(t1));
+      if (headResp.ok) {
+        const headJson = await headResp.json();
+        const totalRows = parseInt(headJson?.MRData?.total || "0", 10);
 
-      const meetingMap = {};
-      (Array.isArray(meetings) ? meetings : []).forEach(m => {
-        if (m && m.meeting_key) meetingMap[m.meeting_key] = m.meeting_name || m.location || "";
-      });
+        if (totalRows > 0) {
+          // ดึงเฉพาะช่วงท้ายฤดูกาล (~9 สนามล่าสุด = ~200 แถว) จบใน 2 คำขอขนานกัน!
+          const startOffset = Math.max(0, totalRows - 200);
+          const offsets = [startOffset];
+          if (startOffset + 100 < totalRows) offsets.push(startOffset + 100);
 
-      const now = new Date();
-      const finishedRaces = (Array.isArray(raceSessions) ? raceSessions : [])
-        .filter(s => s && s.date_start && new Date(s.date_start) <= now)
-        .sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
+          const pages = await Promise.all(offsets.map(off => {
+            const c = new AbortController();
+            const tid = setTimeout(() => c.abort(), 4500);
+            return fetch(`https://api.jolpi.ca/ergast/f1/2026/results.json?limit=100&offset=${off}`, { signal: c.signal })
+              .then(r => r.ok ? r.json() : null)
+              .catch(() => null)
+              .finally(() => clearTimeout(tid));
+          }));
 
-      const last7 = finishedRaces.slice(-7);
-      if (last7.length === 0) return { labels: [], driverMap: {} };
+          const roundsMap = {};
+          pages.forEach(p => {
+            const rList = p?.MRData?.RaceTable?.Races || [];
+            rList.forEach(r => {
+              const rk = Number(r.round);
+              if (!roundsMap[rk]) {
+                roundsMap[rk] = { round: rk, raceName: r.raceName || "", locality: r.Circuit?.Location?.locality || "", Results: [] };
+              }
+              if (Array.isArray(r.Results)) {
+                roundsMap[rk].Results.push(...r.Results);
+              }
+            });
+          });
 
-      // ดึงรายชื่อเลขรถจากสนามล่าสุดเพื่อแมพเข้ากับชื่อนักแข่งในแอป
-      const latestKey = last7[last7.length - 1].session_key;
-      const latestDrivers = await fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${latestKey}`, 900000).catch(() => []);
-      const numToAppDriver = {};
-      (Array.isArray(latestDrivers) ? latestDrivers : []).forEach(d => {
-        if (d && d.driver_number != null && typeof resolveAppDriverName === "function") {
-          numToAppDriver[d.driver_number] = resolveAppDriverName(d);
+          // คัดเฉพาะสนามที่มีผลนักแข่งครบอย่างน้อย 15 คัน (ป้องกันสนามตัดขาดจากหน้า offset แรก) แล้วตัดเอา 7 สนามล่าสุด
+          const sortedRounds = Object.values(roundsMap)
+            .filter(r => r.Results.length >= 15)
+            .sort((a, b) => a.round - b.round)
+            .slice(-7);
+
+          if (sortedRounds.length > 0) {
+            sortedRounds.forEach((race, idx) => {
+              labels.push(getShortRaceCode(race.raceName + " " + race.locality, idx + 1));
+              const recorded = new Set();
+
+              race.Results.forEach(res => {
+                const appName = (typeof mapErgastDriverToApp === "function")
+                  ? mapErgastDriverToApp(res.Driver)
+                  : (((res.Driver?.givenName || "") + " " + (res.Driver?.familyName || "")).trim());
+
+                if (!appName || !driverMap[appName] || recorded.has(appName)) return;
+                recorded.add(appName);
+
+                const pos = parseInt(res.position, 10);
+                const statusStr = String(res.status || "");
+                const posText = String(res.positionText || "");
+                const isClassified = statusStr === "Finished" || statusStr.startsWith("+") || (!isNaN(pos) && !["R", "D", "E", "W", "F", "N"].includes(posText));
+
+                let statusTag = null;
+                if (!isClassified) {
+                  statusTag = posText === "D" ? "DSQ" : ((posText === "W" || posText === "N") ? "DNS" : "DNF");
+                }
+
+                const posNum = (isClassified && !isNaN(pos)) ? pos : 22;
+                driverMap[appName].push({
+                  pos: posNum,
+                  status: statusTag || ("P" + posNum),
+                  isDnf: !isClassified
+                });
+              });
+
+              Object.keys(driverMap).forEach(name => {
+                if (!recorded.has(name)) {
+                  driverMap[name].push({ pos: null, status: "-", isDnf: false });
+                }
+              });
+            });
+          }
         }
-      });
+      }
+    } catch (jolErr) {
+      console.warn("Jolpica 7-race trend fallback:", jolErr);
+    }
 
-      const labels = [];
-      const driverMap = {};
-      Object.keys(DRIVER_INFO || {}).forEach(name => { driverMap[name] = []; });
-
-      for (let i = 0; i < last7.length; i++) {
-        const s = last7[i];
-        const mName = meetingMap[s.meeting_key] || s.country_name || s.location || "";
-        labels.push(getShortRaceCode(mName, i + 1));
-
-        const [resList, sDrivers] = await Promise.all([
-          fetchOpenF1Cached(`https://api.openf1.org/v1/session_result?session_key=${s.session_key}`, 1800000).catch(() => []),
-          fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${s.session_key}`, 1800000).catch(() => [])
+    // ⚡ ชั้นที่ 2 (Fallback กรณี Jolpica ตอบช้า และ OpenF1 ไม่ได้ล็อกถ่ายทอดสด): ดึงแบบ Bulk รวดเดียวไม่ต้องวนลูป 17 ครั้ง!
+    if (labels.length === 0) {
+      try {
+        const [meetings, sessions] = await Promise.all([
+          fetchOpenF1Cached("https://api.openf1.org/v1/meetings?year=2026", 1800000).catch(() => []),
+          fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000)
         ]);
 
-        const localNumMap = Object.assign({}, numToAppDriver);
-        (Array.isArray(sDrivers) ? sDrivers : []).forEach(d => {
-          if (d && d.driver_number != null && typeof resolveAppDriverName === "function") {
-            localNumMap[d.driver_number] = resolveAppDriverName(d);
-          }
+        const meetingMap = {};
+        (Array.isArray(meetings) ? meetings : []).forEach(m => {
+          if (m && m.meeting_key) meetingMap[m.meeting_key] = m.meeting_name || m.location || "";
         });
 
-        const recordedThisRace = new Set();
-        (Array.isArray(resList) ? resList : []).forEach(item => {
-          const appName = localNumMap[item.driver_number];
-          if (!appName || !driverMap[appName] || recordedThisRace.has(appName)) return;
-          recordedThisRace.add(appName);
+        const now = new Date();
+        const mainRaces = (Array.isArray(sessions) ? sessions : [])
+          .filter(s => s && s.date_start && new Date(s.date_start) <= now && !String(s.session_type || "").toLowerCase().includes("sprint"))
+          .sort((a, b) => new Date(a.date_start) - new Date(b.date_start))
+          .slice(-7);
 
-          const isDnf = !!(item.dnf || item.dns || item.dsq || item.position == null);
-          const statusTag = item.dsq ? "DSQ" : (item.dns ? "DNS" : (item.dnf ? "DNF" : null));
-          const posNum = (!isDnf && item.position != null) ? Number(item.position) : 22;
+        if (mainRaces.length > 0) {
+          const minSessionKey = Math.min(...mainRaces.map(s => Number(s.session_key)));
+          const bulkRes = await fetchOpenF1Cached(`https://api.openf1.org/v1/session_result?session_key>=${minSessionKey}`, 1800000);
 
-          driverMap[appName].push({
-            pos: posNum,
-            status: statusTag || ("P" + posNum),
-            isDnf: isDnf
+          const numToDriver = {};
+          if (typeof DRIVER_NUMBERS !== "undefined") {
+            Object.keys(DRIVER_NUMBERS).forEach(dName => {
+              numToDriver[Number(DRIVER_NUMBERS[dName])] = dName;
+            });
+          }
+
+          mainRaces.forEach((s, idx) => {
+            const mName = meetingMap[s.meeting_key] || s.country_name || s.location || "";
+            labels.push(getShortRaceCode(mName, idx + 1));
+
+            const sItems = (Array.isArray(bulkRes) ? bulkRes : []).filter(it => it.session_key === s.session_key);
+            const recorded = new Set();
+
+            sItems.forEach(item => {
+              const appName = numToDriver[Number(item.driver_number)];
+              if (!appName || !driverMap[appName] || recorded.has(appName)) return;
+              recorded.add(appName);
+
+              const isDnf = !!(item.dnf || item.dns || item.dsq || item.position == null);
+              const statusTag = item.dsq ? "DSQ" : (item.dns ? "DNS" : (item.dnf ? "DNF" : null));
+              const posNum = (!isDnf && item.position != null) ? Number(item.position) : 22;
+
+              driverMap[appName].push({
+                pos: posNum,
+                status: statusTag || ("P" + posNum),
+                isDnf: isDnf
+              });
+            });
+
+            Object.keys(driverMap).forEach(name => {
+              if (!recorded.has(name)) {
+                driverMap[name].push({ pos: null, status: "-", isDnf: false });
+              }
+            });
           });
-        });
-
-        // กรณีนักแข่งไม่ได้ลงแข่งในสนามนั้น (DNS / สำรอง)
-        Object.keys(driverMap).forEach(name => {
-          if (!recordedThisRace.has(name)) {
-            driverMap[name].push({ pos: null, status: "-", isDnf: false });
-          }
-        });
+        }
+      } catch (of1Err) {
+        console.warn("OpenF1 7-race fallback warning:", of1Err);
       }
+    }
 
+    // หากได้ข้อมูลสดใหม่ บันทึกลง localStorage ทันที
+    if (labels.length > 0) {
       const payload = { labels, driverMap, timestamp: Date.now() };
       recent7RacesCache = payload;
-      try { localStorage.setItem("f1_last7_form_v1", JSON.stringify(payload)); } catch (e) {}
+      try { localStorage.setItem("f1_last7_form_v2", JSON.stringify(payload)); } catch (e) {}
       return payload;
-    } catch (err) {
-      console.warn("Load 7-race trend error:", err);
-      return { labels: [], driverMap: {} };
-    } finally {
-      recent7RacesPromise = null;
     }
+
+    // ชั้นที่ 3: หากทั้ง 2 API ขัดข้องพร้อมกัน ให้ใช้ข้อมูลสำรองล่าสุดในเครื่องแทน ไม่ปล่อยให้ค้าง LOADING!
+    if (staleBackup) {
+      recent7RacesCache = staleBackup;
+      return staleBackup;
+    }
+
+    return { labels: [], driverMap: {} };
   })();
 
-  return recent7RacesPromise;
+  try {
+    return await recent7RacesPromise;
+  } finally {
+    recent7RacesPromise = null;
+  }
 }
 
 // แปลงรหัสสี Hex เป็น rgba เพื่อทำแสงฟุ้งละลายกลืนกับพื้นหลังแบบไร้ขอบตัด
@@ -3496,8 +4090,8 @@ async function renderDriverRadar(fullName, teamColor) {
   const records = (trendData.driverMap && trendData.driverMap[fullName]) ? trendData.driverMap[fullName] : [];
 
   const top4Count = records.filter(r => r && !r.isDnf && r.pos !== null && r.pos <= 4).length;
-  if (badgeEl) {
-    badgeEl.textContent = labels.length > 0 ? `TOP 4: ${top4Count}/${labels.length}` : "LOADING...";
+    if (badgeEl) {
+    badgeEl.textContent = labels.length > 0 ? `TOP 4: ${top4Count}/${labels.length}` : "NO DATA";
   }
 
   const validPositions = records.filter(r => r && r.pos !== null).map(r => r.pos);
