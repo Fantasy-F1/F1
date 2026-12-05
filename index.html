@@ -907,7 +907,65 @@
 
         </div>
 
+            </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     📰 BOXBOX IN-APP NEWS READER MODAL (FULLSCREEN + THAI TRANSLATE)
+     ========================================================= -->
+<div class="modal fade" id="newsReaderModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen">
+    <div class="modal-content border-0 bb-news-modal-content">
+      
+      <!-- ปุ่มกากบาทปิดทรงกลมมุมขวาบน -->
+      <button type="button" class="bb-news-close-btn" data-bs-dismiss="modal" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <!-- พื้นที่เนื้อหาข่าวไถเลื่อนแนวตั้ง -->
+      <div class="modal-body p-0 bb-news-scroll-body" id="nrScrollBody">
+        
+        <!-- รูปภาพปกข่าวชิดขอบบนสุด + เฟดไล่เฉดดำสนิท #000000 -->
+        <div class="bb-news-hero-wrap">
+          <img id="nrHeroImg" src="" alt="News Cover" class="bb-news-hero-img">
+          <div class="bb-news-hero-fade"></div>
+        </div>
+
+        <!-- โซนข้อความข่าว -->
+        <div class="bb-news-article-body">
+          <div class="bb-news-meta-top">
+            <span class="bb-news-breaking"><i class="fa-solid fa-bolt me-1"></i>Breaking News</span>
+            <a id="nrSourceDomainLink" href="#" target="_blank" rel="noopener" class="bb-news-source">
+              <i class="fa-solid fa-link me-1"></i><span id="nrSourceName">Motorsport.com</span>
+            </a>
+          </div>
+
+          <h2 class="bb-news-title" id="nrTitle"></h2>
+          <div class="bb-news-summary" id="nrSummary"></div>
+          <div class="bb-news-time" id="nrTimeAgo"></div>
+        </div>
+
       </div>
+
+      <!-- แถบปุ่มด้านล่างสุด (Read more | แปลภาษา 文A | แชร์ข่าว) -->
+      <div class="bb-news-bottom-bar">
+        <a id="nrReadMoreBtn" href="#" target="_blank" rel="noopener" class="bb-news-readmore">
+          <span class="bb-nr-arrow-circle"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.6rem;"></i></span>
+          <span>Read more</span>
+        </a>
+
+        <div class="d-flex align-items-center gap-3">
+          <button type="button" class="bb-news-icon-action" id="nrTranslateBtn" onclick="toggleNewsTranslation()" title="แปลภาษาไทย / Original">
+            <i class="fa-solid fa-language" style="font-size: 1.25rem;"></i>
+          </button>
+          <button type="button" class="bb-news-icon-action" onclick="shareCurrentNewsArticle()" title="Share">
+            <i class="fa-solid fa-arrow-up-from-bracket" style="font-size: 1.05rem;"></i>
+          </button>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
