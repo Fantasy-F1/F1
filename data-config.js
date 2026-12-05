@@ -235,3 +235,117 @@ const DRIVER_NUMBERS = {
   "Sergio Pérez": "11",
   "Valtteri Bottas": "77"
 };
+
+// ข้อมูลเจาะลึกทีมผู้ผลิตทั้ง 11 ทีม ฤดูกาล 2026 (สำหรับหน้า Constructor Detail Modal สไตล์ BoxBox)
+const TEAM_DETAILS_2026 = {
+  "Mercedes": {
+    chassis: "F1 W17",
+    powerUnit: "Mercedes",
+    principal: "Toto Wolff",
+    firstEntry: "1954 French Grand Prix",
+    wccTitles: "08",
+    wdcTitles: "09",
+    base: "Brackley, UK",
+    flag: "gb"
+  },
+  "Ferrari": {
+    chassis: "SF-26",
+    powerUnit: "Ferrari",
+    principal: "Frédéric Vasseur",
+    firstEntry: "1950 Monaco Grand Prix",
+    wccTitles: "16",
+    wdcTitles: "15",
+    base: "Maranello, Italy",
+    flag: "it"
+  },
+  "McLaren": {
+    chassis: "MCL40",
+    powerUnit: "Mercedes",
+    principal: "Andrea Stella",
+    firstEntry: "1966 Monaco Grand Prix",
+    wccTitles: "09",
+    wdcTitles: "13",
+    base: "Woking, UK",
+    flag: "gb"
+  },
+  "Red Bull Racing": {
+    chassis: "RB22",
+    powerUnit: "Red Bull Ford",
+    principal: "Christian Horner",
+    firstEntry: "2005 Australian Grand Prix",
+    wccTitles: "06",
+    wdcTitles: "08",
+    base: "Milton Keynes, UK",
+    flag: "gb"
+  },
+  "Aston Martin": {
+    chassis: "AMR26",
+    powerUnit: "Honda",
+    principal: "Andy Cowell",
+    firstEntry: "1959 Dutch Grand Prix",
+    wccTitles: "00",
+    wdcTitles: "00",
+    base: "Silverstone, UK",
+    flag: "gb"
+  },
+  "Williams": {
+    chassis: "FW48",
+    powerUnit: "Mercedes",
+    principal: "James Vowles",
+    firstEntry: "1977 Spanish Grand Prix",
+    wccTitles: "09",
+    wdcTitles: "07",
+    base: "Grove, UK",
+    flag: "gb"
+  },
+  "Alpine": {
+    chassis: "A526",
+    powerUnit: "Mercedes",
+    principal: "Oliver Oakes",
+    firstEntry: "1986 Brazilian Grand Prix",
+    wccTitles: "02",
+    wdcTitles: "02",
+    base: "Enstone, UK",
+    flag: "gb"
+  },
+  "VCARB": {
+    chassis: "VCARB 03",
+    powerUnit: "Red Bull Ford",
+    principal: "Laurent Mekies",
+    firstEntry: "2006 Bahrain Grand Prix",
+    wccTitles: "00",
+    wdcTitles: "00",
+    base: "Faenza, Italy",
+    flag: "it"
+  },
+  "Audi": {
+    chassis: "R26",
+    powerUnit: "Audi",
+    principal: "Jonathan Wheatley",
+    firstEntry: "1993 South African Grand Prix",
+    wccTitles: "00",
+    wdcTitles: "00",
+    base: "Hinwil, Switzerland",
+    flag: "ch"
+  },
+  "Haas": {
+    chassis: "VF-26",
+    powerUnit: "Ferrari",
+    principal: "Ayao Komatsu",
+    firstEntry: "2016 Australian Grand Prix",
+    wccTitles: "00",
+    wdcTitles: "00",
+    base: "Kannapolis, USA",
+    flag: "us"
+  },
+  "Cadillac": {
+    chassis: "CAD-26",
+    powerUnit: "Ferrari",
+    principal: "Graeme Lowdon",
+    firstEntry: "2026 Australian Grand Prix",
+    wccTitles: "00",
+    wdcTitles: "00",
+    base: "Fishers, USA",
+    flag: "us"
+  }
+};

@@ -808,10 +808,110 @@
           </div>
         </div>
 
+            </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     🏎️ BOXBOX CONSTRUCTOR DETAIL & SPECS MODAL (FULLSCREEN)
+     ========================================================= -->
+<div class="modal fade" id="teamHeroModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen">
+    <div class="modal-content border-0 bb-team-modal-content" id="thModalSurface">
+      
+      <!-- ปุ่มย้อนกลับทรงกลมมุมซ้ายบน (ลอยคงที่หลบ Dynamic Island) -->
+      <button type="button" class="bb-team-back-btn" data-bs-dismiss="modal" aria-label="Back">
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+
+      <!-- พื้นที่ไถเลื่อนแนวตั้ง (ส่วนบน Hero รถแข่ง + ส่วนล่าง นักแข่ง & ข้อมูลทีม) -->
+      <div class="modal-body p-0 bb-team-scroll-body" id="thScrollBody">
+        
+        <!-- [โซนบน] Team Overview & Top-Down Car Showcase -->
+        <div class="bb-team-hero-stage" id="thHeroStage">
+          <div class="bb-team-ambient-glow"></div>
+
+          <!-- ฝั่งซ้าย: ชื่อทีม รหัสรถ อันดับ คะแนน และสถิติ 4 แถว -->
+          <div class="bb-team-left-col">
+            <h1 class="bb-th-name" id="thTeamName">Mercedes</h1>
+            <div class="bb-th-chassis" id="thChassisTop">F1 W17</div>
+            <div class="bb-th-season">2026 Season <span class="ms-1 opacity-50">⌄</span></div>
+
+            <div class="bb-th-big-stat mt-3">
+              <span class="bb-th-big-num" id="thPosVal">01</span>
+              <span class="bb-th-big-unit">POS</span>
+            </div>
+
+            <div class="bb-th-big-stat mb-4">
+              <span class="bb-th-big-num" id="thPtsVal">0</span>
+              <span class="bb-th-big-unit">PTS</span>
+            </div>
+
+            <!-- 4 แถวสถิติฤดูกาล 2026 (Wins, Podiums, Poles, DNFs) -->
+            <div class="bb-th-metrics-stack">
+              <div class="bb-th-metric-row">
+                <div class="bb-th-metric-icon"><i class="fa-solid fa-trophy"></i></div>
+                <div>
+                  <div class="bb-th-metric-val" id="thWinsVal">0</div>
+                  <div class="bb-th-metric-lbl">Wins</div>
+                </div>
+              </div>
+
+              <div class="bb-th-metric-row">
+                <div class="bb-th-metric-icon"><i class="fa-solid fa-chart-simple"></i></div>
+                <div>
+                  <div class="bb-th-metric-val" id="thPodiumsVal">0</div>
+                  <div class="bb-th-metric-lbl">Podiums</div>
+                </div>
+              </div>
+
+              <div class="bb-th-metric-row">
+                <div class="bb-th-metric-icon"><i class="fa-regular fa-circle-dot"></i></div>
+                <div>
+                  <div class="bb-th-metric-val" id="thPolesVal">0</div>
+                  <div class="bb-th-metric-lbl">Poles</div>
+                </div>
+              </div>
+
+              <div class="bb-th-metric-row">
+                <div class="bb-th-metric-icon"><i class="fa-solid fa-ban"></i></div>
+                <div>
+                  <div class="bb-th-metric-val" id="thDnfsVal">00</div>
+                  <div class="bb-th-metric-lbl">DNFs</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        <!-- ฝั่งขวา: รูปรถ Top-down PNG แนวตั้งเต็มความสูง -->
+          <div class="bb-team-right-car">
+            <img id="thTopDownCarImg" src="" alt="F1 Car" class="bb-th-car-img">
+          </div>
+        </div>
+
+        <!-- [โซนล่าง] รายชื่อนักแข่งประจำทีม (แตะเปิดโปรไฟล์นักแข่งได้) + ข้อมูลสเปกและประวัติทีม -->
+        <div class="bb-team-specs-section" id="thSpecsSection">
+          
+          <!-- หัวข้อ HEAD TO HEAD สไตล์ Outline -->
+          <div class="bb-h2h-banner">
+            <div class="bb-h2h-word">HEAD<span class="bb-h2h-to">To</span>HEAD</div>
+            <div class="bb-h2h-sub">Tap a driver below to view their full season profile & telemetry</div>
+          </div>
+
+          <!-- รายชื่อนักแข่งในสังกัด (63 RUS / 12 ANT) -->
+          <div id="thDriversListContainer" class="bb-th-info-list"></div>
+
+          <!-- ข้อมูลสเปกและประวัติทีม 6 แถว (Chassis, Power Unit, Team Principal, First Entry, WCC, WDC, Base) -->
+          <div id="thSpecsListContainer" class="bb-th-info-list pb-5"></div>
+
+        </div>
+
       </div>
     </div>
   </div>
 </div>
+
   <!-- Modals -->
   <div class="modal fade" id="loginGateModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

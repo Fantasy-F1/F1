@@ -5160,10 +5160,10 @@ html, body {
 /* ชั้นที่ 3A: รูปรถ Top-down แนวตั้งฝั่งขวา (ขยายใหญ่เต็มเฟรมสไตล์ BoxBox) */
 .bb-topdown-car-wrap {
   position: absolute;
-  top: calc(26px + env(safe-area-inset-top, 0px));
-  right: 0px;
+  right: -8px;
+  top: 64px;
+  bottom: 12px;
   width: 56%;
-  height: 395px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5175,7 +5175,7 @@ html, body {
   width: auto;
   max-width: none;
   object-fit: contain;
-  filter: drop-shadow(-12px 18px 26px rgba(0, 0, 0, 0.88));
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.85));
   transition: transform 0.35s ease;
 }
 
@@ -5458,7 +5458,7 @@ html, body {
   height: 94px;
   left: 19%;
   top: 229px;
-  transform: rotate(92deg);
+  transform: rotate(-88deg);
 }
 
 .bb-track-car.car-audi img.sidecar-fallback {
@@ -5605,4 +5605,342 @@ html, body {
   font-weight: 400;
   color: rgba(255, 255, 255, 0.68);
   margin-top: 1px;
+}
+.bb-f1-logo-img {
+  height: 24px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8));
+}
+
+/* =========================================================
+   🏎️ BOXBOX CONSTRUCTOR DETAIL & SPECS MODAL STYLES
+   ========================================================= */
+#teamHeroModal {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 100dvh !important;
+}
+
+.bb-team-modal-content {
+  position: fixed !important;
+  inset: 0 !important;
+  top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  min-height: calc(100dvh + env(safe-area-inset-top, 0px)) !important;
+  background-color: #000000 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+}
+
+.bb-team-scroll-body {
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.bb-team-scroll-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* ปุ่มย้อนกลับทรงกลมมุมซ้ายบน */
+.bb-team-back-btn {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 12px));
+  left: 18px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(38, 42, 48, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.bb-team-back-btn:active {
+  transform: scale(0.92);
+  background: rgba(65, 70, 80, 0.85);
+}
+
+/* โซนบน: Team Hero Stage (ความสูงคลุมพ้นปลายล้อหลังรถ 100% ไม่ให้ด้านล่างเกยทับ) */
+.bb-team-hero-stage {
+  position: relative;
+  width: 100%;
+  min-height: calc(625px + env(safe-area-inset-top, 12px));
+  padding: calc(70px + env(safe-area-inset-top, 12px)) 22px 24px 22px;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.bb-team-ambient-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.45) 0%, transparent 18%, transparent 72%, #000000 98%, #000000 100%),
+    radial-gradient(ellipse 75% 58% at 68% 46%, color-mix(in srgb, var(--th-color, #27f4d2) 48%, transparent) 0%, transparent 72%),
+    radial-gradient(circle at 82% 58%, rgba(234, 179, 8, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 22% 52%, color-mix(in srgb, var(--th-color, #27f4d2) 26%, transparent) 0%, transparent 62%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ฝั่งซ้าย: ชื่อทีม อันดับ คะแนน และสถิติ */
+.bb-team-left-col {
+  position: relative;
+  z-index: 3;
+  width: 52%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.bb-th-name {
+  font-family: 'Inter', 'Titillium Web', sans-serif;
+  font-size: clamp(2.1rem, 8.5vw, 2.55rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  line-height: 1.05;
+  margin: 0 0 4px 0;
+}
+
+.bb-th-chassis {
+  font-family: 'Inter', 'Rajdhani', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--th-color, #27f4d2);
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.bb-th-season {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.bb-th-big-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+.bb-th-big-num {
+  font-family: 'Inter', sans-serif;
+  font-size: 2.85rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+.bb-th-big-unit {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.bb-th-metrics-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 6px;
+}
+.bb-th-metric-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bb-th-metric-icon {
+  width: 24px;
+  text-align: center;
+  font-size: 1.15rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.bb-th-metric-val {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.bb-th-metric-lbl {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ฝั่งขวา: รูปรถ Top-down สีสดคมชัด 100% */
+.bb-team-right-car {
+  position: absolute;
+  top: calc(52px + env(safe-area-inset-top, 12px));
+  right: -4px;
+  width: 60%;
+  height: 550px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
+}
+.bb-th-car-img {
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.85));
+  animation: scaleInHero 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bb-th-car-img.fallback-sidecar {
+  transform: rotate(-90deg) scale(1.35);
+}
+
+/* โซนล่าง: เว้นระยะห่างพ้นท้ายรถและพ้นคำว่า DNFs แบบคลีนๆ ไม่ซ้อนทับ */
+.bb-team-specs-section {
+  background-color: #000000;
+  margin-top: 12px; /* ⬅️ เพิ่มเลขบวกได้อีก (เช่น 24px) หากอยากดันลงไปให้ห่างจากท้ายรถมากขึ้น */
+  padding: 8px 22px calc(50px + env(safe-area-inset-bottom, 20px)) 22px;
+  position: relative;
+  z-index: 5;
+}
+
+.bb-h2h-banner {
+  text-align: center;
+  padding: 0 10px 16px 10px;
+}
+
+.bb-h2h-word {
+  font-family: 'Inter', 'Titillium Web', sans-serif;
+  font-size: 2.3rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--th-color, #27f4d2);
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+}
+.bb-h2h-to {
+  font-style: italic;
+  color: #ffffff;
+  -webkit-text-stroke: 0;
+  margin: 0 3px;
+  font-size: 2rem;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+.bb-h2h-sub {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 310px;
+  margin: 8px auto 0 auto;
+  line-height: 1.4;
+}
+
+/* รายการแถวข้อมูล (เหมือน S__5177346.jpg เป๊ะๆ) */
+.bb-th-info-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.bb-th-info-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bb-th-info-row.clickable-driver {
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.15s ease;
+  border-radius: 10px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.bb-th-info-row.clickable-driver:hover,
+.bb-th-info-row.clickable-driver:active {
+  background: rgba(255, 255, 255, 0.05);
+  transform: translateX(3px);
+}
+
+.bb-th-row-lead {
+  width: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.bb-th-driver-num {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--th-color, #27f4d2);
+  line-height: 1;
+}
+
+.bb-th-spec-icon {
+  font-size: 1.45rem;
+  color: #ffffff;
+  opacity: 0.92;
+}
+.bb-th-spec-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.bb-th-spec-flag {
+  width: 32px;
+  height: 22px;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.bb-th-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.bb-th-row-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+.bb-th-row-sub {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 2px;
+}
+
+/* ทำให้การ์ดในตาราง F1 TEAMS แสดงนิ้วมือคลิกได้ชัดเจน */
+#teamStandingsList .team-card {
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+#teamStandingsList .team-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.22);
 }
