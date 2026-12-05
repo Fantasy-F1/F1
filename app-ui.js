@@ -2653,9 +2653,15 @@ function initOfficialStandingsDOM() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initOfficialStandingsDOM(); 
-  fetchF1Standings();         
-  fetchF1TeamStandings();     
+  initOfficialStandingsDOM();
+  // โชว์คะแนนล่าสุดที่จำไว้ในเครื่องขึ้นจอก่อนทันที 0ms (ไม่ปล่อยให้เห็นเลข 0 ค้าง) แล้วค่อยดึงสดเบื้องหลัง!
+  if (typeof hydrateStandingsFromLocalInstant === 'function' && hydrateStandingsFromLocalInstant()) {
+    fetchF1Standings(false);
+    fetchF1TeamStandings(false);
+  } else {
+    fetchF1Standings(true);
+    fetchF1TeamStandings(true);
+  }
 });
 
 function animateCountUp(element, target, duration = 2200) {
