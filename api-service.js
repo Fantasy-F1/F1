@@ -173,7 +173,41 @@ async function callGAS(action, payload = {}, options = { useCache: false, ttl: 3
 // =========================================================
 // 🏆 ระบบดึงตารางคะแนนนักขับ (WDC) & ทีม (WCC) อัตโนมัติ (OpenF1 Primary + Jolpica + LocalStorage)
 // =========================================================
+// ตัวช่วยแมพเลขรถ -> ชื่อ-นามสกุลนักขับจาก DRIVER_NUMBERS ในเครื่องทันที (ลดการยิง API ฟรี 1 รอบเต็มๆ!)
+function getLocalDriverByNumber(driverNum) {
+  const numStr = String(driverNum || "");
+  if (typeof DRIVER_NUMBERS !== "undefined") {
+    const foundName = Object.keys(DRIVER_NUMBERS).find(k => String(DRIVER_NUMBERS[k]) === numStr);
+    if (foundName) {
+      const parts = foundName.trim().split(" ");
+      return { givenName: parts[0] || "", familyName: parts.slice(1).join(" ") || foundName };
+    }
+  }
+  return null;
+}
+
+// โหลดคะแนนที่จำไว้ในเครื่องขึ้นมาวาดลงตารางและสไลด์หน้าแรกทันทีใน 0.00 วินาที!
+function hydrateStandingsFromLocalInstant() {
+  try {
+    const raw = localStorage.getItem("f1_standings_backup_2026");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.drivers) && parsed.drivers.length > 0 && Array.isArray(parsed.constructors) && parsed.constructors.length > 0) {
+      return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+
 async function loadCombinedOfficialStandings(forceRefresh = false) {
+  // ⚡ 1. ถ้าไม่ได้บังคับรีเฟรช และมีแคชสดอายุไม่เกิน 15 นาทีในเครื่อง -> คืนค่าทันทีใน 0ms ไม่ต้องรอเน็ต!
+  if (!forceRefresh) {
+    const cached = hydrateStandingsFromLocalInstant();
+    if (cached && cached.timestamp && (Date.now() - cached.timestamp < 900000)) {
+      return { drivers: cached.drivers, constructors: cached.constructors };
+    }
+  }
+
   if (!forceRefresh && officialStandingsPromise) {
     return officialStandingsPromise;
   }
@@ -182,85 +216,92 @@ async function loadCombinedOfficialStandings(forceRefresh = false) {
     let drivers = [];
     let constructors = [];
 
-    // 1. ดึงจาก OpenF1 Championship API จากเซสชัน Race ล่าสุดของปี 2026 (เสถียรและไม่ล่มเหมือน Jolpica)
+    // ⚡ 2. ยิง Jolpica API ทั้ง WDC และ WCC พร้อมกันก่อน (ไม่ติดคิวหน่วง 400ms ของ OpenF1 จึงเสร็จใน ~0.3 วินาที!)
     try {
-      const raceSessions = await fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000);
-      const now = new Date();
-      const finishedRaces = (Array.isArray(raceSessions) ? raceSessions : [])
-        .filter(s => s && s.date_start && new Date(s.date_start) <= now)
-        .sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
+      const [dData, cData] = await Promise.all([
+        fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/driverStandings.json", forceRefresh).catch(() => null),
+        fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/constructorStandings.json", forceRefresh).catch(() => null)
+      ]);
+      const dLists = dData?.MRData?.StandingsTable?.StandingsLists;
+      const cLists = cData?.MRData?.StandingsTable?.StandingsLists;
+      if (dLists && dLists.length > 0) drivers = dLists[0].DriverStandings || [];
+      if (cLists && cLists.length > 0) constructors = cLists[0].ConstructorStandings || [];
+    } catch (e) {}
 
-      const targetKey = finishedRaces.length > 0
-        ? finishedRaces[finishedRaces.length - 1].session_key
-        : "latest";
+    // ⚡ 3. หาก Jolpica ไม่มีข้อมูลหรือตอบช้า ดึงจาก OpenF1 แบบยิงขนาน (Promise.all) และใช้เลขรถในเครื่องแทนการดึง /drivers ซ้ำ!
+    if (drivers.length === 0 || constructors.length === 0) {
+      try {
+        const raceSessions = await fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000);
+        const now = new Date();
+        const finishedRaces = (Array.isArray(raceSessions) ? raceSessions : [])
+          .filter(s => s && s.date_start && new Date(s.date_start) <= now)
+          .sort((a, b) => new Date(a.date_start) - new Date(b.date_start));
 
-      const champDrivers = await fetchOpenF1Cached(`https://api.openf1.org/v1/championship_drivers?session_key=${targetKey}`, 600000);
-      const openDrivers = await fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${targetKey}`, 600000);
-      const champTeams = await fetchOpenF1Cached(`https://api.openf1.org/v1/championship_teams?session_key=${targetKey}`, 600000);
+        const targetKey = finishedRaces.length > 0
+          ? finishedRaces[finishedRaces.length - 1].session_key
+          : "latest";
 
-      if (Array.isArray(champDrivers) && champDrivers.length > 0) {
-        const numMap = {};
-        (Array.isArray(openDrivers) ? openDrivers : []).forEach(d => {
-          if (d && d.driver_number != null) numMap[d.driver_number] = d;
-        });
+        // ยิงคู่กันใน Promise.all แทนการรอทีละบรรทัด และตัด /v1/drivers ออกเพราะแมพจาก DRIVER_NUMBERS ได้เลย!
+        const [champDrivers, champTeams] = await Promise.all([
+          drivers.length === 0 ? fetchOpenF1Cached(`https://api.openf1.org/v1/championship_drivers?session_key=${targetKey}`, 900000) : Promise.resolve([]),
+          constructors.length === 0 ? fetchOpenF1Cached(`https://api.openf1.org/v1/championship_teams?session_key=${targetKey}`, 900000) : Promise.resolve([])
+        ]);
 
-        drivers = champDrivers.map(cd => {
-          const dInfo = numMap[cd.driver_number] || {};
-          return {
-            position: String(cd.position_current || "-"),
-            points: String(cd.points_current ?? "0"),
-            Driver: {
-              familyName: dInfo.last_name || dInfo.full_name || "",
-              givenName: dInfo.first_name || ""
-            }
-          };
-        }).filter(item => item.Driver.familyName);
-      }
-
-      if (Array.isArray(champTeams) && champTeams.length > 0) {
-        constructors = champTeams.map(ct => ({
-          position: String(ct.position_current || "-"),
-          points: String(ct.points_current ?? "0"),
-          Constructor: {
-            constructorId: cleanTextForMatch(ct.team_name),
-            name: ct.team_name || ""
+        if (drivers.length === 0 && Array.isArray(champDrivers) && champDrivers.length > 0) {
+          let openDriversMap = {};
+          // ดึง /drivers เฉพาะกรณีเจอเลขรถสำรองที่ไม่อยู่ใน DRIVER_NUMBERS เท่านั้น
+          const hasUnknownNum = champDrivers.some(cd => !getLocalDriverByNumber(cd.driver_number));
+          if (hasUnknownNum) {
+            const openDrivers = await fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${targetKey}`, 900000).catch(() => []);
+            (Array.isArray(openDrivers) ? openDrivers : []).forEach(d => {
+              if (d && d.driver_number != null) openDriversMap[d.driver_number] = d;
+            });
           }
-        }));
+
+          drivers = champDrivers.map(cd => {
+            const localD = getLocalDriverByNumber(cd.driver_number);
+            const apiD = openDriversMap[cd.driver_number] || {};
+            return {
+              position: String(cd.position_current || "-"),
+              points: String(cd.points_current ?? "0"),
+              Driver: {
+                familyName: localD ? localD.familyName : (apiD.last_name || apiD.full_name || ""),
+                givenName: localD ? localD.givenName : (apiD.first_name || "")
+              }
+            };
+          }).filter(item => item.Driver.familyName);
+        }
+
+        if (constructors.length === 0 && Array.isArray(champTeams) && champTeams.length > 0) {
+          constructors = champTeams.map(ct => ({
+            position: String(ct.position_current || "-"),
+            points: String(ct.points_current ?? "0"),
+            Constructor: {
+              constructorId: cleanTextForMatch(ct.team_name),
+              name: ct.team_name || ""
+            }
+          }));
+        }
+      } catch (e) {
+        console.warn("OpenF1 Championship fetch fallback:", e.message);
       }
-    } catch (e) {
-      console.warn("OpenF1 Championship fetch fallback:", e.message);
     }
 
-    // 2. Fallback: ถ้า OpenF1 ไม่มีข้อมูล ค่อยเช็ก Jolpica (ตั้ง Timeout ไว้แค่ 3.5 วิ ไม่ให้ค้าง)
-    if (drivers.length === 0) {
+    // ⚡ 4. บันทึกพร้อมประทับเวลา (timestamp) ลง localStorage เพื่อให้เปิดเว็บครั้งต่อไปโชว์ทันทีใน 0.00 วินาที!
+    if (drivers.length > 0 && constructors.length > 0) {
       try {
-        const dData = await fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/driverStandings.json", forceRefresh);
-        const lists = dData?.MRData?.StandingsTable?.StandingsLists;
-        if (lists && lists.length > 0) drivers = lists[0].DriverStandings || [];
-      } catch (e) {}
-    }
-
-    if (constructors.length === 0) {
-      try {
-        const cData = await fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/constructorStandings.json", forceRefresh);
-        const lists = cData?.MRData?.StandingsTable?.StandingsLists;
-        if (lists && lists.length > 0) constructors = lists[0].ConstructorStandings || [];
-      } catch (e) {}
-    }
-
-    // 3. บันทึกเก็บลง localStorage เครื่องผู้เล่น เผื่อเน็ตหลุดหรือ API ล่มในอนาคต
-    if (drivers.length > 0 || constructors.length > 0) {
-      try {
-        localStorage.setItem("f1_standings_backup_2026", JSON.stringify({ drivers, constructors }));
+        localStorage.setItem("f1_standings_backup_2026", JSON.stringify({
+          timestamp: Date.now(),
+          drivers,
+          constructors
+        }));
       } catch (e) {}
     } else {
-      try {
-        const backup = JSON.parse(localStorage.getItem("f1_standings_backup_2026") || "null");
-        if (backup) {
-          drivers = backup.drivers || [];
-          constructors = backup.constructors || [];
-        }
-      } catch (e) {}
+      const backup = hydrateStandingsFromLocalInstant();
+      if (backup) {
+        if (drivers.length === 0) drivers = backup.drivers || [];
+        if (constructors.length === 0) constructors = backup.constructors || [];
+      }
     }
 
     return { drivers, constructors };
