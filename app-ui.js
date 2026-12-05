@@ -824,17 +824,30 @@ function renderUI(data) {
     }
   }
 
-  const calcRaces = globalRaces.filter(function(r) { return r.status === 'CALCULATED'; }); 
+    const calcRaces = globalRaces.filter(function(r) {
+    return String(r.status || '').trim().toUpperCase() === 'CALCULATED';
+  });
   const finishedSelect = document.getElementById('selFinishedRace');
-  if(finishedSelect) {
-    if (calcRaces.length === 0) { 
-      finishedSelect.innerHTML = '<option value="" disabled selected>-- ยังไม่มีสนามที่สรุปผล --</option>'; 
-      finishedSelect.disabled = true; 
-    } else { 
-      finishedSelect.disabled = false; 
-      finishedSelect.innerHTML = '<option value="" disabled selected>-- เลือกสนาม --</option>' + calcRaces.map(function(r) { return '<option value="' + r.id + '">🏁 ' + r.name + '</option>'; }).join(''); 
+  if (finishedSelect) {
+    const prevVal = finishedSelect.value;
+    if (calcRaces.length === 0) {
+      finishedSelect.innerHTML = '<option value="" disabled selected>-- ยังไม่มีสนามที่สรุปผล --</option>';
+      finishedSelect.disabled = true;
+    } else {
+      finishedSelect.disabled = false;
+      // เรียงเอาสนามล่าสุดที่เพิ่งคิดคะแนนเสร็จขึ้นบนสุดให้กดดูง่ายๆ
+      const reversedCalc = calcRaces.slice().reverse();
+      finishedSelect.innerHTML = reversedCalc.map(function(r) {
+        return '<option value="' + r.id + '">🏁 ' + r.name + '</option>';
+      }).join('');
+      if (prevVal && reversedCalc.some(function(r) { return r.id === prevVal; })) {
+        finishedSelect.value = prevVal;
+      } else {
+        finishedSelect.value = reversedCalc[0].id;
+      }
     }
   }
+
     // เรียกใช้ฟังก์ชันวาดหน้าปฏิทิน และอัปเดตโซนแทร็กตัว S + วงแหวนฤดูกาลหน้าแรก
   renderScheduleTab();
   if (typeof updateBoxBoxTrackAndSeasonZone === 'function') {
@@ -1724,105 +1737,196 @@ function startCountdown() {
 // =========================================================
 // ADVANCED SCORING ENGINE
 // =========================================================
+function getSafeScoringRules() {
+  const defaults = { EXACT_POS: 2, IN_TOP4_WRONG_POS: 1, FASTEST_LAP: 1 };
+  if (typeof SCORING_RULES !== 'undefined' && SCORING_RULES) {
+    return {
+      EXACT_POS: Number(SCORING_RULES.EXACT_POS ?? defaults.EXACT_POS),
+      IN_TOP4_WRONG_POS: Number(SCORING_RULES.IN_TOP4_WRONG_POS ?? defaults.IN_TOP4_WRONG_POS),
+      FASTEST_LAP: Number(SCORING_RULES.FASTEST_LAP ?? defaults.FASTEST_LAP)
+    };
+  }
+  return defaults;
+}
+
 function calculateDetailedScore(actual, pred, isSprint = false) {
   if (!actual || !pred) return { total: 0, details: {} };
 
+  const rules = getSafeScoringRules();
   let total = 0;
   const details = {};
-  const actualTop4 = [actual.p1, actual.p2, actual.p3, actual.p4].map(d => (d || '').trim().toLowerCase());
+  const norm = function(s) {
+    return String(s || '').trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  };
+
+  const actualTop4 = [actual.p1, actual.p2, actual.p3, actual.p4].map(norm).filter(Boolean);
   const positions = ['p1', 'p2', 'p3', 'p4'];
 
-  positions.forEach((pos) => {
-    const pDriver = (pred[pos] || '').trim().toLowerCase();
-    const aDriver = (actual[pos] || '').trim().toLowerCase();
+  positions.forEach(function(pos) {
+    const pDriver = norm(pred[pos] || pred['pos' + pos.substring(1)]);
+    const aDriver = norm(actual[pos]);
 
-    if (!pDriver) {
+    if (!pDriver || pDriver === '-') {
       details[pos] = { pts: 0, status: 'MISS', label: 'ไม่ได้เลือก' };
       return;
     }
 
     if (pDriver === aDriver) {
-      total += SCORING_RULES.EXACT_POS;
-      details[pos] = { pts: SCORING_RULES.EXACT_POS, status: 'EXACT', label: `✅ เป๊ะ (+${SCORING_RULES.EXACT_POS})` };
-    } else if (SCORING_RULES.IN_TOP4_WRONG_POS > 0 && actualTop4.includes(pDriver)) {
-      total += SCORING_RULES.IN_TOP4_WRONG_POS;
-      details[pos] = { pts: SCORING_RULES.IN_TOP4_WRONG_POS, status: 'PARTIAL', label: `⚡ ติด Top 4 (+${SCORING_RULES.IN_TOP4_WRONG_POS})` };
+      total += rules.EXACT_POS;
+      details[pos] = { pts: rules.EXACT_POS, status: 'EXACT', label: '✅ เป๊ะ (+' + rules.EXACT_POS + ')' };
+    } else if (rules.IN_TOP4_WRONG_POS > 0 && actualTop4.includes(pDriver)) {
+      total += rules.IN_TOP4_WRONG_POS;
+      details[pos] = { pts: rules.IN_TOP4_WRONG_POS, status: 'PARTIAL', label: '⚡ ติด Top 4 (+' + rules.IN_TOP4_WRONG_POS + ')' };
     } else {
       details[pos] = { pts: 0, status: 'MISS', label: '❌ พลาด (0)' };
     }
   });
 
   if (!isSprint) {
-    const pFL = (pred.fl || '').trim().toLowerCase();
-    const aFL = (actual.fl || '').trim().toLowerCase();
+    const pFL = norm(pred.fl || pred.posFL);
+    const aFL = norm(actual.fl);
     if (pFL && aFL && pFL === aFL) {
-      total += SCORING_RULES.FASTEST_LAP;
-      details.fl = { pts: SCORING_RULES.FASTEST_LAP, status: 'EXACT', label: `⚡ FL เป๊ะ (+${SCORING_RULES.FASTEST_LAP})` };
+      total += rules.FASTEST_LAP;
+      details.fl = { pts: rules.FASTEST_LAP, status: 'EXACT', label: '⚡ FL เป๊ะ (+' + rules.FASTEST_LAP + ')' };
     } else {
       details.fl = { pts: 0, status: 'MISS', label: '❌ พลาด (0)' };
     }
   }
 
-  return { total, details };
+  return { total: total, details: details };
 }
 
-function openBreakdownModal(raceId) {
+async function openBreakdownModal(raceId) {
   triggerHaptic();
+
+  const modalEl = document.getElementById('breakdownModal');
+  if (!modalEl) {
+    showToast('ไม่พบหน้าต่างแสดงผลคะแนน (#breakdownModal)', 'error');
+    return;
+  }
+  if (!breakdownModalInstance) {
+    breakdownModalInstance = new bootstrap.Modal(modalEl);
+  }
   breakdownModalInstance.show();
+
   const body = document.getElementById('breakdownBody');
-  body.innerHTML = '<div class="text-center py-3"><i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังวิเคราะห์ Telemetry คะแนน...</div>';
+  const playerName = localStorage.getItem('f1_player_name') || '';
+  body.innerHTML = '<div class="text-center py-4"><i class="fa-solid fa-spinner fa-spin text-danger fs-3 mb-2"></i><div class="text-secondary small f1-font">กำลังวิเคราะห์ Telemetry คะแนน...</div></div>';
 
-  callGAS("getRaceBreakdown", { raceId: raceId, playerName: localStorage.getItem('f1_player_name') || '' }, { useCache: true, ttl: 60000 })
-    .then(function(res) {
-      if (!res.actual) {
-        body.innerHTML = '<div class="text-danger text-center">ไม่พบข้อมูลผลการแข่งขัน</div>';
-        return;
+  const raceMeta = (Array.isArray(globalRaces) ? globalRaces : []).find(function(r) { return r.id === raceId; }) || { id: raceId, name: raceId, type: raceId.includes('SPRINT') ? 'Sprint' : 'Main' };
+
+  try {
+    let act = null;
+    let pred = null;
+
+    // 1. ดึงจาก getRaceBreakdown ใน Google Apps Script ก่อน
+    try {
+      const res = await callGAS("getRaceBreakdown", { raceId: raceId, playerName: playerName }, { useCache: true, ttl: 60000 });
+      if (res) {
+        act = res.actual || res.result || res.actualResult || null;
+        pred = res.userPred || res.prediction || res.userPrediction || null;
       }
-      const act = res.actual;
-      const pred = res.userPred;
-      const isSprint = act.type === 'Sprint';
-      const calc = calculateDetailedScore(act, pred, isSprint);
-      const displayScore = pred && pred.score !== undefined ? pred.score : calc.total;
+    } catch (gasErr) {
+      console.warn('getRaceBreakdown direct call warning:', gasErr);
+    }
 
-      function renderMatchRow(posKey, posTitle, actVal, predVal) {
-        const info = calc.details[posKey] || { status: 'MISS', label: '0' };
-        let pillClass = 'score-pill-miss';
-        let borderClass = 'border-secondary';
-        if (info.status === 'EXACT') { pillClass = 'score-pill-exact'; borderClass = 'border-success'; }
-        else if (info.status === 'PARTIAL') { pillClass = 'score-pill-partial'; borderClass = 'border-warning'; }
+    // 2. Fallback อัตโนมัติ: หาก act ยังไม่มีข้อมูล (เช่น Backend ใช้คีย์อื่น) ให้ดึงผลทางการจาก Jolpica API + ดึงคำทายผู้เล่นจาก getUserSavedPrediction / getCommunityPredictions!
+    if (!act || (!act.p1 && !act.p2)) {
+      const roundMatch = String(raceId).match(/R(\d+)/i);
+      const roundStr = roundMatch ? String(parseInt(roundMatch[1], 10)) : '';
+      const isSp = String(raceMeta.type || '').toLowerCase() === 'sprint' || /SPRINT/i.test(raceId);
 
-                const pillBadgeHtml = pred ? ('<span class="' + pillClass + '">' + info.label + '</span>') : '';
-        return '<div class="p-2 mb-2 rounded bg-black border ' + borderClass + '">' +
-            '<div class="d-flex justify-content-between align-items-center small text-secondary mb-1">' +
-              '<span><strong>' + posTitle + '</strong> (ผลจริง: <span class="text-warning fw-bold">' + (actVal || '-') + '</span>)</span>' +
-              pillBadgeHtml +
-            '</div>' +
-            '<div class="small text-white">คุณทาย: <strong>' + (predVal || '<span class="text-muted">ไม่ได้ส่ง</span>') + '</strong></div>' +
-          '</div>';
+      if (roundStr) {
+        try {
+          const ep = isSp ? 'sprint' : 'results';
+          const jResp = await fetch('https://api.jolpi.ca/ergast/f1/2026/' + roundStr + '/' + ep + '.json?limit=30');
+          if (jResp.ok) {
+            const jData = await jResp.json();
+            const rObj = (jData?.MRData?.RaceTable?.Races || [])[0];
+            const rList = isSp ? (rObj?.SprintResults || []) : (rObj?.Results || []);
+            if (rList.length >= 4) {
+              const mapD = function(d) { return typeof mapErgastDriverToApp === 'function' ? mapErgastDriverToApp(d) : ((d?.givenName || '') + ' ' + (d?.familyName || '')).trim(); };
+              const flItem = rList.find(function(it) { return String(it?.FastestLap?.rank || '') === '1'; });
+              act = {
+                name: raceMeta.name || rObj.raceName || raceId,
+                type: isSp ? 'Sprint' : 'Main',
+                p1: mapD(rList[0].Driver),
+                p2: mapD(rList[1].Driver),
+                p3: mapD(rList[2].Driver),
+                p4: mapD(rList[3].Driver),
+                fl: flItem ? mapD(flItem.Driver) : ''
+              };
+            }
+          }
+        } catch (e) {}
       }
+    }
 
-      const headerScoreHtml = pred
-        ? ('<span class="badge bg-warning text-dark fs-6 px-3 py-2">คะแนนรวมที่ได้: ' + displayScore + ' PTS</span>')
-        : '<span class="badge bg-secondary">คุณไม่ได้ส่งคำทายในสนามนี้</span>';
+    // หากคำทายผู้เล่น (pred) ยังว่าง แต่ล็อกอินอยู่ ให้ดึงจาก getUserSavedPrediction หรือ getCommunityPredictions สำรองให้อีกชั้น!
+    if (!pred && playerName) {
+      try {
+        const savedPred = await callGAS("getUserSavedPrediction", { raceId: raceId, playerName: playerName });
+        if (savedPred && savedPred.found) {
+          pred = { p1: savedPred.p1, p2: savedPred.p2, p3: savedPred.p3, p4: savedPred.p4, fl: savedPred.fl };
+        } else {
+          const commRes = await callGAS("getCommunityPredictions", { raceId: raceId });
+          const allP = commRes?.data || commRes?.predictions || [];
+          const matchedP = allP.find(function(item) {
+            return String(item.playerName || item.player || '').trim().toLowerCase() === playerName.trim().toLowerCase();
+          });
+          if (matchedP) pred = matchedP;
+        }
+      } catch (e) {}
+    }
 
-      let html = '<div class="mb-3 text-center">' +
-          '<h6 class="fw-bold text-white mb-2 f1-font">' + act.name + '</h6>' +
-          headerScoreHtml +
-        '</div>' +
-        renderMatchRow('p1', '🥇 P1', act.p1, pred ? pred.p1 : '') +
-        renderMatchRow('p2', '🥈 P2', act.p2, pred ? pred.p2 : '') +
-        renderMatchRow('p3', '🥉 P3', act.p3, pred ? pred.p3 : '') +
-        renderMatchRow('p4', '🏁 P4', act.p4, pred ? pred.p4 : '');
+    if (!act || (!act.p1 && !act.p2)) {
+      body.innerHTML = '<div class="text-danger text-center py-3"><i class="fa-solid fa-triangle-exclamation mb-2 fs-4"></i><br>ยังไม่พบข้อมูลผลการแข่งขันที่บันทึกไว้ในสนามนี้ครับ</div>';
+      return;
+    }
 
-      if (!isSprint) {
-        html += renderMatchRow('fl', '⚡ Fastest Lap', act.fl, pred ? pred.fl : '');
-      }
+    const isSprint = String(act.type || raceMeta.type || '').toLowerCase() === 'sprint' || /SPRINT/i.test(raceId);
+    const calc = calculateDetailedScore(act, pred, isSprint);
+    const displayScore = (pred && pred.score !== undefined && pred.score !== '' && pred.score !== null) ? pred.score : calc.total;
 
-            body.innerHTML = html;
-    })
-    .catch(function(err) {
-      body.innerHTML = '<div class="text-danger text-center py-3">โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</div>';
-    });
+    function renderMatchRow(posKey, posTitle, actVal, predVal) {
+      const info = calc.details[posKey] || { status: 'MISS', label: '0' };
+      let pillClass = 'score-pill-miss';
+      let borderClass = 'border-secondary';
+      if (info.status === 'EXACT') { pillClass = 'score-pill-exact'; borderClass = 'border-success'; }
+      else if (info.status === 'PARTIAL') { pillClass = 'score-pill-partial'; borderClass = 'border-warning'; }
+
+      const pillBadgeHtml = pred ? ('<span class="' + pillClass + '">' + info.label + '</span>') : '';
+      return '<div class="p-2 mb-2 rounded bg-black border ' + borderClass + '">' +
+          '<div class="d-flex justify-content-between align-items-center small text-secondary mb-1">' +
+            '<span><strong>' + posTitle + '</strong> (ผลจริง: <span class="text-warning fw-bold">' + escapeHtml(actVal || '-') + '</span>)</span>' +
+            pillBadgeHtml +
+          '</div>' +
+          '<div class="small text-white">คุณทาย: <strong>' + (predVal ? escapeHtml(predVal) : '<span class="text-muted">ไม่ได้ส่ง</span>') + '</strong></div>' +
+        '</div>';
+    }
+
+    const headerScoreHtml = pred
+      ? ('<span class="badge bg-warning text-dark fs-6 px-3 py-2">คะแนนรวมที่ได้: ' + displayScore + ' PTS</span>')
+      : (playerName ? '<span class="badge bg-secondary">คุณไม่ได้ส่งคำทายในสนามนี้</span>' : '<span class="badge bg-secondary">กรุณาเข้าสู่ระบบเพื่อเทียบคะแนนของคุณ</span>');
+
+    let html = '<div class="mb-3 text-center">' +
+        '<h6 class="fw-bold text-white mb-2 f1-font">' + escapeHtml(act.name || raceMeta.name || raceId) + '</h6>' +
+        headerScoreHtml +
+      '</div>' +
+      renderMatchRow('p1', '🥇 P1', act.p1, pred ? (pred.p1 || pred.pos1) : '') +
+      renderMatchRow('p2', '🥈 P2', act.p2, pred ? (pred.p2 || pred.pos2) : '') +
+      renderMatchRow('p3', '🥉 P3', act.p3, pred ? (pred.p3 || pred.pos3) : '') +
+      renderMatchRow('p4', '🏁 P4', act.p4, pred ? (pred.p4 || pred.pos4) : '');
+
+    if (!isSprint) {
+      html += renderMatchRow('fl', '⚡ Fastest Lap', act.fl, pred ? (pred.fl || pred.posFL) : '');
+    }
+
+    body.innerHTML = html;
+  } catch (err) {
+    console.error('Breakdown Error:', err);
+    body.innerHTML = '<div class="text-danger text-center py-3">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(err.message || String(err)) + '</div>';
+  }
 }
 
 // =========================================================
