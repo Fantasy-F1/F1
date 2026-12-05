@@ -172,6 +172,7 @@ const DRIVER_INFO = {
   "Gabriel Bortoleto": { team: "Audi", standingsTeam: "Audi", color: "#f50537", img: "https://lh3.googleusercontent.com/d/1rQQ2uxUgKw1YMqLFndjIAhNHvbTC31qI", headshot: "https://lh3.googleusercontent.com/d/1jlp92jslcQEXfc5XivFmjAZMY7iKC4ju", heroImg: "https://lh3.googleusercontent.com/d/1ndGFTgpIZ931uV6j78OAZsf7upT643cX" },
   "Oliver Bearman": { team: "Haas", standingsTeam: "Haas", color: "#ffffff", img: "https://lh3.googleusercontent.com/d/1y32Nd5CGiQQL9LVXW2Yyg-uBGCdE62QL", headshot: "https://lh3.googleusercontent.com/d/1dFbFnhW82fxap4gYVWsExd6xZmo-axmk", heroImg: "https://lh3.googleusercontent.com/d/1Nq5z0CMausrZ-VJHJP9XA61yUN43RbCb" },
   "Rafael Camara": { team: "Haas", standingsTeam: "Haas", color: "#ffffff", img: "https://lh3.googleusercontent.com/d/1V_tgQkX8TLaaqXobymBMYuPRWPsamO0y", headshot: "https://lh3.googleusercontent.com/d/1V_tgQkX8TLaaqXobymBMYuPRWPsamO0y", heroImg: "https://lh3.googleusercontent.com/d/1V_tgQkX8TLaaqXobymBMYuPRWPsamO0y" },
+  "Esteban Ocon": { team: "Haas", standingsTeam: "Haas", color: "#ffffff", img: "https://lh3.googleusercontent.com/d/1dIYK5u651tz4uFLXElJY7RijV4EKRBGd", headshot: "https://lh3.googleusercontent.com/d/1G0ZXdtwaFsl7YB2abkFPbtFS7YTJ2R44", heroImg: "https://lh3.googleusercontent.com/d/1LXZ6XDRHnsJEEK7aKg9Ncn1rhA_rGNl2" },
   "Carlos Sainz": { team: "Williams", standingsTeam: "Williams", color: "#005aff", img: "https://lh3.googleusercontent.com/d/1xpTy6YAwaPPA1NOHQdg3SttuEi0T1TsW", headshot: "https://lh3.googleusercontent.com/d/11OnFZVfgKQuIn-iiTOy8gn84ef8HEcP2", heroImg: "https://lh3.googleusercontent.com/d/1vEsxSNqjrYvDDgalFc3YtZRihvpTgpRG" },
   "Alexander Albon": { team: "Williams", standingsTeam: "Williams", color: "#005aff", img: "https://lh3.googleusercontent.com/d/1LnzHzqrhNAL1l3w7mVtr-iKTD4Rk06gw", headshot: "https://lh3.googleusercontent.com/d/11hihz-EOy8lWhLeYC0_1gJ8MZfRHiyHa", heroImg: "https://lh3.googleusercontent.com/d/1CC1xjveZMt54RbRJbkV0j55iocgxOu9B" },
   "Pierre Gasly": { team: "Alpine", standingsTeam: "Alpine", color: "#ff87bc", img: "https://lh3.googleusercontent.com/d/1maqM4IhIgFkmRQ_KelrWPQraNPO_qu5_", headshot: "https://lh3.googleusercontent.com/d/15agHTWnibHBmPgyoyodzfEFc4xbBFA7r", heroImg: "https://lh3.googleusercontent.com/d/1uj5_6tXWotXE-iHOyrrLNBE1MUI6chgj" },
@@ -188,4 +189,49 @@ const SCORING_RULES = {
   EXACT_POS: 2,        
   FASTEST_LAP: 1,      
   IN_TOP4_WRONG_POS: 0 
+};
+
+// ==========================================
+// 🏎️ รูปรถมุมมองด้านบน (Top-Down PNG 400x1000px บน GitHub)
+// ==========================================
+const TOP_DOWN_CARS = {
+  "Ferrari": "assets/cars-topdown/ferrari.png",
+  "Red Bull Racing": "assets/cars-topdown/redbull.png",
+  "McLaren": "assets/cars-topdown/mclaren.png",
+  "Mercedes": "assets/cars-topdown/mercedes.png",
+  "Aston Martin": "assets/cars-topdown/astonmartin.png",
+  "Alpine": "assets/cars-topdown/alpine.png",
+  "Williams": "assets/cars-topdown/williams.png",
+  "VCARB": "assets/cars-topdown/vcarb.png",
+  "Audi": "assets/cars-topdown/audi.png",
+  "Sauber": "assets/cars-topdown/audi.png",
+  "Haas": "assets/cars-topdown/haas.png",
+  "Cadilac": "assets/cars-topdown/cadillac.png",
+  "Cadillac": "assets/cars-topdown/cadillac.png"
+};
+
+// เบอร์รถประจำตัวนักแข่งฤดูกาล 2026 (สำหรับโชว์คู่เบอร์รถบนสไลด์ทีมสไตล์ BoxBox)
+const DRIVER_NUMBERS = {
+  "Kimi Antonelli": "12",
+  "George Russell": "63",
+  "Max Verstappen": "3",
+  "Isack Hadjar": "6",
+  "Lando Norris": "1",
+  "Oscar Piastri": "81",
+  "Lewis Hamilton": "44",
+  "Charles Leclerc": "16",
+  "Liam Lawson": "30",
+  "Arvid Lindblad": "45",
+  "Nico Hülkenberg": "27",
+  "Gabriel Bortoleto": "5",
+  "Oliver Bearman": "87",
+  "Rafael Camara": "88",
+  "Carlos Sainz": "55",
+  "Alexander Albon": "23",
+  "Pierre Gasly": "10",
+  "Franco Colapinto": "43",
+  "Fernando Alonso": "14",
+  "Lance Stroll": "18",
+  "Sergio Pérez": "11",
+  "Valtteri Bottas": "77"
 };

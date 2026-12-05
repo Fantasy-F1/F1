@@ -295,8 +295,12 @@ async function fetchF1Standings(forceRefresh = false) {
           const cleanLast = cleanFull.split(" ").pop();
           return cleanFull.includes(apiFamilyName) || (cleanLast.length >= 2 && apiFamilyName.includes(cleanLast));
         });
-        if (matchedFull) {
-          window.f1DriverStandingsMap[matchedFull] = { points: points, position: position };
+                if (matchedFull) {
+          window.f1DriverStandingsMap[matchedFull] = {
+            points: points,
+            position: position,
+            wins: String(driverData.wins ?? "0")
+          };
         }
       }
 
@@ -323,10 +327,11 @@ async function fetchF1Standings(forceRefresh = false) {
         return posA - posB;
       });
 
-      const fragment = document.createDocumentFragment();
+            const fragment = document.createDocumentFragment();
       rowsArray.forEach(row => fragment.appendChild(row));
       container.appendChild(fragment);
     }
+    if (typeof refreshBoxBoxHeroSlides === "function") refreshBoxBoxHeroSlides();
   } catch (error) {
     console.error("❌ เกิดข้อผิดพลาดในการดึงข้อมูลนักแข่ง F1 API:", error);
   }
@@ -386,6 +391,7 @@ async function fetchF1TeamStandings(forceRefresh = false) {
     const fragment = document.createDocumentFragment();
     rowsArray.forEach(row => fragment.appendChild(row));
     container.appendChild(fragment);
+    if (typeof refreshBoxBoxHeroSlides === "function") refreshBoxBoxHeroSlides();
   } catch (error) {
     console.error("❌ เกิดข้อผิดพลาดในการดึงข้อมูลคะแนนทีม:", error);
   }
