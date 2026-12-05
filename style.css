@@ -1523,21 +1523,32 @@ body {
 
 /* 1. แถบเมนูลอยตัว (Floating) + กระจกฝ้า */
 .f1-nav-tabs {
-  position: fixed;
-  bottom: 20px !important; 
-  left: 50%;
-  transform: translateX(-50%);
-  width: 92% !important; 
-  max-width: 500px;
-  background: rgba(12, 14, 20, 0.8) !important; /* ปรับให้เข้มขึ้นนิดนึงเพื่อให้ไฟ LED เด่น */
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
-  border-radius: 24px !important; 
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8) !important;
-  padding: 8px 10px;
-  z-index: 1050;
-  justify-content: space-between;
+  position: fixed !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 28px) !important;
+  max-width: 430px !important;
+  background: rgba(255, 255, 255, 0.05) !important; /* 💧 ใสมาก! (ถ้าอยากให้ติดฟิล์มดำนิดๆ เปลี่ยนเป็น rgba(15, 17, 22, 0.22) ได้ครับ) */
+  backdrop-filter: blur(8px) saturate(140%) !important; /* 🌫️ เบลอเบาๆ กำลังสวย (ปรับเลข 6px - 10px ได้ตามชอบ) */
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 999px !important;
+  padding: 6px 10px !important;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.05) !important;
+  z-index: 1050 !important;
+}
+
+/* เพิ่มเงาบางๆ ให้ตัวอักษรและไอคอนบนกระจกใส เพื่อให้อ่านคมชัดแม้ลอยทับพื้นหลังสีสว่าง */
+.f1-nav-link {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+}
+.f1-nav-link i {
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8)) !important;
 }
 
 .f1-nav-item {
@@ -4857,17 +4868,20 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 
-/* Floating Glass Dock สไตล์ BoxBox (แคปซูลกระจกฝ้าใส ขอบสว่างบางเฉียบ) */
+/* Floating Glass Dock สไตล์ BoxBox (Ultra-Clear Glass ใสมาก + เบลอเบาๆ) */
 .f1-nav-tabs {
   bottom: calc(14px + env(safe-area-inset-bottom, 6px)) !important;
   width: 92% !important;
   max-width: 440px !important;
-  background: rgba(22, 24, 30, 0.62) !important;
-  backdrop-filter: blur(22px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  background: rgba(255, 255, 255, 0.03) !important; /* 💧 ใสแจ๋วระดับ 4% */
+  backdrop-filter: blur(4px) saturate(135%) !important; /* 🌫️ เบลอบางๆ แค่ 6px */
+  -webkit-backdrop-filter: blur(6px) saturate(135%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   border-radius: 999px !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.06) !important;
   padding: 10px 12px !important;
 }
 
@@ -5562,19 +5576,20 @@ html, body {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: baseline;
-  justify-content: center;
-  padding-top: 60px;
+  align-items: center;      /* จัดกึ่งกลางแนวตั้งของวงกลมเป๊ะ 100% */
+  justify-content: center;  /* จัดกึ่งกลางแนวนอนของวงกลมเป๊ะ 100% */
+  padding: 2px 0 0 4px;     /* ชดเชยน้ำหนักสายตาของเครื่องหมาย % ให้เลข 96 อยู่ตรงจุดศูนย์กลางพอดี */
   font-family: 'Inter', sans-serif;
   font-size: 2.05rem;
-  font-weight: 400;
+  font-weight: 500;
   color: #ffffff;
   line-height: 1;
 }
 .bb-ring-pct-sign {
   font-size: 1.05rem;
   font-weight: 400;
-  margin-left: 1px;
+  margin-left: 2px;
+  margin-top: 8px;          /* กดฐานของเครื่องหมาย % ลงมารับกับฐานตัวเลข 96 อย่างสมดุล */
   opacity: 0.9;
 }
 
