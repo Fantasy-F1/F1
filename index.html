@@ -38,7 +38,7 @@
         
         notifyButton: {
           enable: true, // เปิดปุ่มกระดิ่งมุมจอให้คนกดรับแจ้งเตือน
-          displayPredicate: () => OneSignal.isPushNotificationsEnabled().then(is => !is),
+          displayPredicate: () => !(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn),
           colors: {
             'circle.background': '#e10600',
             'circle.foreground': 'white',
@@ -71,7 +71,7 @@
   </div>
 
   <div class="container px-0" style="max-width: 540px;">
-    
+
         <!-- =========================================================
          🏎️ BOXBOX HOME HEADER WRAPPER (แสดงเฉพาะแท็บแรก STANDINGS)
          ========================================================= -->
@@ -237,18 +237,17 @@
         </div>
 
         <!-- 2. ปุ่ม Toggle สลับหน้าตาราง -->
-        <div class="standings-toggle-wrapper mb-3" style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">
-          <div class="standings-toggle">
-            <button class="toggle-btn active" id="btn-user-standings" onclick="switchStandings('user')">PREDICTOR LEAGUE</button>
-            <button class="toggle-btn" id="btn-driver-standings" onclick="switchStandings('driver')">F1 DRIVERS</button>
-            <button class="toggle-btn" id="btn-team-standings" onclick="switchStandings('team')">F1 TEAMS</button>
-            <button class="toggle-btn" id="btn-results-standings" onclick="switchStandings('results')">RESULTS</button>
-          </div>
+        <div id="standingsSeg" class="lbx-seg mb-3" role="tablist">
+          <span class="lbx-seg-ind" aria-hidden="true"></span>
+          <button type="button" class="lbx-seg-btn active" id="btn-user-standings" onclick="switchStandings('user')">LEAGUE</button>
+          <button type="button" class="lbx-seg-btn" id="btn-driver-standings" onclick="switchStandings('driver')">DRIVERS</button>
+          <button type="button" class="lbx-seg-btn" id="btn-team-standings" onclick="switchStandings('team')">TEAMS</button>
+          <button type="button" class="lbx-seg-btn" id="btn-results-standings" onclick="switchStandings('results')">RESULTS</button>
         </div>
 
         <!-- 3. คอนเทนต์ 1: ตารางคะแนนคนทายผล -->
         <div id="user-standings-view">
-          <div id="podiumContainer" class="podium-container"></div>
+<div id="podiumContainer" class="podium-container"></div>
           <div id="lbListContainer" class="d-flex flex-column gap-2 mt-2">
             <div class="skeleton-shimmer" style="height:65px; width:100%; border-radius:12px;"></div>
             <div class="skeleton-shimmer" style="height:65px; width:100%; border-radius:12px;"></div>
@@ -275,11 +274,15 @@
         <!-- 6. คอนเทนต์ 4: ตารางผลการแข่งขันแต่ละเซสชัน (RESULTS) -->
         <div id="results-standings-view" class="d-none">
           <div class="mb-3">
-            <select id="selResultsRace" class="form-select" onchange="onResultsRaceChange()">
-              <option value="" disabled selected>-- เลือกสนาม --</option>
-            </select>
+            <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+<!-- เก็บ select เดิมไว้เป็นตัวเก็บค่า meeting_key ของ OpenF1 (ซ่อน) -->
+            <div class="d-none">
+              <select id="selResultsRace" onchange="onResultsRaceChange()">
+                <option value="" disabled selected>--</option>
+              </select>
+            </div>
           </div>
-          <div id="resultsSessionBtnGroup" class="d-flex gap-2 mb-3" style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;"></div>
+<div id="resultsSessionBtnGroup" class="d-flex gap-2 mb-3" style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;"></div>
           <div class="f1-official-standings">
             <div class="f1-standings-header">
               <div class="col-pos" style="width: 12%;">Pos.</div>
@@ -293,13 +296,7 @@
         </div>
       </div>
 
-      <!-- ส่วนตรวจผลการแข่งขัน (แสดงเฉพาะหน้า PREDICTOR LEAGUE) -->
-      <div class="f1-card p-3" id="checkResultCard">
-        <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold m-0 text-secondary small text-uppercase"><i class="fa-solid fa-square-check text-success me-2"></i>ตรวจผลการแข่งขัน & คะแนนที่ได้</h6></div>
-        <div class="mb-2"><select id="selFinishedRace" class="form-select form-select-sm"><option value="" disabled selected>-- เลือกสนามที่สรุปผลแล้ว --</option></select></div>
-        <button type="button" class="btn btn-sm btn-outline-success w-100" onclick="handleCheckFinishedRace()"><i class="fa-solid fa-magnifying-glass me-1"></i>ตรวจสอบคะแนนสนามนี้</button>
-      </div>
-    </div>
+</div>
 
     <!-- ==========================================
          2. Prediction Tab
@@ -313,8 +310,8 @@
           <i class="fa-solid fa-circle-info text-warning me-1"></i> <strong>กติกา:</strong> ทายตำแหน่งเป๊ะ (P1-P4) ได้ <strong>2 คะแนน/ตำแหน่ง</strong>
         </div>
         
-        <form onsubmit="handlePrediction(event)">
-          
+        <form id="predForm" onsubmit="handlePrediction(event)">
+
           <!-- ⚠️ คืนชีพกล่องโปรไฟล์เดิม แต่ใช้ d-none ซ่อนไว้ทั้งหมด -->
           <div class="player-display-box mb-4 d-flex justify-content-between align-items-center d-none">
             <div><div class="small text-secondary" style="font-size: 0.75rem;">ส่งคำทายในชื่อ:</div><div class="fw-bold text-white fs-6"><i class="fa-solid fa-user-check text-success me-2"></i><span id="formPlayerDisplay">-</span></div></div>
@@ -334,14 +331,18 @@
               <div id="countdownTimer" class="countdown-timer">00:00:00</div>
             </div>
 
-            <!-- 3. ตัวเลือกสนามแข่งขัน (id="selRace") -->
-            <div class="px-2 mt-3">
-              <label class="form-label text-secondary small mb-1 d-none">สนามแข่งขัน</label>
-              <select class="form-select race-select-cinematic" id="selRace" onchange="onRaceChange()" required>
-                <option value="" disabled selected>-- กำลังโหลดข้อมูล / เลือกสนาม --</option>
+            <!-- 🏁 ชื่อสนาม: แตะเพื่อเปลี่ยนสนาม -->
+            <div class="rcx-pred-row"><div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div></div>
+
+            <!-- 3. ตัวเลือกสนาม: ซ่อนไว้เป็นตัวเก็บค่า ควบคุมผ่าน Race Context Bar ด้านบน -->
+            <div class="d-none">
+              <select id="selRace" onchange="onRaceChange()">
+                <option value="" disabled selected>--</option>
               </select>
             </div>
-          </div>
+            <!-- กล่องแจ้งเมื่อสนามที่เลือกไม่เปิดรับคำทาย -->
+            <div id="predRaceNotice" class="rcx-pred-notice" style="display: none;"></div>
+</div>
 
           <!-- ⚠️ กล่องประวัติทายผล -->
         <div id="savedPredAlert" class="history-card" style="display: none;">
@@ -449,16 +450,18 @@
          ========================================== -->
     <div id="tab-center" class="tab-pane-custom" style="display: none;">
       <div class="f1-card p-3 mb-3">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
           <h2 class="section-header-f1 m-0"><i class="fa-solid fa-gauge-high me-2"></i>RACE TELEMETRY</h2>
-          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="refreshRaceCenter()">
-            <i class="fa-solid fa-rotate me-1"></i>รีเฟรช
-          </button>
+          <div class="d-flex align-items-center justify-content-between gap-1 flex-grow-1">
+            <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+            <button type="button" class="rcx-icon-btn" onclick="refreshRaceCenter()" aria-label="รีเฟรช">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
+          </div>
         </div>
-        
-        <div class="mb-3">
-          <label class="form-label">เลือกสนามแข่งขัน</label>
-          <select id="selCenterRace" class="form-select" onchange="onCenterRaceChange()"><option value="" disabled selected>-- เลือกสนาม --</option></select>
+
+        <div class="d-none">
+          <select id="selCenterRace" onchange="onCenterRaceChange()"><option value="" disabled selected>--</option></select>
         </div>
 
         <div id="rcContent" style="display: none;">
@@ -607,9 +610,9 @@
       <span class="small text-secondary" style="font-size:0.75rem;">ผลฤดูกาลก่อนหน้า</span>
     </div>
     
-    <div class="mb-3">
-      <select id="sel2025Race" class="form-select archive-race-select" onchange="on2025RaceChange()">
-        <option value="" disabled selected>-- เลือกสนาม --</option>
+    <div class="d-none">
+      <select id="sel2025Race" onchange="on2025RaceChange()">
+        <option value="" disabled selected>--</option>
       </select>
     </div>
 
@@ -684,12 +687,14 @@
         <hr style="border-color: rgba(255,255,255,0.1); margin-bottom: 20px;">
 
         <!-- 🏎️ RACE GRID & CONSENSUS (ย้ายลงมาไว้ด้านล่าง) -->
-        <h2 class="section-header-f1"><i class="fa-solid fa-users-viewfinder me-2"></i>RACE GRID & CONSENSUS</h2>
-        
-        <div class="mb-3">
-          <label class="form-label">เลือกสนามเพื่อดูโพยเพื่อน</label>
-          <select id="selCommRace" class="form-select" onchange="loadCommunityPredictions()">
-            <option value="" disabled selected>-- เลือกสนาม --</option>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="section-header-f1 m-0"><i class="fa-solid fa-users-viewfinder me-2"></i>RACE GRID & CONSENSUS</h2>
+          <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+        </div>
+
+        <div class="d-none">
+          <select id="selCommRace" onchange="loadCommunityPredictions()">
+            <option value="" disabled selected>--</option>
           </select>
         </div>
 
@@ -1054,7 +1059,7 @@
     </div>
   </div>
 
-  <div class="modal fade" id="regModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="regModal" tabindex="-1" aria-hidden="true">
 
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content f1-card border-secondary text-white">
@@ -1459,10 +1464,23 @@
   <!-- เพิ่ม Chart.js สำหรับกราฟ Telemetry -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   
-  <!-- เรียงลำดับการโหลดไฟล์ JavaScript ของเรา (มีแค่ชุดเดียว) -->
+  <!-- เรียงลำดับการโหลดไฟล์ JavaScript ของเรา (ห้ามสลับลำดับ: data-config → api-service → js/core.js → ไฟล์หน้าอื่นๆ) -->
   <script src="data-config.js"></script>
   <script src="api-service.js"></script>
-  <script src="app-ui.js"></script>
+  <!-- โค้ดหน้าจอแยกตามหน้า (js/core.js ต้องมาก่อน ที่เหลือใช้ตัวแปร global ร่วมกัน) -->
+  <script src="js/core.js"></script>
+  <script src="js/race-context.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/predict.js"></script>
+  <script src="js/driver-hero.js"></script>
+  <script src="js/race-center.js"></script>
+  <script src="js/standings.js"></script>
+  <script src="js/community.js"></script>
+  <script src="js/news.js"></script>
+  <script src="js/radio.js"></script>
+  <script src="js/schedule.js"></script>
+  <script src="js/team-hero.js"></script>
+  <script src="js/admin.js"></script>
   
   <script>
     if ('serviceWorker' in navigator) {

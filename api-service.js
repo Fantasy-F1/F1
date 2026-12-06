@@ -107,7 +107,7 @@ async function fetchJolpicaCached(url, forceRefresh = false) {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) throw new Error(`Jolpica HTTP ${response.status}`);
     const data = await response.json();
-    jolpicaCache.set(url, { data, timestamp: now });
+    jolpicaCache.set(url, { data, timestamp: Date.now() });
     return data;
   } finally {
     clearTimeout(timeoutId);
@@ -472,6 +472,14 @@ async function fetchLiveWeather() {
   }
 }
 
+// เทียบตัวเลขที่อาจเป็น Infinity ได้ (Infinity - Infinity = NaN ทำให้ sort เพี้ยน)
+function compareFinite(a, b) {
+  if (a === b) return 0;
+  if (a === Infinity) return 1;
+  if (b === Infinity) return -1;
+  return a - b;
+}
+
 function formatLapTime(seconds) {
   if (!seconds || isNaN(seconds)) return "-";
   const mins = Math.floor(seconds / 60);
@@ -703,7 +711,7 @@ async function loadResultsSessionData(sessionKey, btnEl, targetContainer = null,
           return a.officialPos - b.officialPos;
         }
         if (b.maxLap !== a.maxLap) return b.maxLap - a.maxLap;
-        return a.finishTime - b.finishTime;
+        return compareFinite(a.finishTime, b.finishTime);
       });
 
       if (results.length > 0) {
@@ -726,7 +734,7 @@ async function loadResultsSessionData(sessionKey, btnEl, targetContainer = null,
         });
       }
     } else {
-      results.sort((a, b) => a.bestLap - b.bestLap);
+      results.sort((a, b) => compareFinite(a.bestLap, b.bestLap));
       results.forEach((r, idx) => {
         r.pos = idx + 1;
         if (r.bestLap === Infinity) {

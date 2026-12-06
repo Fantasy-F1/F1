@@ -6158,3 +6158,428 @@ html, body {
   color: #38bdf8;
   background: rgba(56, 189, 248, 0.14);
 }
+
+/* =========================================================
+   🏁 GLOBAL RACE CONTEXT (ชื่อสนามในหัวแต่ละหน้า + เมนูเลือกสนามของเครื่อง)
+   ========================================================= */
+/* select โปร่งใสทับปุ่มทั้งปุ่ม แตะแล้วเปิดเมนูเลือกของ iOS/Android */
+.rcx-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px; /* กัน iOS ซูมหน้าจอ */
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  z-index: 2;
+}
+
+/* ปุ่มข้อความ: ธงวงกลม + ชื่อสนาม + ⌄ (ไม่มีกรอบ ไม่มีพื้นหลัง) */
+.rcx-link {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  max-width: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.rcx-link-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  color: #f8fafc;
+  font-family: 'Titillium Web', 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: opacity 0.15s ease;
+}
+.rcx-link:active .rcx-link-face { opacity: 0.6; }
+.rcx-link-flag {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.rcx-link-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcx-caret { font-size: 0.65rem; color: rgba(255, 255, 255, 0.55); margin-left: 6px; }
+.rcx-sprint {
+  font-size: 0.6rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  margin-left: 6px;
+  letter-spacing: 0.5px;
+  vertical-align: middle;
+}
+
+/* ปุ่มรีเฟรชแบบไอคอน (TELEMETRY) */
+.rcx-icon-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+}
+.rcx-icon-btn:active { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+/* ปุ่มชื่อสนามใต้นาฬิกานับถอยหลัง (PREDICT) */
+.rcx-pred-row {
+  display: flex;
+  justify-content: center;
+  margin: -12px 0 12px 0;
+}
+.rcx-pred-row .rcx-link-face { font-size: 1.05rem; }
+
+/* กล่องแจ้งในหน้า PREDICT เมื่อสนามที่เลือกไม่เปิดรับคำทาย */
+.rcx-pred-notice {
+  margin: 16px 8px 4px 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid #64748b;
+}
+.rcx-notice-title { font-family: 'Rajdhani', 'Kanit', sans-serif; font-weight: 800; font-size: 1.1rem; color: #fff; }
+.rcx-notice-msg { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
+.rcx-notice-btn {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #e10600;
+  color: #fff;
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-weight: 700;
+}
+#predForm.pred-locked .driver-slot-card {
+  opacity: 0.3;
+  pointer-events: none;
+  filter: grayscale(0.6);
+}
+
+/* =========================================================
+   🏆 STANDINGS V2 (Glass Switcher + OLED Ambient Podium + Check Strip + Team Cards)
+   ========================================================= */
+
+/* ---------- 1. แถบสลับตารางแบบแคปซูลกระจกใส ---------- */
+.lbx-seg {
+  --seg-i: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.lbx-seg-ind {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: translateX(calc(var(--seg-i) * 100%));
+  transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.25, 1);
+  pointer-events: none;
+}
+.lbx-seg-btn {
+  position: relative;
+  z-index: 1;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #8b93a3;
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  transition: color 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lbx-seg-btn.active { color: #ffffff; }
+
+/* ---------- 2. โพเดียม Top 3 ---------- */
+.lbx-podium { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.lbx-podium-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.lbx-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 14px 14px 12px 14px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lbx-card:active { transform: scale(0.98); }
+.lbx-p1 { border-top: 2px solid #ffb703; padding: 16px 18px 14px 18px; }
+.lbx-p2 { border-top: 2px solid #cbd5e1; }
+.lbx-p3 { border-top: 2px solid #d97706; }
+
+/* แสงฟุ้งสีทีมจากซ้ายไปขวา (ใช้ gradient ไม่ใช้ blur เพื่อไม่ให้หน่วงตอนเลื่อน) */
+.lbx-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--team-color) 14%, transparent) 0%, transparent 60%),
+    linear-gradient(90deg, color-mix(in srgb, var(--team-color) 6%, transparent) 0%, transparent 70%);
+}
+/* ลายน้ำโลโก้ทีม: กึ่งกลางการ์ด (ตำแหน่งเดียวกับดีไซน์เดิม) */
+.lbx-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 120%;
+  transform: translate(-50%, -50%);
+  opacity: 0.04;
+  filter: grayscale(1) brightness(1.6) contrast(1.1); /* โลโก้ขาวดำสว่าง แต่ยังเห็นลายด้านใน (เช่น ม้า Ferrari) */
+  pointer-events: none;
+}
+.lbx-card-top, .lbx-car, .lbx-card-foot { position: relative; z-index: 1; }
+.lbx-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+
+.lbx-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-family: 'Titillium Web', sans-serif;
+  font-weight: 900;
+  font-size: 1rem;
+  color: #111;
+}
+.lbx-rank-1 { background: linear-gradient(135deg, #ffe17a, #ffb703); }
+.lbx-rank-2 { background: linear-gradient(135deg, #f1f5f9, #94a3b8); }
+.lbx-rank-3 { background: linear-gradient(135deg, #f6ad55, #b45309); color: #fff; }
+
+.lbx-score { text-align: right; }
+.lbx-pts {
+  font-family: 'Titillium Web', sans-serif;
+  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #fff;
+}
+.lbx-pts span { font-size: 0.65rem; font-weight: 700; color: #94a3b8; margin-left: 4px; letter-spacing: 1px; }
+.lbx-p1 .lbx-pts { font-size: 2.2rem; color: #ffb703; }
+/* ชื่อ + ▲▼ ต่อท้าย (ชื่อยาวจะถูกตัด แต่ลูกศรยังเห็นเสมอ) */
+.lbx-name, .lbx-row-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lbx-name-txt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.lbx-car { display: flex; justify-content: center; align-items: center; margin: 6px 0 4px 0; min-height: 56px; }
+.lbx-car::before,
+.lbx-row::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 45%, transparent 70%);
+}
+.lbx-car::before { left: 8%; right: 8%; bottom: -6px; height: 26px; }
+.lbx-row::after { left: 38%; width: 40%; bottom: 4px; height: 20px; z-index: 0; }
+.lbx-car img { position: relative; width: 100%; max-height: 70px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.8)); }
+.lbx-p1 .lbx-car { min-height: 110px; margin: 2px 0 8px 0; }
+.lbx-p1 .lbx-car img { width: 92%; max-height: 130px; }
+
+.lbx-card-foot { display: flex; align-items: center; }
+.lbx-name {
+  min-width: 0;
+  font-family: 'Titillium Web', 'Kanit', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 1.05rem;
+  letter-spacing: 1px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lbx-p1 .lbx-name { font-size: 1.5rem; }
+
+.lbx-move { flex-shrink: 0; font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; font-weight: 700; font-style: normal; letter-spacing: 0; }
+.lbx-move.is-up { color: #22c55e; }
+.lbx-move.is-down { color: #ef4444; }
+/* +3 ตัวเล็กใต้คะแนน (วางลอย จึงไม่ดันตัวเลขคะแนนให้ขยับ) */
+.lbx-pts { position: relative; }
+.lbx-pts .lbx-gain {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 3px;
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #4ade80;
+}
+
+/* ---------- 3. แถวอันดับ 4 ลงไป ---------- */
+.lbx-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lbx-row:active { transform: scale(0.98); }
+.lbx-row .lbx-ambient {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team-color) 12%, transparent) 0%, color-mix(in srgb, var(--team-color) 3%, transparent) 45%, transparent 75%);
+}
+/* ลายน้ำโลโก้ทีม: ฝั่งขวาของรถ (ตำแหน่งเดียวกับดีไซน์เดิม) */
+.lbx-row-watermark {
+  position: absolute;
+  right: 22%;
+  top: 50%;
+  height: 85%;
+  transform: translateY(-50%);
+  opacity: 0.07;
+  filter: grayscale(1) brightness(1.6) contrast(1.1); /* โลโก้ขาวดำสว่าง แต่ยังเห็นลายด้านใน (เช่น ม้า Ferrari) */
+  pointer-events: none;
+}
+.lbx-row-car {
+  z-index: 1;
+  position: absolute;
+  left: 40%;
+  top: 50%;
+  width: 36%;
+  max-height: 54px;
+  object-fit: contain;
+  transform: translateY(-50%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.lbx-row-rank, .lbx-row-main, .lbx-row-score { position: relative; z-index: 1; }
+.lbx-row-rank {
+  width: 22px;
+  font-family: 'Titillium Web', sans-serif;
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: #fff;
+  text-align: center;
+}
+.lbx-row-main { flex: 1; min-width: 0; max-width: 36%; }
+.lbx-row-name {
+  font-family: 'Titillium Web', 'Kanit', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 1rem;
+  letter-spacing: 0.5px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lbx-row-score { margin-left: auto; text-align: right; }
+.lbx-row .lbx-pts { font-size: 1.35rem; }
+
+/* ---------- 4. การ์ดทีม F1 TEAMS ---------- */
+#teamStandingsList .team-card.tc-v2 {
+  height: 72px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(110% 120% at 100% 50%, color-mix(in srgb, var(--team-color) 34%, transparent) 0%, transparent 62%),
+    #000;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+#teamStandingsList .team-card.tc-v2 .team-card-left { width: 52%; gap: 12px; }
+#teamStandingsList .team-card.tc-v2 .team-pos { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1.2rem; }
+.tc-info { display: flex; flex-direction: column; min-width: 0; }
+#teamStandingsList .team-card.tc-v2 .team-name {
+  font-family: 'Titillium Web', 'Kanit', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tc-drivers {
+  margin-top: 2px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.5px;
+  color: var(--team-color);
+  white-space: nowrap;
+}
+#teamStandingsList .team-card.tc-v2 .team-card-center { left: 52%; width: 31%; }
+#teamStandingsList .team-card.tc-v2 .team-car-img { max-width: 130px; max-height: 62px; /* ไม่ล้นขอบบน-ล่างของการ์ด */ filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.8)); }
+#teamStandingsList .team-card.tc-v2 .team-bg-logo { height: 150%; right: -20px; opacity: 0.07; }
+#teamStandingsList .team-card.tc-v2 .team-pts { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1.35rem; }
+
+/* ---------- 5. คะแนนรายสนาม (หน้าต่างสถิติของตัวเอง) ---------- */
+.lbx-bd-head {
+  margin: 18px 0 8px 0;
+  font-family: 'Titillium Web', 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.5px;
+  color: #fff;
+}
+.lbx-bd-list {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #000;
+  overflow: hidden;
+}
+.lbx-bd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  color: #f8fafc;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.lbx-bd-item:last-child { border-bottom: 0; }
+.lbx-bd-item:active { background: rgba(255, 255, 255, 0.06); }
+.lbx-bd-name {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Titillium Web', 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lbx-bd-score { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1rem; color: #cbd5e1; }
+.lbx-bd-score.is-gain { color: #4ade80; }
+.lbx-bd-score.is-none { color: #64748b; }
+.lbx-bd-caret { font-size: 0.7rem; color: rgba(255, 255, 255, 0.4); }

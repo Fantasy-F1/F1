@@ -2,9 +2,9 @@
 // 🏎️ F1 PREDICTOR 2026 - SERVICE WORKER (PWA ENGINE v5)
 // ====================================================================
 
-const APP_CACHE_NAME = 'f1-app-shell-v16';
-const IMG_CACHE_NAME = 'f1-media-cache-v16';
-const CDN_CACHE_NAME = 'f1-cdn-assets-v16';
+const APP_CACHE_NAME = 'f1-app-shell-v17';
+const IMG_CACHE_NAME = 'f1-media-cache-v17';
+const CDN_CACHE_NAME = 'f1-cdn-assets-v17';
 const ACTIVE_CACHES = [APP_CACHE_NAME, IMG_CACHE_NAME, CDN_CACHE_NAME];
 const MAX_IMAGE_CACHE_ITEMS = 120;
 
@@ -15,7 +15,19 @@ const APP_SHELL_FILES = [
   './style.css',
   './data-config.js',
   './api-service.js',
-  './app-ui.js',
+  './js/core.js',
+  './js/race-context.js',
+  './js/home.js',
+  './js/predict.js',
+  './js/driver-hero.js',
+  './js/race-center.js',
+  './js/standings.js',
+  './js/community.js',
+  './js/news.js',
+  './js/radio.js',
+  './js/schedule.js',
+  './js/team-hero.js',
+  './js/admin.js',
   './manifest.json'
 ];
 
@@ -119,7 +131,11 @@ self.addEventListener('fetch', event => {
         }).catch(() => null);
 
         // ถ้ามีในแคชให้ส่งออกแสดงผลทันที (พร้อมอัปเดตเบื้องหลัง) ถ้าไม่มีให้รอจากเน็ต
-        if (cachedRes) return cachedRes;
+        // waitUntil กันไม่ให้เบราว์เซอร์ปิด SW ก่อนอัปเดตแคชเบื้องหลังเสร็จ
+        if (cachedRes) {
+          event.waitUntil(networkFetch);
+          return cachedRes;
+        }
         const freshRes = await networkFetch;
         return freshRes || new Response('', { status: 404, statusText: 'Image Offline' });
       })
