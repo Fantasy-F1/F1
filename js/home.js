@@ -65,30 +65,49 @@ function ensureMyExactHitsLoaded(playerName) {
 }
 
 // สร้างกราฟเส้นขีดแนวตั้ง 18 แท่ง (Vertical Pulse Bars) สำหรับสไลด์ผู้นำ WDC
+// กราฟแท่งฟอร์มนักแข่ง: 1 แท่ง = คะแนนจริงที่ได้ใน 1 สนาม (GP + Sprint) ตั้งแต่ต้นฤดูกาล
 function buildDriverPulseBarsHtml(driverName) {
-  const pointsScale = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   let bars = [];
+  let barLabels = [];
 
-  if (recent7RacesCache && recent7RacesCache.driverMap && recent7RacesCache.driverMap[driverName]) {
-    const recs = recent7RacesCache.driverMap[driverName];
-    recs.forEach(function(r) {
-      if (!r || r.isDnf || r.pos === null || r.pos > 10) bars.push(0);
-      else bars.push(pointsScale[r.pos - 1] || 2);
+  // 1. ข้อมูลเต็มฤดูกาลจาก Jolpica (คะแนนจริงรายสนาม)
+  const seasonDrivers = (typeof season2026DriverMetricsCache !== 'undefined' && season2026DriverMetricsCache) ? season2026DriverMetricsCache : null;
+  if (seasonDrivers) {
+    // สนามที่แข่งไปแล้ว = ทุก round ที่มีผลของนักแข่งคนใดคนหนึ่ง (สนามที่นักแข่งคนนี้ไม่ได้ลง = 0)
+    const rounds = {};
+    Object.keys(seasonDrivers).forEach(function(d) {
+      (seasonDrivers[d].racePoints || []).forEach(function(rp) { rounds[rp.round] = true; });
+    });
+    const roundList = Object.keys(rounds).map(Number).sort(function(a, b) { return a - b; });
+    const mine = (seasonDrivers[driverName] && seasonDrivers[driverName].racePoints) || [];
+    bars = roundList.map(function(round) {
+      const rec = mine.find(function(x) { return x.round === round; });
+      return rec ? rec.pts : 0;
+    });
+    barLabels = roundList.map(function(round) { return 'สนามที่ ' + round; });
+  }
+
+  // 2. สำรอง: ผล 7 สนามล่าสุด (แปลงอันดับเป็นคะแนนตามระบบ F1)
+  if (bars.length === 0 && recent7RacesCache && recent7RacesCache.driverMap && recent7RacesCache.driverMap[driverName]) {
+    const pointsScale = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+    recent7RacesCache.driverMap[driverName].forEach(function(r) {
+      if (!r || r.pos === null) return; // สนามที่ยังไม่มีข้อมูล ไม่ต้องวาด
+      bars.push(r.isDnf || r.pos > 10 ? 0 : (pointsScale[r.pos - 1] || 0));
     });
   }
 
-  // เติมสัดส่วนกราฟให้เต็ม 18 ซี่สวยงามเหมือนภาพต้นฉบับ BoxBox
-  const pattern = [18, 25, 0, 15, 18, 25, 12, 0, 18, 22, 10, 15, 20, 8, 18, 25, 15, 0];
-  while (bars.length < 18) {
-    bars.unshift(pattern[bars.length % pattern.length]);
+  if (bars.length === 0) {
+    return '<div class="bb-pulse-bars bb-pulse-empty">ยังไม่มีผลการแข่งขัน</div>';
   }
-  bars = bars.slice(-18);
 
-  return '<div class="bb-pulse-bars">' +
-    bars.map(function(pts) {
-      if (pts <= 0) return '<span class="bb-pulse-bar zero"></span>';
-      const hPx = Math.max(8, Math.round((pts / 25) * 44));
-      return '<span class="bb-pulse-bar" style="height:' + hPx + 'px;"></span>';
+  // สเกลความสูง: 25 แต้ม = เต็ม (สุดสัปดาห์ Sprint อาจเกิน 25 ได้ จึงขยายสเกลตามค่าสูงสุดจริง)
+  const maxPts = Math.max(25, Math.max.apply(null, bars));
+  return '<div class="bb-pulse-bars" title="คะแนนรายสนาม ฤดูกาล 2026">' +
+    bars.map(function(pts, i) {
+      const tip = (barLabels[i] || ('สนามล่าสุด #' + (i + 1))) + ': ' + pts + ' แต้ม';
+      if (pts <= 0) return '<span class="bb-pulse-bar zero" title="' + tip + '"></span>';
+      const hPx = Math.max(8, Math.round((pts / maxPts) * 44));
+      return '<span class="bb-pulse-bar" style="height:' + hPx + 'px;" title="' + tip + '"></span>';
     }).join('') +
   '</div>';
 }

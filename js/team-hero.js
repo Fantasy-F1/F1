@@ -62,7 +62,7 @@ async function loadUnifiedSeason2026Metrics() {
   if (season2026UnifiedPromise) return season2026UnifiedPromise;
 
   try {
-    const cachedRaw = localStorage.getItem('f1_unified_2026_metrics_v4');
+    const cachedRaw = localStorage.getItem('f1_unified_2026_metrics_v5');
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
       if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 1800000) && parsed.teams && parsed.drivers) {
@@ -82,7 +82,8 @@ async function loadUnifiedSeason2026Metrics() {
     const allTeams = ["Ferrari", "Red Bull Racing", "McLaren", "Mercedes", "Aston Martin", "Alpine", "Williams", "VCARB", "Audi", "Haas", "Cadillac"];
     allTeams.forEach(function(t) { teams[t] = { wins: 0, podiums: 0, poles: 0, dnfs: 0 }; });
     Object.keys(typeof DRIVER_INFO !== 'undefined' ? DRIVER_INFO : {}).forEach(function(d) {
-      drivers[d] = { wins: 0, podiums: 0, poles: 0, dnfs: 0 };
+      // racePoints = คะแนนจริงรายสนาม [{ round, pts }] (GP + Sprint) ใช้วาดกราฟแท่งหน้าแรก
+      drivers[d] = { wins: 0, podiums: 0, poles: 0, dnfs: 0, racePoints: [] };
     });
 
     let totalWinsCounted = 0;
@@ -105,7 +106,8 @@ async function loadUnifiedSeason2026Metrics() {
 
           raceList.forEach(function(r) {
             const rKey = String(r.round);
-            if (!allRacesMap[rKey]) allRacesMap[rKey] = { Results: [], QualifyingResults: [] };
+            if (!allRacesMap[rKey]) allRacesMap[rKey] = { round: parseInt(rKey, 10), Results: [], QualifyingResults: [], SprintResults: [] };
+            if (Array.isArray(r.SprintResults)) allRacesMap[rKey].SprintResults.push.apply(allRacesMap[rKey].SprintResults, r.SprintResults);
             if (Array.isArray(r.Results)) allRacesMap[rKey].Results.push.apply(allRacesMap[rKey].Results, r.Results);
             if (Array.isArray(r.QualifyingResults)) allRacesMap[rKey].QualifyingResults.push.apply(allRacesMap[rKey].QualifyingResults, r.QualifyingResults);
           });
@@ -116,10 +118,31 @@ async function loadUnifiedSeason2026Metrics() {
         return Object.values(allRacesMap);
       }
 
-      const [raceRounds, qualiRounds] = await Promise.all([
+      const [raceRounds, qualiRounds, sprintRounds] = await Promise.all([
         fetchAllJolpicaPages('results').catch(function() { return []; }),
-        fetchAllJolpicaPages('qualifying').catch(function() { return []; })
+        fetchAllJolpicaPages('qualifying').catch(function() { return []; }),
+        fetchAllJolpicaPages('sprint').catch(function() { return []; })
       ]);
+
+      // คะแนนจริงรายสนามของนักแข่งแต่ละคน (คะแนน GP + คะแนน Sprint ของสุดสัปดาห์เดียวกัน)
+      const addRacePoints = function(round, res) {
+        const dName = mapErgastDriverToApp(res.Driver);
+        if (!dName || !drivers[dName] || isNaN(round)) return;
+        const pts = parseFloat(res.points) || 0;
+        const list = drivers[dName].racePoints;
+        const existing = list.find(function(x) { return x.round === round; });
+        if (existing) existing.pts += pts;
+        else list.push({ round: round, pts: pts });
+      };
+      raceRounds.forEach(function(race) {
+        (race.Results || []).forEach(function(res) { addRacePoints(race.round, res); });
+      });
+      sprintRounds.forEach(function(race) {
+        (race.SprintResults || []).forEach(function(res) { addRacePoints(race.round, res); });
+      });
+      Object.keys(drivers).forEach(function(d) {
+        drivers[d].racePoints.sort(function(a, b) { return a.round - b.round; });
+      });
 
       raceRounds.forEach(function(race) {
         (race.Results || []).forEach(function(res) {
@@ -235,7 +258,7 @@ async function loadUnifiedSeason2026Metrics() {
     season2026DriverMetricsCache = drivers;
 
     try {
-      localStorage.setItem('f1_unified_2026_metrics_v4', JSON.stringify({
+      localStorage.setItem('f1_unified_2026_metrics_v5', JSON.stringify({
         timestamp: Date.now(),
         teams: teams,
         drivers: drivers

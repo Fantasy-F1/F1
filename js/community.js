@@ -3,128 +3,145 @@
 
 let communityChartInstance = null;
 
+// ทำสีให้อ่อนลง (ใช้แยกเพื่อนร่วมทีมที่สีทีมเดียวกันบนวงแหวน)
+function lightenHexColor(hex, amount) {
+  const m = String(hex || '').replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return hex;
+  return '#' + [m[1], m[2], m[3]].map(function(h) {
+    const v = parseInt(h, 16);
+    return Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+// กราฟ CONSENSUS TELEMETRY: วงแหวนแบ่งช่วงตามสัดส่วนโหวต P1 (สไตล์เดียวกับ Season Progress Ring หน้าแรก)
 function renderConsensusChart(predictionsData, isParcFermeClosed) {
   const lockOverlay = document.getElementById('parcFermeLock');
   const totalBadge = document.getElementById('totalVotersBadge');
-  const flTextEl = document.getElementById('consensusFlText');
-  const flPercentEl = document.getElementById('consensusFlPercent');
-  const flBarEl = document.getElementById('consensusFlBar');
-  
+  const arcsGroup = document.getElementById('consensusRingArcs');
+  const coreEl = document.getElementById('consensusRingCore');
+  const pctEl = document.getElementById('consensusTopPct');
+  const topValEl = document.getElementById('consensusTopP1Val');
+  const topLblEl = document.getElementById('consensusTopP1Lbl');
+  const flValEl = document.getElementById('consensusFlVal');
+  const flLblEl = document.getElementById('consensusFlLbl');
+  const passesEl = document.getElementById('consensusPassesVal');
+  const legendEl = document.getElementById('consensusLegend');
+
+  // กราฟแบบเดิมใช้ Chart.js: ถ้ายังค้างอยู่ให้ลบทิ้ง
+  if (communityChartInstance) {
+    communityChartInstance.destroy();
+    communityChartInstance = null;
+  }
+
   const totalVotes = predictionsData.length;
-  if (totalBadge) {
-    totalBadge.innerHTML = `${totalVotes} PADDOCK PASSES`;
-  }
+  if (totalBadge) totalBadge.textContent = totalVotes + ' PADDOCK PASSES';
+  if (lockOverlay) lockOverlay.style.display = !isParcFermeClosed ? 'flex' : 'none';
 
-  if (lockOverlay) {
-    lockOverlay.style.display = !isParcFermeClosed ? 'flex' : 'none';
-  }
+  // รีเซ็ตค่าเริ่มต้นทุกครั้ง ป้องกันค่าค้างจากสนามก่อนหน้า
+  if (arcsGroup) arcsGroup.innerHTML = '';
+  if (coreEl) coreEl.style.fill = '';
+  if (pctEl) pctEl.textContent = '0';
+  if (topValEl) topValEl.textContent = '--';
+  if (topLblEl) topLblEl.textContent = 'P1 Favourite';
+  if (flValEl) flValEl.textContent = '--';
+  if (flLblEl) flLblEl.textContent = 'Fastest Lap Pick';
+  if (passesEl) passesEl.textContent = String(totalVotes);
+  if (legendEl) legendEl.innerHTML = '';
 
-  // รีเซ็ตค่า Fastest Lap ก่อนเสมอ ป้องกันค่าค้างจากสนามก่อนหน้า
-  if (flTextEl) flTextEl.innerHTML = `<i class="fa-solid fa-bolt text-info"></i> เต็ง Fastest Lap: --`;
-  if (flPercentEl) flPercentEl.innerText = `0% (0/0)`;
-  if (flBarEl) flBarEl.style.width = `0%`;
+  if (totalVotes === 0) return;
 
-  if (totalVotes === 0) {
-    if (communityChartInstance) {
-      communityChartInstance.destroy();
-      communityChartInstance = null;
-    }
-    return;
-  }
-
-  let p1Counts = {};
-  let flCounts = {};
-
-  predictionsData.forEach(p => {
-    const p1 = p.p1 || p.pos1; 
+  const p1Counts = {};
+  const flCounts = {};
+  predictionsData.forEach(function(p) {
+    const p1 = p.p1 || p.pos1;
     const fl = p.fl || p.posFL;
-    
     if (p1) p1Counts[p1] = (p1Counts[p1] || 0) + 1;
     if (fl) flCounts[fl] = (flCounts[fl] || 0) + 1;
   });
 
-  const p1Labels = Object.keys(p1Counts);
-  const p1Data = Object.values(p1Counts);
-  const p1Colors = p1Labels.map(name => (DRIVER_INFO[name] && DRIVER_INFO[name].color) ? DRIVER_INFO[name].color : '#888888');
+  // เรียงจากโหวตมากไปน้อย และให้สีตามทีม (เพื่อนร่วมทีมคนที่ 2 ใช้สีอ่อนลง)
+  const usedColors = {};
+  const segments = Object.keys(p1Counts)
+    .map(function(name) { return { name: name, count: p1Counts[name] }; })
+    .sort(function(a, b) { return b.count - a.count; })
+    .map(function(seg) {
+      let color = (typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[seg.name]) ? DRIVER_INFO[seg.name].color : '#64748b';
+      const key = String(color).toLowerCase();
+      if (usedColors[key]) color = lightenHexColor(color, 0.45);
+      usedColors[key] = true;
+      seg.color = color;
+      seg.pct = Math.round((seg.count / totalVotes) * 100);
+      return seg;
+    });
 
-  const canvasEl = document.getElementById('p1PredictionChart');
-  if (!canvasEl) return;
-  const ctx = canvasEl.getContext('2d');
-  
-  if (communityChartInstance) {
-    communityChartInstance.destroy();
-  }
-
-  communityChartInstance = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: p1Labels,
-      datasets: [{
-        data: p1Data,
-        backgroundColor: p1Colors,
-        borderWidth: 0,
-        hoverOffset: 4
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '75%', 
-      plugins: {
-        legend: {
-          position: 'right', 
-          labels: { 
-            color: '#ffffff', 
-            font: { family: 'Kanit', size: 10 },
-            boxWidth: 10,
-            padding: 15,
-            generateLabels: function(chart) {
-              const data = chart.data;
-              if (data.labels.length && data.datasets.length) {
-                const dataset = data.datasets[0];
-                const total = dataset.data.reduce((acc, val) => acc + val, 0);
-                
-                return data.labels.map(function(label, i) {
-                  const value = dataset.data[i];
-                  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-                  const color = dataset.backgroundColor[i];
-                  
-                  return {
-                    text: `${label} (${percentage}% - ${value}/${total})`,
-                    fillStyle: color,
-                    strokeStyle: color,
-                    fontColor: '#ffffff',
-                    lineWidth: 0,
-                    hidden: isNaN(dataset.data[i]) || chart.getDatasetMeta(0).data[i].hidden,
-                    index: i
-                  };
-                });
-              }
-              return [];
-            }
-          }
-        }
-      }
-    }
+  // วาดช่วงบนวงแหวน (r = 64, เส้นรอบวง ≈ 402.12)
+  const C = 2 * Math.PI * 64;
+  const gap = segments.length > 1 ? 4 : 0;
+  let startAt = 0;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const arcEls = [];
+  segments.forEach(function(seg) {
+    const len = (seg.count / totalVotes) * C;
+    const drawLen = Math.max(1, len - gap);
+    const arc = document.createElementNS(svgNS, 'circle');
+    arc.setAttribute('cx', '90');
+    arc.setAttribute('cy', '90');
+    arc.setAttribute('r', '64');
+    arc.setAttribute('fill', 'none');
+    arc.setAttribute('stroke', seg.color);
+    arc.setAttribute('stroke-width', '17');
+    arc.setAttribute('stroke-dashoffset', String(-startAt));
+    arc.setAttribute('stroke-dasharray', '0 ' + C);
+    arc.setAttribute('class', 'consensus-ring-arc');
+    const title = document.createElementNS(svgNS, 'title');
+    title.textContent = seg.name + ' ' + seg.pct + '% (' + seg.count + '/' + totalVotes + ')';
+    arc.appendChild(title);
+    arcsGroup && arcsGroup.appendChild(arc);
+    arcEls.push({ el: arc, len: drawLen });
+    startAt += len;
+  });
+  // ให้วงแหวนค่อยๆ วาดออกมา (เหมือน Season Ring)
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      arcEls.forEach(function(a) { a.el.setAttribute('stroke-dasharray', a.len + ' ' + C); });
+    });
   });
 
-  let topFlDriver = "-";
-  let topFlCount = 0;
-  
-  for (const [driver, count] of Object.entries(flCounts)) {
-    if (count > topFlCount) {
-      topFlCount = count;
-      topFlDriver = driver;
-    }
+  // ตรงกลาง: % ของตัวเต็ง P1 และสีพื้นตามทีมของตัวเต็ง
+  const top = segments[0];
+  if (pctEl) {
+    if (typeof animateCountUp === 'function') animateCountUp(pctEl, top.pct, 900);
+    else pctEl.textContent = String(top.pct);
   }
+  if (coreEl) coreEl.style.fill = 'color-mix(in srgb, ' + top.color + ' 38%, #0b1033)';
 
+  // สถิติฝั่งขวา
+  if (topValEl) topValEl.textContent = getShortDriverName(top.name).toUpperCase();
+  if (topLblEl) topLblEl.textContent = 'P1 Favourite · ' + top.count + '/' + totalVotes;
+
+  let topFlDriver = '';
+  let topFlCount = 0;
+  Object.keys(flCounts).forEach(function(driver) {
+    if (flCounts[driver] > topFlCount) { topFlCount = flCounts[driver]; topFlDriver = driver; }
+  });
   if (topFlCount > 0) {
     const flPercent = Math.round((topFlCount / totalVotes) * 100);
-    if (flTextEl) flTextEl.innerHTML = `<i class="fa-solid fa-bolt text-info"></i> เต็ง Fastest Lap: ${topFlDriver}`;
-    if (flPercentEl) flPercentEl.innerText = `${flPercent}% (${topFlCount}/${totalVotes})`;
-    if (flBarEl) flBarEl.style.width = `${flPercent}%`;
+    if (flValEl) flValEl.textContent = getShortDriverName(topFlDriver).toUpperCase();
+    if (flLblEl) flLblEl.textContent = 'Fastest Lap Pick · ' + flPercent + '%';
+  }
+
+  // รายชื่อทั้งหมดใต้วงแหวน
+  if (legendEl) {
+    legendEl.innerHTML = segments.map(function(seg) {
+      return '<span class="consensus-legend-chip">' +
+        '<span class="consensus-legend-dot" style="background:' + escapeHtml(seg.color) + ';"></span>' +
+        escapeHtml(getShortDriverName(seg.name)) +
+        '<span class="consensus-legend-pct">' + seg.pct + '%</span>' +
+      '</span>';
+    }).join('');
   }
 }
+
 function getShortDriverName(fullName) {
   if (!fullName || fullName === '-') return '-';
   const parts = fullName.trim().split(' ');
