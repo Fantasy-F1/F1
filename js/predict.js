@@ -321,14 +321,18 @@ function onRaceChange() {
   const player = localStorage.getItem('f1_player_name'); 
   const histAlert = document.getElementById('savedPredAlert');
   if (player) {
-    const reqs = [callGAS("getUserSavedPrediction", { raceId: raceId, playerName: player })];
+    // ส่ง PIN ไปด้วย: ระหว่างที่สนามยังเปิดรับ server จะคืนโพยให้เฉพาะเจ้าของเท่านั้น
+    const playerPin = localStorage.getItem('f1_player_pin') || '';
+    const reqs = [callGAS("getUserSavedPrediction", { raceId: raceId, playerName: player, pin: playerPin })];
     if (pairedSprintRaceId) {
-      reqs.push(callGAS("getUserSavedPrediction", { raceId: pairedSprintRaceId, playerName: player }));
+      reqs.push(callGAS("getUserSavedPrediction", { raceId: pairedSprintRaceId, playerName: player, pin: playerPin }));
     }
 
     Promise.all(reqs).then(function(results) {
       const mainRes = results[0] || { found: false };
       const spRes = results[1] || { found: false };
+      // PIN ไม่ผ่าน (เช่น เปลี่ยน PIN หรือยังไม่เคยตั้ง) -> แจ้งให้เข้าสู่ระบบใหม่
+      if (mainRes.success === false && mainRes.msg) showToast(mainRes.msg, 'error');
 
       if (spRes.found) {
         [spRes.p1, spRes.p2, spRes.p3, spRes.p4].forEach(function(val, i) {

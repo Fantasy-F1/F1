@@ -132,7 +132,7 @@ async function openBreakdownModal(raceId) {
     // หากคำทายผู้เล่น (pred) ยังว่าง แต่ล็อกอินอยู่ ให้ดึงจาก getUserSavedPrediction หรือ getCommunityPredictions สำรองให้อีกชั้น!
     if (!pred && playerName) {
       try {
-        const savedPred = await callGAS("getUserSavedPrediction", { raceId: raceId, playerName: playerName });
+        const savedPred = await callGAS("getUserSavedPrediction", { raceId: raceId, playerName: playerName, pin: localStorage.getItem('f1_player_pin') || '' });
         if (savedPred && savedPred.found) {
           pred = { p1: savedPred.p1, p2: savedPred.p2, p3: savedPred.p3, p4: savedPred.p4, fl: savedPred.fl };
         } else {
