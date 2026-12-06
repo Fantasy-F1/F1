@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>🏁 F1 PREDICTION LEAGUE 2026</title>
 
   <meta name="mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@200;300;400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Kanit:wght@300;400;600&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,300;0,400;0,700;0,900;1,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700;800&family=Kanit:wght@300;400;600&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,300;0,400;0,700;0,900;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   
   <link rel="stylesheet" href="style.css">
@@ -143,13 +143,13 @@
 
           <!-- รูปรถ Top-down PNG 3 คัน เกาะตามโค้งแทร็ก -->
           <div class="bb-track-car car-mclaren">
-            <img id="bbTrackCar1" src="assets/cars-topdown/mclaren.png" alt="McLaren" onerror="handleTrackCarFallback(this, 'McLaren')">
+            <img id="bbTrackCar1" src="assets/cars-topdown/mclaren.webp" alt="McLaren" onerror="handleTrackCarFallback(this, 'McLaren')">
           </div>
           <div class="bb-track-car car-ferrari">
-            <img id="bbTrackCar2" src="assets/cars-topdown/ferrari.png" alt="Ferrari" onerror="handleTrackCarFallback(this, 'Ferrari')">
+            <img id="bbTrackCar2" src="assets/cars-topdown/ferrari.webp" alt="Ferrari" onerror="handleTrackCarFallback(this, 'Ferrari')">
           </div>
           <div class="bb-track-car car-audi">
-            <img id="bbTrackCar3" src="assets/cars-topdown/audi.png" alt="Audi" onerror="handleTrackCarFallback(this, 'Audi')">
+            <img id="bbTrackCar3" src="assets/cars-topdown/audi.webp" alt="Audi" onerror="handleTrackCarFallback(this, 'Audi')">
           </div>
 
           <!-- ข้อความและตัวเลขนับถอยหลังฝั่งซ้าย -->
@@ -707,21 +707,42 @@
             <span id="totalVotersBadge" class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">0 PADDOCK PASSES</span>
           </div>
 
-          <!-- ส่วนพื้นที่กราฟโดนัท P1 -->
-          <div class="chart-container position-relative mb-3 d-flex justify-content-center" style="height: 160px; width: 100%;">
-            <canvas id="p1PredictionChart"></canvas>
+          <!-- วงแหวน Consensus สไตล์เดียวกับ Season Progress Ring: แบ่งช่วงตามสัดส่วนโหวต P1 -->
+          <div class="bb-season-progress-block consensus-ring-block">
+            <div class="bb-ring-container">
+              <svg class="bb-ring-svg" viewBox="0 0 180 180">
+                <!-- ขีดสเกลรอบนอก -->
+                <circle cx="90" cy="90" r="82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" stroke-dasharray="1.5 7.08"/>
+                <!-- รางพื้นหลังวงแหวน -->
+                <circle cx="90" cy="90" r="64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="17"/>
+                <!-- ช่วงสีของนักแข่งแต่ละคน (วาดด้วย JS) -->
+                <g id="consensusRingArcs" transform="rotate(-90 90 90)"></g>
+                <!-- วงกลมตรงกลาง (สีตามทีมของตัวเต็ง) -->
+                <circle id="consensusRingCore" cx="90" cy="90" r="46" fill="#172585"/>
+              </svg>
+              <div class="bb-ring-center-txt">
+                <span id="consensusTopPct">0</span><span class="bb-ring-pct-sign">%</span>
+              </div>
+            </div>
+
+            <div class="bb-season-stats-list">
+              <div class="bb-season-stat-item">
+                <div class="bb-season-stat-val consensus-stat-val" id="consensusTopP1Val">--</div>
+                <div class="bb-season-stat-lbl" id="consensusTopP1Lbl">P1 Favourite</div>
+              </div>
+              <div class="bb-season-stat-item">
+                <div class="bb-season-stat-val consensus-stat-val" id="consensusFlVal">--</div>
+                <div class="bb-season-stat-lbl" id="consensusFlLbl">Fastest Lap Pick</div>
+              </div>
+              <div class="bb-season-stat-item border-0 pb-0">
+                <div class="bb-season-stat-val" id="consensusPassesVal">0</div>
+                <div class="bb-season-stat-lbl">Paddock Passes</div>
+              </div>
+            </div>
           </div>
 
-          <!-- แถบ Fastest Lap -->
-          <div class="fl-consensus mt-2">
-            <div class="d-flex justify-content-between text-white mb-1" style="font-size: 0.85rem; font-family: 'Kanit', sans-serif;">
-              <span id="consensusFlText"><i class="fa-solid fa-bolt text-info"></i> เต็ง Fastest Lap: --</span>
-              <span class="text-info" id="consensusFlPercent">0% (0/0)</span>
-            </div>
-            <div class="progress" style="height: 6px; background: #2a2d3e; border-radius: 10px;">
-              <div id="consensusFlBar" class="progress-bar bg-info" style="width: 0%; border-radius: 10px; box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);"></div>
-            </div>
-          </div>
+          <!-- รายชื่อนักแข่งที่ถูกโหวต P1 ทั้งหมด (สีตรงกับวงแหวน) -->
+          <div id="consensusLegend" class="consensus-legend"></div>
 
           <!-- แผ่นล็อกข้อมูล Parc Fermé -->
           <div id="parcFermeLock" class="parc-ferme-overlay" style="display: none;">
@@ -1462,7 +1483,7 @@
  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   
   <!-- เพิ่ม Chart.js สำหรับกราฟ Telemetry -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
   
   <!-- เรียงลำดับการโหลดไฟล์ JavaScript ของเรา (ห้ามสลับลำดับ: data-config → api-service → js/core.js → ไฟล์หน้าอื่นๆ) -->
   <script src="data-config.js"></script>

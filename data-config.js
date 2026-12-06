@@ -194,19 +194,19 @@ const SCORING_RULES = {
 // 🏎️ รูปรถมุมมองด้านบน (Top-Down PNG 400x1000px บน GitHub)
 // ==========================================
 const TOP_DOWN_CARS = {
-  "Ferrari": "assets/cars-topdown/ferrari.png",
-  "Red Bull Racing": "assets/cars-topdown/redbull.png",
-  "McLaren": "assets/cars-topdown/mclaren.png",
-  "Mercedes": "assets/cars-topdown/mercedes.png",
-  "Aston Martin": "assets/cars-topdown/astonmartin.png",
-  "Alpine": "assets/cars-topdown/alpine.png",
-  "Williams": "assets/cars-topdown/williams.png",
-  "VCARB": "assets/cars-topdown/vcarb.png",
-  "Audi": "assets/cars-topdown/audi.png",
-  "Sauber": "assets/cars-topdown/audi.png",
-  "Haas": "assets/cars-topdown/haas.png",
-  "Cadilac": "assets/cars-topdown/cadillac.png",
-  "Cadillac": "assets/cars-topdown/cadillac.png"
+  "Ferrari": "assets/cars-topdown/ferrari.webp",
+  "Red Bull Racing": "assets/cars-topdown/redbull.webp",
+  "McLaren": "assets/cars-topdown/mclaren.webp",
+  "Mercedes": "assets/cars-topdown/mercedes.webp",
+  "Aston Martin": "assets/cars-topdown/astonmartin.webp",
+  "Alpine": "assets/cars-topdown/alpine.webp",
+  "Williams": "assets/cars-topdown/williams.webp",
+  "VCARB": "assets/cars-topdown/vcarb.webp",
+  "Audi": "assets/cars-topdown/audi.webp",
+  "Sauber": "assets/cars-topdown/audi.webp",
+  "Haas": "assets/cars-topdown/haas.webp",
+  "Cadilac": "assets/cars-topdown/cadillac.webp",
+  "Cadillac": "assets/cars-topdown/cadillac.webp"
 };
 
 // เบอร์รถประจำตัวนักแข่งฤดูกาล 2026 (สำหรับโชว์คู่เบอร์รถบนสไลด์ทีมสไตล์ BoxBox)
