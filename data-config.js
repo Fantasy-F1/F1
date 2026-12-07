@@ -7,29 +7,29 @@
 // ==========================================
 const SCHEDULE_COVER_IMAGES = {
   // อิงลำดับ RaceID จาก Google Sheets ของคุณ
-  "R01-MAIN": "https://lh3.googleusercontent.com/d/1rV9E-6RNj9IoZ-BGXNxwTIz7G5-ZSiE2", // AUSTRALIA
-  "R02-MAIN": "https://lh3.googleusercontent.com/d/1CEhrJeLVHL5r19hTzQpTbLAdK-IZ9emR", // CHINA
-  "R03-MAIN": "https://lh3.googleusercontent.com/d/17FP6cCL16JmgEtb3UjXOMB75HNbx6d0Q", // JAPAN
-  "R04-MAIN": "https://lh3.googleusercontent.com/d/1yUUV7f7LbYnj3beIQr1bezlFsjzAWXZD", // USA Miami
-  "R05-MAIN": "https://lh3.googleusercontent.com/d/1KVvue3DSDfvVluD8AofEUsJluWj9vGrA", // Canada
-  "R06-MAIN": "https://lh3.googleusercontent.com/d/1EUvmsOFeAi3EI6V403GKpsnLTGJBpZQ3", // Monaco
-  "R07-MAIN": "https://lh3.googleusercontent.com/d/1hy_cCR9CBZXu-hwc_6Sm05Ui9Kw9AlRn", // Barcelona
-  "R08-MAIN": "https://lh3.googleusercontent.com/d/13A2QvDllEhd74dl3W-dOL6z0Fww-XIvx", // Austria
-  "R09-MAIN": "https://lh3.googleusercontent.com/d/1hR6tuikpILiuBE1-NOF9aoeIKWDE62_Y", // Great Britain
-  "R10-MAIN": "https://lh3.googleusercontent.com/d/1iGG1rMiKag10cclWicW3DUgW3n5aWT4j", // Belgium
-  "R11-MAIN": "https://lh3.googleusercontent.com/d/1zxXvdWaLGsLy9Kr5pptDg4E3IPXtuIPQ", // Hungary
-  "R12-MAIN": "https://lh3.googleusercontent.com/d/1fOsEoI9G5XpLA4T-uAbp04UNtfHMd2UD", // Netherlands
-  "R13-MAIN": "https://lh3.googleusercontent.com/d/1EFi-1SEDjDYRb5suFYCoU0m7UEw_o-T4", // Italy
-  "R14-MAIN": "https://lh3.googleusercontent.com/d/1hy_cCR9CBZXu-hwc_6Sm05Ui9Kw9AlRn", // Spain Madrid
-  "R15-MAIN": "https://lh3.googleusercontent.com/d/1N1eDglnCb1YuVSP6-mlYewBvNGKnJFau", // Azerbaijan
-  "R16-MAIN": "https://lh3.googleusercontent.com/d/1yCWO_xBlN0p2iPsOnwndvaUTJHzKZrp8", // BAHRAIN
-  "R17-MAIN": "https://lh3.googleusercontent.com/d/1rN_KqhZnR0xJi-zD4Dz7dswo65v2B3u9", // Singapore
-  "R18-MAIN": "https://lh3.googleusercontent.com/d/1O-7jaPOGIBNpGbL9NmRXa36oEc0Bt7mN", // UNITED STATES Austin
-  "R19-MAIN": "https://lh3.googleusercontent.com/d/1ksox5ROYDvLGT2UcFrzfIvhvff1RfDJt", // MEXICO
-  "R20-MAIN": "https://lh3.googleusercontent.com/d/1xY9MU5UT5wWRRc42z1mRCSXSrr4FD06I", // Brazil
-  "R21-MAIN": "https://lh3.googleusercontent.com/d/17NpVXuRm9Es736Itrdk2GHR8nyfpSGPR", // LAS VEGAS
-  "R22-MAIN": "https://lh3.googleusercontent.com/d/1ovPeYW1UqNsoozYyeVWwInl4UJ1lqdo2", // Qatar
-  "R23-MAIN": "https://lh3.googleusercontent.com/d/1H4zW7SMWIYoETr2ODcZvA8JfcxJaWxbt"  // ABU DHABI
+  "R01-MAIN": "assets/schedule/r01-australia.webp", // AUSTRALIA
+  "R02-MAIN": "assets/schedule/r02-china.webp", // CHINA
+  "R03-MAIN": "assets/schedule/r03-japan.webp", // JAPAN
+  "R04-MAIN": "assets/schedule/r04-usa-miami.webp", // USA Miami
+  "R05-MAIN": "assets/schedule/r05-canada.webp", // Canada
+  "R06-MAIN": "assets/schedule/r06-monaco.webp", // Monaco
+  "R07-MAIN": "assets/schedule/r07-barcelona.webp", // Barcelona
+  "R08-MAIN": "assets/schedule/r08-austria.webp", // Austria
+  "R09-MAIN": "assets/schedule/r09-great-britain.webp", // Great Britain
+  "R10-MAIN": "assets/schedule/r10-belgium.webp", // Belgium
+  "R11-MAIN": "assets/schedule/r11-hungary.webp", // Hungary
+  "R12-MAIN": "assets/schedule/r12-netherlands.webp", // Netherlands
+  "R13-MAIN": "assets/schedule/r13-italy.webp", // Italy
+  "R14-MAIN": "assets/schedule/r07-barcelona.webp", // Spain Madrid
+  "R15-MAIN": "assets/schedule/r15-azerbaijan.webp", // Azerbaijan
+  "R16-MAIN": "assets/schedule/r16-bahrain.webp", // BAHRAIN
+  "R17-MAIN": "assets/schedule/r17-singapore.webp", // Singapore
+  "R18-MAIN": "assets/schedule/r18-united-states-austin.webp", // UNITED STATES Austin
+  "R19-MAIN": "assets/schedule/r19-mexico.webp", // MEXICO
+  "R20-MAIN": "assets/schedule/r20-brazil.webp", // Brazil
+  "R21-MAIN": "assets/schedule/r21-las-vegas.webp", // LAS VEGAS
+  "R22-MAIN": "assets/schedule/r22-qatar.webp", // Qatar
+  "R23-MAIN": "assets/schedule/r23-abu-dhabi.webp"  // ABU DHABI
 };
 
 // ==========================================
@@ -37,76 +37,76 @@ const SCHEDULE_COVER_IMAGES = {
 // ==========================================
 const CARD_TRACK_IMAGES = {
   // อิงลำดับ RaceID จาก Google Sheets ของคุณ
-  "R01-MAIN": "https://lh3.googleusercontent.com/d/1nZ3aAaJlxv0_nINUynI6rZxqCryTo8KT", // AUSTRALIA
-  "R02-MAIN": "https://lh3.googleusercontent.com/d/1mtfBQ5suSiQwSsVaWV4FH2uUcAt1Ztvr", // CHINA
-  "R03-MAIN": "https://lh3.googleusercontent.com/d/197Ewf6dTKJwz_kiUcmQFjtgJKUNWA9vx", // JAPAN
-  "R04-MAIN": "https://lh3.googleusercontent.com/d/1mvfgthczHMRAXIMqZgc6X1R07lilG3BJ", // USA Miami
-  "R05-MAIN": "https://lh3.googleusercontent.com/d/1ZqVELyCA9toegeAKunyppcOW5aUGuR3B", // Canada
-  "R06-MAIN": "https://lh3.googleusercontent.com/d/1J1hqxL2AQ7NUF4H-RtFrMXv2SRPOx3h4", // Monaco
-  "R07-MAIN": "https://lh3.googleusercontent.com/d/1_1l18JbX5U-MRzxDbom3f_ufdq9sMcC2", // Barcelona
-  "R08-MAIN": "https://lh3.googleusercontent.com/d/1MyQeNA1b7Vrn0y_wUuxh7iaap1LSuFYg", // Austria
-  "R09-MAIN": "https://lh3.googleusercontent.com/d/1aM4AR0G9-ybriMEmSwcazlxmakOER1cs", // Great Britain
-  "R10-MAIN": "https://lh3.googleusercontent.com/d/1yH_kzK6L-8-ojCKNJ1-ybsDFONy7Ske9", // Belgium
-  "R11-MAIN": "https://lh3.googleusercontent.com/d/1sy5x66miShEbCe7VGc5wHOdOa1qgGTUw", // Hungary
-  "R12-MAIN": "https://lh3.googleusercontent.com/d/1xgsDUE-8Y-pPQEcdrx2LS4vBY8r5jnKQ", // Netherlands
-  "R13-MAIN": "https://lh3.googleusercontent.com/d/1ALz9_A-BZkymsxcE49K76XWd9qMNCmqf", // Italy
-  "R14-MAIN": "https://lh3.googleusercontent.com/d/1gVq8ZdgKnq--cr_U24cqKZmUPF8yPsHX", // Spain Madrid
-  "R15-MAIN": "https://lh3.googleusercontent.com/d/1U4qz-X0hKnnO4sGwXBAV8dy1DwOZBWJB", // Azerbaijan
-  "R16-MAIN": "https://lh3.googleusercontent.com/d/10csiBp0vslRLvBYh2e6c6R0du9iRL7Zd", // BAHRAIN
-  "R17-MAIN": "https://lh3.googleusercontent.com/d/18VHC56eub4RCqt9E7mw7C2pqY9qYn9uq", // Singapore
-  "R18-MAIN": "https://lh3.googleusercontent.com/d/1ECmebbbv02w5AfnGiS6765e05dkz-nDz", // UNITED STATES Austin
-  "R19-MAIN": "https://lh3.googleusercontent.com/d/1GrWrCt4W98A3QvU8086vq52DPtVt_Gr2", // MEXICO
-  "R20-MAIN": "https://lh3.googleusercontent.com/d/10wnKjXZyoM-oPriG9I4YSlRrCpXK-9cI", // Brazil
-  "R21-MAIN": "https://lh3.googleusercontent.com/d/1qm7H-xpDXVs5k02DgVC8C3sXAaASPetB", // LAS VEGAS
-  "R22-MAIN": "https://lh3.googleusercontent.com/d/13mXHCXp9N8ZMNrjmfMGv8qIm8OFmdrw5", // Qatar
-  "R23-MAIN": "https://lh3.googleusercontent.com/d/18olKr6DY9nGi0Xk56PL1ajym4wgmYvps"  // ABU DHABI
+  "R01-MAIN": "assets/tracks/card/r01-australia.webp", // AUSTRALIA
+  "R02-MAIN": "assets/tracks/card/r02-china.webp", // CHINA
+  "R03-MAIN": "assets/tracks/card/r03-japan.webp", // JAPAN
+  "R04-MAIN": "assets/tracks/card/r04-usa-miami.webp", // USA Miami
+  "R05-MAIN": "assets/tracks/card/r05-canada.webp", // Canada
+  "R06-MAIN": "assets/tracks/card/r06-monaco.webp", // Monaco
+  "R07-MAIN": "assets/tracks/card/r07-barcelona.webp", // Barcelona
+  "R08-MAIN": "assets/tracks/card/r08-austria.webp", // Austria
+  "R09-MAIN": "assets/tracks/card/r09-great-britain.webp", // Great Britain
+  "R10-MAIN": "assets/tracks/card/r10-belgium.webp", // Belgium
+  "R11-MAIN": "assets/tracks/card/r11-hungary.webp", // Hungary
+  "R12-MAIN": "assets/tracks/card/r12-netherlands.webp", // Netherlands
+  "R13-MAIN": "assets/tracks/card/r13-italy.webp", // Italy
+  "R14-MAIN": "assets/tracks/card/r14-spain-madrid.webp", // Spain Madrid
+  "R15-MAIN": "assets/tracks/card/r15-azerbaijan.webp", // Azerbaijan
+  "R16-MAIN": "assets/tracks/card/r16-bahrain.webp", // BAHRAIN
+  "R17-MAIN": "assets/tracks/card/r17-singapore.webp", // Singapore
+  "R18-MAIN": "assets/tracks/card/r18-united-states-austin.webp", // UNITED STATES Austin
+  "R19-MAIN": "assets/tracks/card/r19-mexico.webp", // MEXICO
+  "R20-MAIN": "assets/tracks/card/r20-brazil.webp", // Brazil
+  "R21-MAIN": "assets/tracks/card/r21-las-vegas.webp", // LAS VEGAS
+  "R22-MAIN": "assets/tracks/card/r22-qatar.webp", // Qatar
+  "R23-MAIN": "assets/tracks/card/r23-abu-dhabi.webp"  // ABU DHABI
 };
 
 // ==========================================
 // 🏎️ ภาพผังสนามสำหรับแสดง "ด้านใน (Modal)"
 // ==========================================
 const MODAL_TRACK_IMAGES = {
-  "R01-MAIN": "https://lh3.googleusercontent.com/d/1nuvwxedBwrQEy5qLApMn0KPpGyqZAI0e", // AUSTRALIA
-  "R02-MAIN": "https://lh3.googleusercontent.com/d/1h9xP9-DWa0z2XvkSVdwIp2vmK3aoLz-l", // CHINA
-  "R03-MAIN": "https://lh3.googleusercontent.com/d/1YCC3rTwKyni2hCfKEphrVainov1yhSZw", // JAPAN
-  "R04-MAIN": "https://lh3.googleusercontent.com/d/1AiBwQokqqaiglv1RZIejV4BTdU2UEjG4", // USA Miami
-  "R05-MAIN": "https://lh3.googleusercontent.com/d/1_MV_BRfyIlcE-LMqQQxQoR91XywMegW6", // Canada
-  "R06-MAIN": "https://lh3.googleusercontent.com/d/1AiBwQokqqaiglv1RZIejV4BTdU2UEjG4", // Monaco
-  "R07-MAIN": "https://lh3.googleusercontent.com/d/1-336BGJUrkbb8jQpI96Yojz0VOzMwU8M", // Barcelona
-  "R08-MAIN": "https://lh3.googleusercontent.com/d/1Wsxy8jxxPmSLz096qFt7j91Yudoi9ApO", // Austria
-  "R09-MAIN": "https://lh3.googleusercontent.com/d/1KBVXTk3KcTWE0MGTP8xAJCJmwR-F3gRD", // Great Britain
-  "R10-MAIN": "https://lh3.googleusercontent.com/d/1_OBjsUse0GW5XFAVkemmA-DHdrvgvCag", // Belgium
-  "R11-MAIN": "https://lh3.googleusercontent.com/d/1F9c1zGTaLJImzn0KK3LeAxdF0TyCz_Cf", // Hungary
-  "R12-MAIN": "https://lh3.googleusercontent.com/d/1S2mEJ4R3Q_RHNWvIGd3TFxWGFWYWzMQI", // Netherlands
-  "R13-MAIN": "https://lh3.googleusercontent.com/d/1FuhyH3JMTngzoLmBzoYuQzimi9rQin9E", // Italy
-  "R14-MAIN": "https://lh3.googleusercontent.com/d/1HTwxfGYojhA2nZIPPKs8OudXvG4UovXZ", // Spain Madrid
-  "R15-MAIN": "https://lh3.googleusercontent.com/d/1j0IcSIsaJh9wj89Wjv6UN8_k2R49P8N6", // Azerbaijan
-  "R16-MAIN": "https://lh3.googleusercontent.com/d/1C_2Idv5G4c9QzUdECt3RLezjaGt_avaO", // BAHRAIN
-  "R17-MAIN": "https://lh3.googleusercontent.com/d/1ALH8KMUVfSdJ1Ug4kLwiEa8zgoV_6_wj", // Singapore
-  "R18-MAIN": "https://lh3.googleusercontent.com/d/1ApDpCmPPOssIOFDwvGwar2iAVo9izxwG", // UNITED STATES Austin
-  "R19-MAIN": "https://lh3.googleusercontent.com/d/1bWX0Uub2Gv2AXRdaxjpbI9lkbXYXqKU_", // MEXICO
-  "R20-MAIN": "https://lh3.googleusercontent.com/d/1OiwSV3TUPnZD-7jxH0q_6FMfOaqXHbSU", // Brazil
-  "R21-MAIN": "https://lh3.googleusercontent.com/d/1xt_NJ0t8ZLIQ6wsWl6vzYH0ypvftYqFY", // LAS VEGAS
-  "R22-MAIN": "https://lh3.googleusercontent.com/d/1mOybYL49b_UVECVvHz1flrb0TV-xRS-b", // Qatar
-  "R23-MAIN": "https://lh3.googleusercontent.com/d/1m_gqNn6wlGf4El-QpWuUgxGo6CSBFrw9"  // ABU DHABI
+  "R01-MAIN": "assets/tracks/modal/r01-australia.webp", // AUSTRALIA
+  "R02-MAIN": "assets/tracks/modal/r02-china.webp", // CHINA
+  "R03-MAIN": "assets/tracks/modal/r03-japan.webp", // JAPAN
+  "R04-MAIN": "assets/tracks/modal/r04-usa-miami.webp", // USA Miami
+  "R05-MAIN": "assets/tracks/modal/r05-canada.webp", // Canada
+  "R06-MAIN": "assets/tracks/modal/r04-usa-miami.webp", // Monaco
+  "R07-MAIN": "assets/tracks/modal/r07-barcelona.webp", // Barcelona
+  "R08-MAIN": "assets/tracks/modal/r08-austria.webp", // Austria
+  "R09-MAIN": "assets/tracks/modal/r09-great-britain.webp", // Great Britain
+  "R10-MAIN": "assets/tracks/modal/r10-belgium.webp", // Belgium
+  "R11-MAIN": "assets/tracks/modal/r11-hungary.webp", // Hungary
+  "R12-MAIN": "assets/tracks/modal/r12-netherlands.webp", // Netherlands
+  "R13-MAIN": "assets/tracks/modal/r13-italy.webp", // Italy
+  "R14-MAIN": "assets/tracks/modal/r14-spain-madrid.webp", // Spain Madrid
+  "R15-MAIN": "assets/tracks/modal/r15-azerbaijan.webp", // Azerbaijan
+  "R16-MAIN": "assets/tracks/modal/r16-bahrain.webp", // BAHRAIN
+  "R17-MAIN": "assets/tracks/modal/r17-singapore.webp", // Singapore
+  "R18-MAIN": "assets/tracks/modal/r18-united-states-austin.webp", // UNITED STATES Austin
+  "R19-MAIN": "assets/tracks/modal/r19-mexico.webp", // MEXICO
+  "R20-MAIN": "assets/tracks/modal/r20-brazil.webp", // Brazil
+  "R21-MAIN": "assets/tracks/modal/r21-las-vegas.webp", // LAS VEGAS
+  "R22-MAIN": "assets/tracks/modal/r22-qatar.webp", // Qatar
+  "R23-MAIN": "assets/tracks/modal/r23-abu-dhabi.webp"  // ABU DHABI
 };
 
 // =========================================================
 
 const TEAM_LOGOS = { 
-  "Ferrari": "https://lh3.googleusercontent.com/d/1vSyLK4voiZIq9-ctG7X5aAkdPezha1xu", 
-  "Red Bull Racing": "https://lh3.googleusercontent.com/d/1pM-9Vo3HyaA-ZL5bjavA0D9nNYoClRAv", 
-  "McLaren": "https://lh3.googleusercontent.com/d/1EhsPjx5G3tVpXROG9x5Eos7xYXTIUKMf", 
-  "Mercedes": "https://lh3.googleusercontent.com/d/1i-5H1bNHXpX3Jt7ZciAP3gmV5QjtAwlF", 
-  "Aston Martin": "https://lh3.googleusercontent.com/d/1smqEEy8i7d1AbQmqVXR68hD1qP0Qwx1p", 
-  "Alpine": "https://lh3.googleusercontent.com/d/1CAPj3vwXe7cWOuxBPhOX-ciiJ8FlGqFG", 
-  "Williams": "https://lh3.googleusercontent.com/d/18mn901TW_w5SW4Fg5Ke0WBKgxyt-5ICN", 
-  "VCARB": "https://lh3.googleusercontent.com/d/1AfEAprJx9b4ivULrg41CCYiVUnBi6ps2", 
-  "Audi": "https://lh3.googleusercontent.com/d/1w0dvPdMVK2b09liK6G-XEt2LXu6S-Mt0", 
-  "Sauber": "https://lh3.googleusercontent.com/d/1w0dvPdMVK2b09liK6G-XEt2LXu6S-Mt0", 
-  "Haas": "https://lh3.googleusercontent.com/d/1i7aUDygqHB5Qf0ySyWIUSzy0F-YW8jHz", 
-  "Cadilac": "https://lh3.googleusercontent.com/d/1GIArchbZm5K7bmSNfpkGNi8bHae5G1w0",
-  "Cadillac": "https://lh3.googleusercontent.com/d/1GIArchbZm5K7bmSNfpkGNi8bHae5G1w0"
+  "Ferrari": "assets/teams/logos/ferrari.webp", 
+  "Red Bull Racing": "assets/teams/logos/red-bull-racing.webp", 
+  "McLaren": "assets/teams/logos/mclaren.webp", 
+  "Mercedes": "assets/teams/logos/mercedes.webp", 
+  "Aston Martin": "assets/teams/logos/aston-martin.webp", 
+  "Alpine": "assets/teams/logos/alpine.webp", 
+  "Williams": "assets/teams/logos/williams.webp", 
+  "VCARB": "assets/teams/logos/vcarb.webp", 
+  "Audi": "assets/teams/logos/audi.webp", 
+  "Sauber": "assets/teams/logos/audi.webp", 
+  "Haas": "assets/teams/logos/haas.webp", 
+  "Cadilac": "assets/teams/logos/cadilac.webp",
+  "Cadillac": "assets/teams/logos/cadilac.webp"
 };
 
 const TEAM_COLORS = { 
@@ -126,60 +126,60 @@ const TEAM_COLORS = {
 };
 
 const TEAM_CARS = {
-  "Ferrari": "https://lh3.googleusercontent.com/d/16fGNY2kTdnXIoDRjzkXmpbZwOn27xAAR",
-  "Red Bull Racing": "https://lh3.googleusercontent.com/d/1MUwr4Pi3TbBAKIYefrPpVcmfqdqfe-OW",
-  "McLaren": "https://lh3.googleusercontent.com/d/1ZFP_jPxbzfRLknkRWj_GhEHRbkBK-l6g",
-  "Mercedes": "https://lh3.googleusercontent.com/d/1y_4syJ21I8PbkQ5-O8VCnkKfNMO8_t0d",
-  "Aston Martin": "https://lh3.googleusercontent.com/d/17A9qzj-jYzgwDwxZxsUyhj3aZZr9XHSn",
-  "Alpine": "https://lh3.googleusercontent.com/d/1VB8NbkZMwYaQpXAskv98bSpaZ97zRR3b",
-  "Williams": "https://lh3.googleusercontent.com/d/1CyrgK3KDX9C__EYuUwr9o5Qj-_LRnaQh",
-  "VCARB": "https://lh3.googleusercontent.com/d/11EsP5GQrWqpBv68QWc3UPahhHuWydoMX",
-  "Audi": "https://lh3.googleusercontent.com/d/1lqDE-G4e6rTrFXybJi2BH2NwBrWUm8X3",
-  "Sauber": "https://lh3.googleusercontent.com/d/1lqDE-G4e6rTrFXybJi2BH2NwBrWUm8X3",
-  "Haas": "https://lh3.googleusercontent.com/d/1dNjNrpTi-BznASYs9cRjjQmnILOdfhxK",
-  "Cadilac": "https://lh3.googleusercontent.com/d/109l7yKIfGsfABg0R5sSh35yu3aq2DAwq",
-  "Cadillac": "https://lh3.googleusercontent.com/d/109l7yKIfGsfABg0R5sSh35yu3aq2DAwq"
+  "Ferrari": "assets/teams/cars/ferrari.webp",
+  "Red Bull Racing": "assets/teams/cars/red-bull-racing.webp",
+  "McLaren": "assets/teams/cars/mclaren.webp",
+  "Mercedes": "assets/teams/cars/mercedes.webp",
+  "Aston Martin": "assets/teams/cars/aston-martin.webp",
+  "Alpine": "assets/teams/cars/alpine.webp",
+  "Williams": "assets/teams/cars/williams.webp",
+  "VCARB": "assets/teams/cars/vcarb.webp",
+  "Audi": "assets/teams/cars/audi.webp",
+  "Sauber": "assets/teams/cars/audi.webp",
+  "Haas": "assets/teams/cars/haas.webp",
+  "Cadilac": "assets/teams/cars/cadilac.webp",
+  "Cadillac": "assets/teams/cars/cadilac.webp"
 };
 
 const DEFAULT_DRIVER_IMG = "https://cdn-icons-png.flaticon.com/512/1995/1995470.png";
 
 const STANDINGS_TEAM_LOGOS = {
-  "Ferrari": "https://lh3.googleusercontent.com/d/1vSyLK4voiZIq9-ctG7X5aAkdPezha1xu",
-  "Red Bull Racing": "https://lh3.googleusercontent.com/d/1KC9EYSP6cPPF6ql5IJAsFV5o4ijtbUzb",
-  "McLaren": "https://lh3.googleusercontent.com/d/1EhsPjx5G3tVpXROG9x5Eos7xYXTIUKMf",
-  "Mercedes": "https://lh3.googleusercontent.com/d/1i-5H1bNHXpX3Jt7ZciAP3gmV5QjtAwlF",
-  "Aston Martin": "https://lh3.googleusercontent.com/d/1RGvvMhVcr0mT9YhAxp7eazZeiLK5QxRD",
-  "Alpine": "https://lh3.googleusercontent.com/d/1ZVcZBEVtLjtKeO6C8WPS40RKixY_AUtQ",
-  "Williams": "https://lh3.googleusercontent.com/d/18mn901TW_w5SW4Fg5Ke0WBKgxyt-5ICN",
-  "VCARB": "https://lh3.googleusercontent.com/d/1dkHpDK-mSffLW2KeYQLM2QrhT-l_sCM8",
-  "Audi": "https://lh3.googleusercontent.com/d/1w0dvPdMVK2b09liK6G-XEt2LXu6S-Mt0",
-  "Haas": "https://lh3.googleusercontent.com/d/1i7aUDygqHB5Qf0ySyWIUSzy0F-YW8jHz",
-  "Cadillac": "https://lh3.googleusercontent.com/d/1GIArchbZm5K7bmSNfpkGNi8bHae5G1w0"
+  "Ferrari": "assets/teams/logos/ferrari.webp",
+  "Red Bull Racing": "assets/teams/logos-standings/red-bull-racing.webp",
+  "McLaren": "assets/teams/logos/mclaren.webp",
+  "Mercedes": "assets/teams/logos/mercedes.webp",
+  "Aston Martin": "assets/teams/logos-standings/aston-martin.webp",
+  "Alpine": "assets/teams/logos-standings/alpine.webp",
+  "Williams": "assets/teams/logos/williams.webp",
+  "VCARB": "assets/teams/logos-standings/vcarb.webp",
+  "Audi": "assets/teams/logos/audi.webp",
+  "Haas": "assets/teams/logos/haas.webp",
+  "Cadillac": "assets/teams/logos/cadilac.webp"
 };
 
 const DRIVER_INFO = {
-  "Kimi Antonelli": { team: "Mercedes", standingsTeam: "Mercedes", color: "#27f4d2", img: "https://lh3.googleusercontent.com/d/1XueMkRyOLH6YggOKxiU__FNxc1oxOhO7", headshot: "https://lh3.googleusercontent.com/d/1JPd4IiYhF5Wf_Ul75iPhe9zPw2v8teQN", heroImg: "https://lh3.googleusercontent.com/d/1dKERjETzZSFLhakj4cmzZeD6WOgPuhwO" },
-  "George Russell": { team: "Mercedes", standingsTeam: "Mercedes", color: "#27f4d2", img: "https://lh3.googleusercontent.com/d/1wineMhWS2aqA68eErrDxvikfopeorSKD", headshot: "https://lh3.googleusercontent.com/d/1cogOB1tyuiXSx7wzLIopjEDy9OGOqai-", heroImg: "https://lh3.googleusercontent.com/d/1R3IjHuehC_264CDtbzUywssGBrHKPK3G" },
-  "Max Verstappen": { team: "Red Bull Racing", standingsTeam: "Red Bull Racing", color: "#3671c6", img: "https://lh3.googleusercontent.com/d/1FIH6Hjzdr9KKxf5yYYgpFJzX2GJmp5MZ", headshot: "https://lh3.googleusercontent.com/d/1XUMoxEkMqVjcgkZJ_WICLlGzx4xD-Ti_", heroImg: "https://lh3.googleusercontent.com/d/1-tsRMoe1eihITe-pXCuRHXnCAxo55zEp" },
-  "Isack Hadjar": { team: "Red Bull Racing", standingsTeam: "Red Bull Racing", color: "#3671c6", img: "https://lh3.googleusercontent.com/d/1eR94vK-62qi7bDucBnuvHNicUcve06SA", headshot: "https://lh3.googleusercontent.com/d/1O8gJ_jYfKRjeksWwkk-70XaXelhucVzb", heroImg: "https://lh3.googleusercontent.com/d/11RBSUH6UEx5Fvs07dRjljcbK-pbnCMfq" },
-  "Lando Norris": { team: "McLaren", standingsTeam: "McLaren", color: "#ff8000", img: "https://lh3.googleusercontent.com/d/15gZwBnLjfhkbT2jwoXq0oe53DoinzLUR", headshot: "https://lh3.googleusercontent.com/d/1V-8HQn6Pfv2-V8MOi3X1ncN3eS_sGfPX", heroImg: "https://lh3.googleusercontent.com/d/1Jbg5gZKDThWZ7TFJp-ijprvA7Kd2h-uM" },
-  "Oscar Piastri": { team: "McLaren", standingsTeam: "McLaren", color: "#ff8000", img: "https://lh3.googleusercontent.com/d/1LZaV4wfjgXtaN35WgxwuzZiE2HdCfFbs", headshot: "https://lh3.googleusercontent.com/d/1WvMxJEp2wRPz2ZulvHOdQ2k7QW4Gm0Yj", heroImg: "https://lh3.googleusercontent.com/d/1GQfzuK0gZg0-UbYaO_vMzfoBjM2Bqs15" },
-  "Lewis Hamilton": { team: "Ferrari", standingsTeam: "Ferrari", color: "#e10600", img: "https://lh3.googleusercontent.com/d/1lZb4XYfCoxHyZnaqkaUoUbET1z8W6pKz", headshot: "https://lh3.googleusercontent.com/d/1f9OyBz8nBeNPuaF1KLdrGlUuUybiHFNx", heroImg: "https://lh3.googleusercontent.com/d/1P0QBsx7Hg13q9R9-PmDD2qAKvQOWvi_T" },
-  "Charles Leclerc": { team: "Ferrari", standingsTeam: "Ferrari", color: "#e10600", img: "https://lh3.googleusercontent.com/d/1E1xYy5TP1ei7CqBNFsU-MI0Evr3w2sK4", headshot: "https://lh3.googleusercontent.com/d/1hynvMyKMqqBkGqq96sCTj0yPx_3nAJd7", heroImg: "https://lh3.googleusercontent.com/d/1XynL1bRZfH1rUvs8Zdvh2QGoD7tnrK_b" },
-  "Liam Lawson": { team: "VCARB", standingsTeam: "VCARB", color: "#6692ff", img: "https://lh3.googleusercontent.com/d/11RZ7qdc_blnLI4QmWTFOq2b-ontSKjnR", headshot: "https://lh3.googleusercontent.com/d/1exC0YVYungiAqMJ0AnCP9d1XeWkIsgXl", heroImg: "https://lh3.googleusercontent.com/d/1h1lSoOzyEFjpI4DR1ikTDzlfGS7BgXxE" },
-  "Arvid Lindblad": { team: "VCARB", standingsTeam: "VCARB", color: "#6692ff", img: "https://lh3.googleusercontent.com/d/1SMM0ioYV1iuDY3IdjeILDHcyrz585RLx", headshot: "https://lh3.googleusercontent.com/d/1SNOnd7pux2M-jB4-puulcXwpZbh3vxew", heroImg: "https://lh3.googleusercontent.com/d/12lCnI-6KXN-CJpGpKPoCqvXz9xfoZD2F" },
-  "Nico Hülkenberg": { team: "Audi", standingsTeam: "Audi", color: "#f50537", img: "https://lh3.googleusercontent.com/d/1gAGhigxnQpFXRJzmomddT1pdQgxrflJO", headshot: "https://lh3.googleusercontent.com/d/1gilFs7cWCw4gZNILUPwqCnYZ-ZA1dQuJ", heroImg: "https://lh3.googleusercontent.com/d/1mQ177Wz0RU_5HsgiDlOcpy8-JxQt3six" },
-  "Gabriel Bortoleto": { team: "Audi", standingsTeam: "Audi", color: "#f50537", img: "https://lh3.googleusercontent.com/d/1rQQ2uxUgKw1YMqLFndjIAhNHvbTC31qI", headshot: "https://lh3.googleusercontent.com/d/1jlp92jslcQEXfc5XivFmjAZMY7iKC4ju", heroImg: "https://lh3.googleusercontent.com/d/1ndGFTgpIZ931uV6j78OAZsf7upT643cX" },
-  "Oliver Bearman": { team: "Haas", standingsTeam: "Haas", color: "#ffffff", img: "https://lh3.googleusercontent.com/d/1y32Nd5CGiQQL9LVXW2Yyg-uBGCdE62QL", headshot: "https://lh3.googleusercontent.com/d/1dFbFnhW82fxap4gYVWsExd6xZmo-axmk", heroImg: "https://lh3.googleusercontent.com/d/1Nq5z0CMausrZ-VJHJP9XA61yUN43RbCb" },
-  "Rafael Camara": { team: "Haas", standingsTeam: "Haas", color: "#ffffff", img: "https://lh3.googleusercontent.com/d/1V_tgQkX8TLaaqXobymBMYuPRWPsamO0y", headshot: "https://lh3.googleusercontent.com/d/1V_tgQkX8TLaaqXobymBMYuPRWPsamO0y", heroImg: "https://lh3.googleusercontent.com/d/1V_tgQkX8TLaaqXobymBMYuPRWPsamO0y" },
-  "Carlos Sainz": { team: "Williams", standingsTeam: "Williams", color: "#005aff", img: "https://lh3.googleusercontent.com/d/1xpTy6YAwaPPA1NOHQdg3SttuEi0T1TsW", headshot: "https://lh3.googleusercontent.com/d/11OnFZVfgKQuIn-iiTOy8gn84ef8HEcP2", heroImg: "https://lh3.googleusercontent.com/d/1vEsxSNqjrYvDDgalFc3YtZRihvpTgpRG" },
-  "Alexander Albon": { team: "Williams", standingsTeam: "Williams", color: "#005aff", img: "https://lh3.googleusercontent.com/d/1LnzHzqrhNAL1l3w7mVtr-iKTD4Rk06gw", headshot: "https://lh3.googleusercontent.com/d/11hihz-EOy8lWhLeYC0_1gJ8MZfRHiyHa", heroImg: "https://lh3.googleusercontent.com/d/1CC1xjveZMt54RbRJbkV0j55iocgxOu9B" },
-  "Pierre Gasly": { team: "Alpine", standingsTeam: "Alpine", color: "#ff87bc", img: "https://lh3.googleusercontent.com/d/1maqM4IhIgFkmRQ_KelrWPQraNPO_qu5_", headshot: "https://lh3.googleusercontent.com/d/15agHTWnibHBmPgyoyodzfEFc4xbBFA7r", heroImg: "https://lh3.googleusercontent.com/d/1uj5_6tXWotXE-iHOyrrLNBE1MUI6chgj" },
-  "Franco Colapinto": { team: "Alpine", standingsTeam: "Alpine", color: "#ff87bc", img: "https://lh3.googleusercontent.com/d/1Fnl0mVNwXZZC41s0SQU9AqAwQkD1f198", headshot: "https://lh3.googleusercontent.com/d/1HixFZqNBYmS933gXxneOInA-Be9daQ1K", heroImg: "https://lh3.googleusercontent.com/d/1dyZ48r-NWXrpqgp3ZLnLIHIMbQmx_k1b" },
-  "Fernando Alonso": { team: "Aston Martin", standingsTeam: "Aston Martin", color: "#229971", img: "https://lh3.googleusercontent.com/d/1b9pCYfexGdOmo8fLfDTiH4spH5lXJrLU", headshot: "https://lh3.googleusercontent.com/d/1s551SXjYkq2g0E2OWCN5TyUGq_-PPc-L", heroImg: "https://lh3.googleusercontent.com/d/156c1C-IqkFp5Szx5l91BbqYVFcQJRbo-" },
-  "Lance Stroll": { team: "Aston Martin", standingsTeam: "Aston Martin", color: "#229971", img: "https://lh3.googleusercontent.com/d/1VCHnoTG4I8LiJL6AxBMnsXGJU4jpLbAi", headshot: "https://lh3.googleusercontent.com/d/1cIob029sx-tSOm9IGLFWwzc0sqzHxOrB", heroImg: "https://lh3.googleusercontent.com/d/1Yvth9xx_ssAZFdPJR_mZO6oMK649GxGi" },
-  "Sergio Pérez": { team: "Cadillac", standingsTeam: "Cadillac", color: "#ffd700", img: "https://lh3.googleusercontent.com/d/1DAVP6b75_8Y0v4LEfCKnXlNxnKhOgHBh", headshot: "https://lh3.googleusercontent.com/d/1U14btMCB4fF9UamzLjbGUHmFCfs-3jSp", heroImg: "https://lh3.googleusercontent.com/d/1ontnpE4NHtSNGRuDpWIcQTLcAVdT8ZZK" },
-  "Valtteri Bottas": { team: "Cadillac", standingsTeam: "Cadillac", color: "#ffd700", img: "https://lh3.googleusercontent.com/d/1j_esvm_OfYqmfPB4lsKvbfPZUMO3FvCq", headshot: "https://lh3.googleusercontent.com/d/106vLZiJ1hTJ1bc8wWOqTAYVB4D4RT7jk", heroImg: "https://lh3.googleusercontent.com/d/1HgGyl9w7xR-z9YU4NnmEqh9k1vqnxPDO" }
+  "Kimi Antonelli": { team: "Mercedes", standingsTeam: "Mercedes", color: "#27f4d2", img: "assets/drivers/card/antonelli.webp", headshot: "assets/drivers/headshot/antonelli.webp", heroImg: "assets/drivers/hero/antonelli.webp" },
+  "George Russell": { team: "Mercedes", standingsTeam: "Mercedes", color: "#27f4d2", img: "assets/drivers/card/russell.webp", headshot: "assets/drivers/headshot/russell.webp", heroImg: "assets/drivers/hero/russell.webp" },
+  "Max Verstappen": { team: "Red Bull Racing", standingsTeam: "Red Bull Racing", color: "#3671c6", img: "assets/drivers/card/verstappen.webp", headshot: "assets/drivers/headshot/verstappen.webp", heroImg: "assets/drivers/hero/verstappen.webp" },
+  "Isack Hadjar": { team: "Red Bull Racing", standingsTeam: "Red Bull Racing", color: "#3671c6", img: "assets/drivers/card/hadjar.webp", headshot: "assets/drivers/headshot/hadjar.webp", heroImg: "assets/drivers/hero/hadjar.webp" },
+  "Lando Norris": { team: "McLaren", standingsTeam: "McLaren", color: "#ff8000", img: "assets/drivers/card/norris.webp", headshot: "assets/drivers/headshot/norris.webp", heroImg: "assets/drivers/hero/norris.webp" },
+  "Oscar Piastri": { team: "McLaren", standingsTeam: "McLaren", color: "#ff8000", img: "assets/drivers/card/piastri.webp", headshot: "assets/drivers/headshot/piastri.webp", heroImg: "assets/drivers/hero/piastri.webp" },
+  "Lewis Hamilton": { team: "Ferrari", standingsTeam: "Ferrari", color: "#e10600", img: "assets/drivers/card/hamilton.webp", headshot: "assets/drivers/headshot/hamilton.webp", heroImg: "assets/drivers/hero/hamilton.webp" },
+  "Charles Leclerc": { team: "Ferrari", standingsTeam: "Ferrari", color: "#e10600", img: "assets/drivers/card/leclerc.webp", headshot: "assets/drivers/headshot/leclerc.webp", heroImg: "assets/drivers/hero/leclerc.webp" },
+  "Liam Lawson": { team: "VCARB", standingsTeam: "VCARB", color: "#6692ff", img: "assets/drivers/card/lawson.webp", headshot: "assets/drivers/headshot/lawson.webp", heroImg: "assets/drivers/hero/lawson.webp" },
+  "Arvid Lindblad": { team: "VCARB", standingsTeam: "VCARB", color: "#6692ff", img: "assets/drivers/card/lindblad.webp", headshot: "assets/drivers/headshot/lindblad.webp", heroImg: "assets/drivers/hero/lindblad.webp" },
+  "Nico Hülkenberg": { team: "Audi", standingsTeam: "Audi", color: "#f50537", img: "assets/drivers/card/hulkenberg.webp", headshot: "assets/drivers/headshot/hulkenberg.webp", heroImg: "assets/drivers/hero/hulkenberg.webp" },
+  "Gabriel Bortoleto": { team: "Audi", standingsTeam: "Audi", color: "#f50537", img: "assets/drivers/card/bortoleto.webp", headshot: "assets/drivers/headshot/bortoleto.webp", heroImg: "assets/drivers/hero/bortoleto.webp" },
+  "Oliver Bearman": { team: "Haas", standingsTeam: "Haas", color: "#ffffff", img: "assets/drivers/card/bearman.webp", headshot: "assets/drivers/headshot/bearman.webp", heroImg: "assets/drivers/hero/bearman.webp" },
+  "Rafael Camara": { team: "Haas", standingsTeam: "Haas", color: "#ffffff", img: "assets/drivers/card/camara.webp", headshot: "assets/drivers/card/camara.webp", heroImg: "assets/drivers/card/camara.webp" },
+  "Carlos Sainz": { team: "Williams", standingsTeam: "Williams", color: "#005aff", img: "assets/drivers/card/sainz.webp", headshot: "assets/drivers/headshot/sainz.webp", heroImg: "assets/drivers/hero/sainz.webp" },
+  "Alexander Albon": { team: "Williams", standingsTeam: "Williams", color: "#005aff", img: "assets/drivers/card/albon.webp", headshot: "assets/drivers/headshot/albon.webp", heroImg: "assets/drivers/hero/albon.webp" },
+  "Pierre Gasly": { team: "Alpine", standingsTeam: "Alpine", color: "#ff87bc", img: "assets/drivers/card/gasly.webp", headshot: "assets/drivers/headshot/gasly.webp", heroImg: "assets/drivers/hero/gasly.webp" },
+  "Franco Colapinto": { team: "Alpine", standingsTeam: "Alpine", color: "#ff87bc", img: "assets/drivers/card/colapinto.webp", headshot: "assets/drivers/headshot/colapinto.webp", heroImg: "assets/drivers/hero/colapinto.webp" },
+  "Fernando Alonso": { team: "Aston Martin", standingsTeam: "Aston Martin", color: "#229971", img: "assets/drivers/card/alonso.webp", headshot: "assets/drivers/headshot/alonso.webp", heroImg: "assets/drivers/hero/alonso.webp" },
+  "Lance Stroll": { team: "Aston Martin", standingsTeam: "Aston Martin", color: "#229971", img: "assets/drivers/card/stroll.webp", headshot: "assets/drivers/headshot/stroll.webp", heroImg: "assets/drivers/hero/stroll.webp" },
+  "Sergio Pérez": { team: "Cadillac", standingsTeam: "Cadillac", color: "#ffd700", img: "assets/drivers/card/perez.webp", headshot: "assets/drivers/headshot/perez.webp", heroImg: "assets/drivers/hero/perez.webp" },
+  "Valtteri Bottas": { team: "Cadillac", standingsTeam: "Cadillac", color: "#ffd700", img: "assets/drivers/card/bottas.webp", headshot: "assets/drivers/headshot/bottas.webp", heroImg: "assets/drivers/hero/bottas.webp" }
 };
 
 const DRIVERS = Object.keys(DRIVER_INFO);
