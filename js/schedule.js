@@ -195,7 +195,7 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
     const cardTrackImgSrc = (typeof CARD_TRACK_IMAGES !== 'undefined' && CARD_TRACK_IMAGES[race.id]) ? CARD_TRACK_IMAGES[race.id] : '';
     const modalTrackImgSrc = (typeof MODAL_TRACK_IMAGES !== 'undefined' && MODAL_TRACK_IMAGES[race.id]) ? MODAL_TRACK_IMAGES[race.id] : ((race.media && race.media.trackLayoutImg) ? getDriveDirectLink(race.media.trackLayoutImg) : '');
 
-    let coverImgSrc = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+    let coverImgSrc = 'assets/ui/default-cover.webp';
     if (typeof SCHEDULE_COVER_IMAGES !== 'undefined' && SCHEDULE_COVER_IMAGES[race.id]) {
       coverImgSrc = SCHEDULE_COVER_IMAGES[race.id];
     } else if (race.media && race.media.schedulePosterImg) {

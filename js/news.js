@@ -426,7 +426,7 @@ function renderPaddockNewsCardsDOM(newsList, defaultCover, runOgHydrate) {
 
 async function loadLatestNews() {
   const container = document.getElementById('newsScrollContainer');
-  const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+  const defaultCover = 'assets/ui/default-cover.webp';
   const cacheKey = 'f1_multi_paddock_news_v2';
 
   // 1. แสดงจากหน่วยความจำทันทีใน 0ms
@@ -516,7 +516,7 @@ function openNewsReaderModal(index, isSwiping) {
   isNewsShowingThai = false;
 
   const item = paddockNewsItemsCache[index];
-  const defaultCover = 'https://lh3.googleusercontent.com/d/1UPM7PH4G6QD3W-9YFb_UTcLFsLWZ2fAj';
+  const defaultCover = 'assets/ui/default-cover.webp';
 
   const imgEl = document.getElementById('nrHeroImg');
   if (imgEl) {
