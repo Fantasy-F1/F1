@@ -116,6 +116,168 @@ function matchRaceByNameOrRound(cleanRaceName, roundNum, list, getNameFn) {
   }) || null;
 }
 
+// =========================================================
+// 🏆 โพเดียม 3 อันดับแรกบนการ์ดสนามที่แข่งจบแล้ว (ข้อมูลจริงจาก Jolpica)
+// =========================================================
+const SCHEDULE_PODIUM_CACHE_KEY = 'f1_schedule_podiums_2026_v1';
+let schedulePodiumMap = null;      // { "22": [{ code, color }, ...] }
+let schedulePodiumPromise = null;
+
+function readSchedulePodiumCache() {
+  if (schedulePodiumMap) return schedulePodiumMap;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SCHEDULE_PODIUM_CACHE_KEY) || 'null');
+    if (parsed && parsed.data) schedulePodiumMap = parsed.data;
+  } catch (e) {}
+  return schedulePodiumMap || {};
+}
+
+// ดึงผลอันดับ 1, 2, 3 ของทุกสนาม (3 คำขอเล็กๆ) แล้วจำไว้ 30 นาที
+async function loadSchedulePodiums() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SCHEDULE_PODIUM_CACHE_KEY) || 'null');
+    if (parsed && parsed.data && Date.now() - parsed.timestamp < 30 * 60 * 1000) {
+      schedulePodiumMap = parsed.data;
+      return schedulePodiumMap;
+    }
+  } catch (e) {}
+  if (schedulePodiumPromise) return schedulePodiumPromise;
+
+  schedulePodiumPromise = (async function() {
+    const byPos = await Promise.all([1, 2, 3].map(function(pos) {
+      return fetchJolpicaCached('https://api.jolpi.ca/ergast/f1/2026/results/' + pos + '.json?limit=100')
+        .then(function(json) { return json?.MRData?.RaceTable?.Races || []; })
+        .catch(function() { return null; });
+    }));
+    if (byPos.some(function(list) { return list === null; })) return readSchedulePodiumCache();
+
+    const map = {};
+    byPos.forEach(function(races, idx) {
+      races.forEach(function(race) {
+        const res = (race.Results || [])[0];
+        if (!res) return;
+        const appName = typeof mapErgastDriverToApp === 'function' ? mapErgastDriverToApp(res.Driver) : '';
+        const teamName = typeof mapErgastTeamToApp === 'function' ? mapErgastTeamToApp(res.Constructor?.name, res.Constructor?.constructorId) : '';
+        const color = (appName && DRIVER_INFO[appName] && DRIVER_INFO[appName].color) || (teamName && TEAM_COLORS[teamName]) || '#9ca3af';
+        const code = String(res.Driver?.code || res.Driver?.familyName || '').toUpperCase().slice(0, 3);
+        const key = String(race.round);
+        if (!map[key]) map[key] = [];
+        map[key][idx] = { code: code, color: color };
+      });
+    });
+    schedulePodiumMap = map;
+    try { localStorage.setItem(SCHEDULE_PODIUM_CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data: map })); } catch (e) {}
+    return map;
+  })().finally(function() { schedulePodiumPromise = null; });
+  return schedulePodiumPromise;
+}
+
+// สัญลักษณ์สีทีม (วัดสัดส่วนจากแบบตัวอย่าง): หางเส้นบางที่ขอบบนโค้งลงเป็นแท่งเอียง
+// อันดับ 1 = หาง + 1 แท่ง, อันดับ 2 = หาง + 2 แท่ง, อันดับ 3 = หาง + 3 แท่ง (ความยาวรวมเท่ากัน หางสั้นลงตามจำนวนแท่ง)
+function podiumMarkSvg(position, color) {
+  const c = escapeHtml(color);
+  const H = 21;          // ความสูงแท่ง
+  const SLANT = 20;      // ระยะเอียงของแท่ง (บนขวา → ล่างขวา)
+  const BLOCK = 18;      // ความกว้างแท่ง
+  const STEP = 23;       // ระยะห่างระหว่างแท่ง (กว้างแท่ง + ช่องว่าง)
+  const RIGHT = 76;      // ปลายขวาของสัญลักษณ์
+  const TAIL = 0;        // จุดเริ่มหางด้านซ้าย
+  const n = Math.max(1, Math.min(3, position));
+  let paths = '';
+  let minX = TAIL;
+
+  // แท่งธรรมดา (ขวาสุดไปซ้าย) ยกเว้นแท่งซ้ายสุดที่ต่อกับหาง
+  for (let k = 0; k < n - 1; k++) {
+    const tr = RIGHT - k * STEP;
+    paths += '<path d="M' + (tr - BLOCK) + ' 0L' + tr + ' 0L' + (tr - SLANT) + ' ' + H + 'L' + (tr - SLANT - BLOCK) + ' ' + H + 'Z"/>';
+  }
+
+  // แท่งซ้ายสุด + หาง: ขอบบนตรงยาวไปจนสุดหาง ขอบล่างของหางเรียวแล้วโค้งลงเป็นขอบซ้ายของแท่ง
+  const tr = RIGHT - (n - 1) * STEP;
+  const br = tr - SLANT;
+  const bl = br - 17;
+  const kneeX = bl + 12;
+  const midX = (TAIL + kneeX) / 2;
+  minX = Math.min(minX, bl);
+  paths += '<path d="M' + TAIL + ' 0L' + tr + ' 0L' + br + ' ' + H + 'L' + bl + ' ' + H +
+    'L' + kneeX + ' 4Q' + (kneeX - 4) + ' 1.4 ' + midX + ' 1Q' + ((TAIL + midX) / 2) + ' 0.5 ' + TAIL + ' 0Z"/>';
+
+  const vbX = minX - 0.5;
+  const vbW = RIGHT - vbX + 0.5;
+  return '<svg class="sch-podium-mark" viewBox="' + vbX + ' -0.5 ' + vbW + ' 22" style="aspect-ratio:' + vbW + '/22" aria-hidden="true"><g fill="' + c + '">' + paths + '</g></svg>';
+}
+
+function buildSchedulePodiumHtml(roundKey) {
+  const podium = readSchedulePodiumCache()[String(roundKey)];
+  if (!podium || !podium[0]) return '';
+  return podium.map(function(p, idx) {
+    if (!p) return '';
+    return '<span class="sch-podium-item" title="P' + (idx + 1) + '">' + podiumMarkSvg(idx + 1, p.color) +
+      '<span class="sch-podium-code">' + escapeHtml(p.code) + '</span></span>';
+  }).join('');
+}
+
+// เติมโพเดียมลงการ์ดที่วาดไว้แล้ว (หลังโหลดข้อมูลเสร็จ)
+function fillSchedulePodiums() {
+  document.querySelectorAll('#scheduleListContainer .sch-podium[data-round]').forEach(function(el) {
+    el.innerHTML = buildSchedulePodiumHtml(el.getAttribute('data-round'));
+  });
+}
+
+const scheduleCardContext = {};
+
+// "06 - 08 March" หรือ "31 October - 02 November"
+function formatWeekendRangeLong(start, end) {
+  if (!start || !end || isNaN(start.getTime()) || isNaN(end.getTime())) return '';
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const d = function(x) { return String(x.getDate()).padStart(2, '0'); };
+  if (start.getMonth() === end.getMonth()) return d(start) + ' - ' + d(end) + ' ' + months[end.getMonth()];
+  return d(start) + ' ' + months[start.getMonth()] + ' - ' + d(end) + ' ' + months[end.getMonth()];
+}
+
+// เติมส่วนหัวของหน้าต่างสนาม: ชื่อ GP, สนาม, วันที่, สถิติ, ภาพ 3 มิติ, โพเดียม
+function fillWeekendHero(raceId, countryName, roundNum) {
+  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[raceId]) || {};
+  const ctx = scheduleCardContext[raceId] || {};
+  const setText = function(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const showRow = function(id, on) { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+
+  const hero = document.getElementById('wtHero');
+  if (hero) hero.style.setProperty('--wt-color', info.color || '#e10600');
+
+  setText('wtRound', 'Round ' + String(ctx.roundNum || roundNum || '').padStart(2, '0'));
+  setText('wtGpName', info.gp || (countryName + ' GP'));
+  setText('wtCircuitName', info.circuit || '');
+  setText('wtDates', formatWeekendRangeLong(ctx.start, ctx.end));
+
+  setText('wtLength', info.lengthKm || '');
+  setText('wtLaps', info.laps != null ? String(info.laps) : '');
+  setText('wtTurns', info.turns != null ? String(info.turns) : '');
+  setText('wtSpeed', info.topSpeed || '');
+  setText('wtElev', info.elevation || '');
+  showRow('wtLengthRow', !!info.lengthKm);
+  showRow('wtLapsRow', info.laps != null);
+  showRow('wtTurnsRow', info.turns != null);
+  showRow('wtSpeedRow', !!info.topSpeed);
+  showRow('wtElevRow', !!info.elevation);
+
+  const img = document.getElementById('wtTrack3d');
+  if (img) {
+    img.style.display = info.model3d ? '' : 'none';
+    if (info.model3d) { img.src = info.model3d; img.alt = info.circuit || countryName; }
+  }
+
+  // โพเดียม: ใช้ข้อมูลชุดเดียวกับการ์ดหน้า Schedule (แสดงเฉพาะสนามที่แข่งจบแล้ว)
+  const podiumEl = document.getElementById('wtPodium');
+  const podiumRound = ctx.podiumRound || roundNum;
+  if (podiumEl) {
+    podiumEl.innerHTML = buildSchedulePodiumHtml(podiumRound);
+    loadSchedulePodiums().then(function() {
+      if (currentViewingRaceId === raceId) podiumEl.innerHTML = buildSchedulePodiumHtml(podiumRound);
+    }).catch(function() {});
+  }
+}
+
 function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
   const container = document.getElementById('scheduleListContainer');
   if (!container || !globalRaces || globalRaces.length === 0) return;
@@ -192,6 +354,9 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
       }
     }
 
+    const podiumRound = (jolMatch && jolMatch.round) ? String(jolMatch.round) : roundNum;
+    // จำข้อมูลของการ์ดไว้ให้หน้าต่างรายละเอียดสนามใช้ (เลขรอบ, ช่วงวันที่, รอบของผลแข่ง)
+    scheduleCardContext[race.id] = { roundNum: roundNum, podiumRound: podiumRound, start: startObj, end: endObj };
     const cardTrackImgSrc = (typeof CARD_TRACK_IMAGES !== 'undefined' && CARD_TRACK_IMAGES[race.id]) ? CARD_TRACK_IMAGES[race.id] : '';
     const modalTrackImgSrc = (typeof MODAL_TRACK_IMAGES !== 'undefined' && MODAL_TRACK_IMAGES[race.id]) ? MODAL_TRACK_IMAGES[race.id] : ((race.media && race.media.trackLayoutImg) ? getDriveDirectLink(race.media.trackLayoutImg) : '');
 
@@ -250,22 +415,27 @@ function renderScheduleCardsDOM(openF1Meetings, jolpicaRaces) {
         </div>
       `;
     } else {
+      const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[race.id]) ? CIRCUIT_INFO[race.id] : null;
+      const accent = (info && info.color) || '#e10600';
+      const isDone = String(race.status || '').toUpperCase() === 'CALCULATED';
+      const trackVisual = (info && info.model3d)
+        ? `<img src="${info.model3d}" class="sch2-track" alt="" loading="lazy" decoding="async">`
+        : (cardTrackImgSrc ? `<img src="${cardTrackImgSrc}" class="sch2-track sch2-track-flat" alt="" loading="lazy" decoding="async">` : '');
+      const statsLine = info
+        ? `<div class="sch2-stats">${escapeHtml(info.lengthKm)} KM <span>•</span> ${escapeHtml(String(info.laps))} LAPS</div>`
+        : '';
       html += `
-        <div class="card border-0 rounded-4 shadow-sm" ${clickAction} style="margin-bottom: 6px; cursor: pointer; background-color: #1a1d24;">
-          <div class="card-body p-3">
-            <div class="d-flex align-items-center mb-1">
-              <span class="text-secondary fw-bold small me-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">ROUND ${roundNum}</span>
-            </div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-              ${flagImgHtml}
-              <h5 class="text-white fw-bold f1-font mb-0" style="font-size: 1.1rem; letter-spacing: 0.5px;">${shortCountryName}</h5>
-            </div>
-            <div class="text-secondary mb-3" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.2;">${officialName}</div>
-            <div class="d-flex justify-content-between align-items-end mt-2">
-              <div class="bg-white text-dark fw-bold px-2 py-1 rounded" style="font-size: 0.8rem; letter-spacing: 1px;">
-                <i class="fa-solid fa-flag-checkered me-2 text-danger"></i>${dateDisplay}
-              </div>
-              ${cardTrackImgSrc ? `<img src="${cardTrackImgSrc}" alt="Layout" loading="lazy" decoding="async" style="height: 50px; width: auto; opacity: 0.95;">` : ''}
+        <div class="card border-0 sch2-card${isDone ? ' is-done' : ''}" ${clickAction} style="--sch-color: ${accent};">
+          <div class="sch2-round-bg">${roundNum.padStart(2, '0')}</div>
+          ${trackVisual}
+          <div class="sch2-body">
+            <div class="sch2-round">ROUND ${roundNum.padStart(2, '0')}${isDone ? '<span class="sch2-done"><i class="fa-solid fa-flag-checkered"></i> FINISHED</span>' : ''}</div>
+            <div class="sch2-title">${flagImgHtml}<span>${escapeHtml(shortCountryName)}</span></div>
+            <div class="sch2-circuit">${escapeHtml(info ? info.circuit : officialName)}</div>
+            <div class="sch-podium" data-round="${podiumRound}">${buildSchedulePodiumHtml(podiumRound)}</div>
+            <div class="sch2-bottom">
+              <div class="sch2-date">${dateDisplay}</div>
+              ${statsLine}
             </div>
           </div>
         </div>
@@ -287,6 +457,9 @@ async function renderScheduleTab() {
   })();
   renderScheduleCardsDOM(cachedMeetings, cachedJolpica);
 
+  // โหลดผล 3 อันดับแรกของสนามที่แข่งจบแล้วเบื้องหลัง แล้วเติมลงการ์ด
+  loadSchedulePodiums().then(fillSchedulePodiums).catch(function() {});
+
   // ⚡ ขั้นที่ 2: โหลดตารางเต็มฤดูกาลเบื้องหลัง (ถ้าเพิ่งโหลดครั้งแรก) แล้วอัปเดตวัน/เวลาให้คมกริบโดยไม่หน่วงจอ!
   const [freshJolpica, freshMeetings] = await Promise.all([
     loadJolpica2026FullSchedule(),
@@ -305,6 +478,7 @@ async function renderScheduleTab() {
 
   if ((freshJolpica && freshJolpica.length > cachedJolpica.length) || (freshMeetings && freshMeetings.length > cachedMeetings.length)) {
     renderScheduleCardsDOM(freshMeetings || [], freshJolpica || []);
+    fillSchedulePodiums();
   }
 }
 
@@ -312,15 +486,7 @@ async function openWeekendTimetable(raceId, countryName, officialName, flagCode,
   triggerHaptic();
   currentViewingRaceId = raceId;
 
-  document.getElementById('wtCountryName').innerText = countryName;
-  document.getElementById('wtOfficialName').innerText = officialName;
-  document.getElementById('wtFlagImg').src = `https://flagcdn.com/w40/${flagCode}.png`;
-  document.getElementById('wtBgImg').src = bgImgSrc;
-  document.getElementById('wtTrackImg').src = trackImgSrc || '';
-  document.getElementById('wtTrackImg').style.display = trackImgSrc ? 'block' : 'none';
-
-  const trackContainer = document.getElementById('wtTrackContainer');
-  if (trackContainer) trackContainer.style.display = trackImgSrc ? 'block' : 'none';
+  fillWeekendHero(raceId, countryName, roundNum);
 
   const tlContainer = document.getElementById('wtTimelineContainer');
   tlContainer.innerHTML = '<div class="text-center py-4"><i class="fa-solid fa-spinner fa-spin text-danger fs-3 mb-2"></i><div class="small text-secondary">LOADING SESSIONS...</div></div>';
@@ -329,6 +495,8 @@ async function openWeekendTimetable(raceId, countryName, officialName, flagCode,
     weekendTimetableModalInstance = new bootstrap.Modal(document.getElementById('weekendTimetableModal'));
   }
   weekendTimetableModalInstance.show();
+  const wtModalEl = document.getElementById('weekendTimetableModal');
+  if (wtModalEl) wtModalEl.scrollTop = 0;
 
   const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
   let sessionsList = [];
