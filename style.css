@@ -6654,3 +6654,303 @@ button, a, select, label, [onclick] {
 .consensus-legend-pct {
   color: rgba(255, 255, 255, 0.6);
 }
+
+/* =========================================================
+   🏆 SCHEDULE: โพเดียม 3 อันดับแรกบนการ์ดสนามที่แข่งจบแล้ว
+   ========================================================= */
+.sch-podium {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin: -6px 0 12px;
+}
+.sch-podium:empty {
+  display: none;
+}
+.sch-podium-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.sch-podium-mark {
+  height: 11px;
+  width: auto;
+  flex-shrink: 0;
+}
+.sch-podium-code {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  line-height: 1;
+}
+
+/* =========================================================
+   🏁 WEEKEND MODAL: ส่วนหัวข้อมูลสนาม + ภาพ 3 มิติ
+   สีธีมมาจากตัวแปร --wt-color (ตั้งจาก CIRCUIT_INFO ใน JS)
+   ========================================================= */
+#weekendTimetableModal .modal-content.wt-modal {
+  height: auto !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #000 !important;
+}
+.wt-hero {
+  --wt-color: #e10600;
+  position: relative;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 22px 22px;
+  background:
+    radial-gradient(120% 60% at 0% 45%, color-mix(in srgb, var(--wt-color) 75%, transparent) 0%, transparent 62%),
+    radial-gradient(90% 55% at 100% 40%, color-mix(in srgb, var(--wt-color) 45%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, #000 0%, transparent 22%, transparent 70%, #000 100%),
+    #000;
+  overflow: hidden;
+  font-family: 'Inter', 'Kanit', sans-serif;
+}
+.wt-back-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(40, 40, 44, 0.75);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.wt-round {
+  font-size: 1rem;
+  opacity: 0.92;
+}
+.wt-gp {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 900;
+  font-size: 2.3rem;
+  line-height: 1.05;
+  letter-spacing: -0.3px;
+}
+.wt-circuit {
+  color: color-mix(in srgb, var(--wt-color) 80%, #fff 20%);
+  font-weight: 600;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.wt-dates {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-top: 8px;
+}
+.wt-hero-body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 28px;
+  min-height: 300px;
+}
+.wt-stats {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wt-length {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 900;
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+.wt-length small {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-left: 8px;
+}
+.wt-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.wt-stat-ic {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wt-stat-val {
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.05;
+}
+.wt-stat-lbl {
+  font-size: 0.82rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+.wt-track3d {
+  position: absolute;
+  right: -18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 60%;
+  max-width: 330px;
+  height: auto;
+  z-index: 1;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.wt-podium {
+  justify-content: center;
+  margin: 26px 0 0 !important;
+  gap: 4px 22px;
+}
+.wt-podium .sch-podium-mark {
+  height: 12px;
+}
+.wt-podium .sch-podium-code {
+  font-size: 1.05rem;
+}
+.wt-body {
+  background: #000 !important;
+}
+.wt-body .tl-item::before {
+  border-color: #000;
+}
+/* เนื้อหาสูงกว่าจอแล้ว: ให้เริ่มจากด้านบนและเลื่อนลงได้ (เดิมชิดล่างทำให้ส่วนหัวล้นขึ้นไปเลื่อนไม่ถึง) */
+#weekendTimetableModal .modal-dialog-bottom {
+  height: auto !important;
+  min-height: 100% !important;
+  align-items: flex-start !important;
+}
+
+/* =========================================================
+   🗓️ SCHEDULE CARD v2: การ์ดสนาม + ภาพสนาม 3 มิติ
+   สีธีมมาจาก --sch-color (CIRCUIT_INFO.color)
+   ========================================================= */
+.sch2-card {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 10px;
+  cursor: pointer;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(120% 140% at 100% 40%, color-mix(in srgb, var(--sch-color) 38%, transparent) 0%, transparent 55%),
+    linear-gradient(180deg, #17191f 0%, #0e0f13 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.sch2-card::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 18px; bottom: 18px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--sch-color);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--sch-color) 70%, transparent);
+}
+.sch2-card:active { transform: scale(0.985); }
+.sch2-round-bg {
+  position: absolute;
+  right: 12px; top: -14px;
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 5.6rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  user-select: none;
+}
+.sch2-track {
+  position: absolute;
+  right: 6px; top: 14px;
+  width: 50%;
+  max-width: 230px;
+  max-height: 92px;
+  object-fit: contain;
+  object-position: right center;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+.sch2-track-flat { width: 34%; max-height: 64px; top: 24px; right: 14px; }
+.sch2-body {
+  position: relative;
+  padding: 16px 16px 14px 20px;
+}
+.sch2-round {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 6px;
+}
+.sch2-done {
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  padding: 1px 7px;
+}
+.sch2-done i { font-size: 0.55rem; margin-right: 2px; }
+.sch2-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 58%;
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 900;
+  font-size: 1.2rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #fff;
+  letter-spacing: 0.3px;
+}
+.sch2-title .sch-flag { flex-shrink: 0; }
+.sch2-circuit {
+  max-width: 58%;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--sch-color) 55%, #ffffff);
+}
+.sch2-card .sch-podium { margin: 14px 0 0; }
+.sch2-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.sch2-date {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  color: #fff;
+}
+.sch2-stats {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.sch2-stats span { color: var(--sch-color); margin: 0 3px; }

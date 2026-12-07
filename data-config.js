@@ -91,6 +91,37 @@ const MODAL_TRACK_IMAGES = {
   "R23-MAIN": "assets/tracks/modal/r23-abu-dhabi.webp"  // ABU DHABI
 };
 
+// ==========================================
+// 🏁 ข้อมูลสนาม + ภาพ 3 มิติ สำหรับหน้าต่างรายละเอียดสนาม (กดจากหน้า Schedule)
+// topSpeed (กม./ชม.) / elevation (เมตร) ใส่ null ได้ถ้าไม่มีข้อมูล แถวนั้นจะถูกซ่อน
+// color = สีธีมของสนาม (ใช้ทั้งพื้นหลังไล่สีและชื่อสนาม)
+// ==========================================
+const CIRCUIT_INFO = {
+  "R01-MAIN": { gp: "Australian GP", circuit: "Albert Park Circuit", lengthKm: "5.278", laps: 58, turns: 14, topSpeed: "326.2", elevation: "2.60", color: "#e3a42c", model3d: "assets/tracks/3d/r01-australia.webp" },
+  "R02-MAIN": { gp: "Chinese GP", circuit: "Shanghai International Circuit", lengthKm: "5.451", laps: 56, turns: 16, topSpeed: "348.0", elevation: "7.40", color: "#a3262b", model3d: "assets/tracks/3d/r02-china.webp" },
+  "R03-MAIN": { gp: "Japanese GP", circuit: "Suzuka Circuit", lengthKm: "5.807", laps: 53, turns: 18, topSpeed: "305.7", elevation: "40.43", color: "#a3262b", model3d: "assets/tracks/3d/r03-japan.webp" },
+  "R04-MAIN": { gp: "Miami GP", circuit: "Miami International Autodrome", lengthKm: "5.412", laps: 57, turns: 19, topSpeed: "349.3", elevation: "3.53", color: "#2a3a7c", model3d: "assets/tracks/3d/r04-usa-miami.webp" },
+  "R05-MAIN": { gp: "Canadian GP", circuit: "Circuit Gilles-Villeneuve", lengthKm: "4.361", laps: 70, turns: 14, topSpeed: "342.7", elevation: "5.25", color: "#a3262b", model3d: "assets/tracks/3d/r05-canada.webp" },
+  "R06-MAIN": { gp: "Monaco GP", circuit: "Circuit de Monaco", lengthKm: "3.337", laps: 78, turns: 19, topSpeed: "289.0", elevation: "41.95", color: "#a3262b", model3d: "assets/tracks/3d/r06-monaco.webp" },
+  "R07-MAIN": { gp: "Barcelona GP", circuit: "Circuit de Barcelona-Catalunya", lengthKm: "4.657", laps: 66, turns: 14, topSpeed: "307.2", elevation: "29.63", color: "#a3262b", model3d: "assets/tracks/3d/r07-barcelona.webp" },
+  "R08-MAIN": { gp: "Austrian GP", circuit: "Red Bull Ring", lengthKm: "4.318", laps: 71, turns: 10, topSpeed: "324.7", elevation: "65.00", color: "#a3262b", model3d: "assets/tracks/3d/r08-austria.webp" },
+  "R09-MAIN": { gp: "British GP", circuit: "Silverstone Circuit", lengthKm: "5.891", laps: 52, turns: 18, topSpeed: "332.6", elevation: "11.31", color: "#30318a", model3d: "assets/tracks/3d/r09-great-britain.webp" },
+  "R10-MAIN": { gp: "Belgian GP", circuit: "Circuit de Spa-Francorchamps", lengthKm: "7.004", laps: 44, turns: 19, topSpeed: "350.8", elevation: "102.10", color: "#cdb92e", model3d: "assets/tracks/3d/r10-belgium.webp" },
+  "R11-MAIN": { gp: "Hungarian GP", circuit: "Hungaroring", lengthKm: "4.381", laps: 70, turns: 14, topSpeed: "310.3", elevation: "34.62", color: "#2f7a49", model3d: "assets/tracks/3d/r11-hungary.webp" },
+  "R12-MAIN": { gp: "Dutch GP", circuit: "Zandvoort Circuit", lengthKm: "4.259", laps: 72, turns: 14, topSpeed: "327.5", elevation: "8.65", color: "#d9661f", model3d: "assets/tracks/3d/r12-netherlands.webp" },
+  "R13-MAIN": { gp: "Italian GP", circuit: "Autodromo Nazionale Monza", lengthKm: "5.793", laps: 53, turns: 11, topSpeed: "356.4", elevation: "12.48", color: "#2f7a3c", model3d: "assets/tracks/3d/r13-italy.webp" },
+  "R14-MAIN": { gp: "Spanish GP", circuit: "Madring", lengthKm: "5.416", laps: 57, turns: 22, topSpeed: "340.0", elevation: "26.00", color: "#a3262b", model3d: "assets/tracks/3d/r14-spain-madrid.webp" },
+  "R15-MAIN": { gp: "Azerbaijan GP", circuit: "Baku City Circuit", lengthKm: "6.003", laps: 51, turns: 20, topSpeed: "351.8", elevation: "26.96", color: "#2f8a4c", model3d: "assets/tracks/3d/r15-azerbaijan.webp" },
+  "R16-MAIN": { gp: "Bahrain GP", circuit: "Bahrain International Circuit", lengthKm: "5.412", laps: 57, turns: 15, topSpeed: null, elevation: null, color: "#a3262b", model3d: "assets/tracks/3d/r16-bahrain.webp" },
+  "R17-MAIN": { gp: "Singapore GP", circuit: "Marina Bay Street Circuit", lengthKm: "4.927", laps: 62, turns: 19, topSpeed: "317.3", elevation: "5.30", color: "#a3262b", model3d: "assets/tracks/3d/r17-singapore.webp" },
+  "R18-MAIN": { gp: "United States GP", circuit: "Circuit of the Americas", lengthKm: "5.513", laps: 56, turns: 20, topSpeed: "344.7", elevation: "30.90", color: "#2c4fa3", model3d: "assets/tracks/3d/r18-united-states-austin.webp" },
+  "R19-MAIN": { gp: "Mexico City GP", circuit: "Autódromo Hermanos Rodríguez", lengthKm: "4.304", laps: 71, turns: 17, topSpeed: "356.9", elevation: "2.67", color: "#2a6b48", model3d: "assets/tracks/3d/r19-mexico.webp" },
+  "R20-MAIN": { gp: "São Paulo GP", circuit: "Autódromo José Carlos Pace", lengthKm: "4.309", laps: 71, turns: 15, topSpeed: "338.3", elevation: "42.98", color: "#2e8b3e", model3d: "assets/tracks/3d/r20-brazil.webp" },
+  "R21-MAIN": { gp: "Las Vegas GP", circuit: "Las Vegas Strip Circuit", lengthKm: "6.201", laps: 50, turns: 17, topSpeed: "342.0", elevation: "16.90", color: "#2f4fa8", model3d: "assets/tracks/3d/r21-las-vegas.webp" },
+  "R22-MAIN": { gp: "Qatar GP", circuit: "Lusail International Circuit", lengthKm: "5.419", laps: 57, turns: 16, topSpeed: "322.0", elevation: "4.18", color: "#7c2238", model3d: "assets/tracks/3d/r22-qatar.webp" },
+  "R23-MAIN": { gp: "Abu Dhabi GP", circuit: "Yas Marina Circuit", lengthKm: "5.281", laps: 58, turns: 16, topSpeed: "334.3", elevation: "10.70", color: "#2f8a45", model3d: "assets/tracks/3d/r23-abu-dhabi.webp" }
+};
+
 // =========================================================
 
 const TEAM_LOGOS = { 
