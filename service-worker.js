@@ -2,9 +2,9 @@
 // 🏎️ F1 PREDICTOR 2026 - SERVICE WORKER (PWA ENGINE v5)
 // ====================================================================
 
-const APP_CACHE_NAME = 'f1-app-shell-v24';
-const IMG_CACHE_NAME = 'f1-media-cache-v24';
-const CDN_CACHE_NAME = 'f1-cdn-assets-v24';
+const APP_CACHE_NAME = 'f1-app-shell-v57';
+const IMG_CACHE_NAME = 'f1-media-cache-v57';
+const CDN_CACHE_NAME = 'f1-cdn-assets-v57';
 const ACTIVE_CACHES = [APP_CACHE_NAME, IMG_CACHE_NAME, CDN_CACHE_NAME];
 const MAX_IMAGE_CACHE_ITEMS = 120;
 
@@ -13,6 +13,9 @@ const APP_SHELL_FILES = [
   './',
   './index.html',
   './style.css',
+  './css/icons.css',
+  './assets/fonts/fa-solid-900.woff2',
+  './assets/fonts/fa-regular-400.woff2',
   './data-config.js',
   './api-service.js',
   './js/core.js',
@@ -21,14 +24,21 @@ const APP_SHELL_FILES = [
   './js/predict.js',
   './js/driver-hero.js',
   './js/race-center.js',
+  './js/race-intel.js',
   './js/standings.js',
   './js/community.js',
   './js/news.js',
   './js/radio.js',
   './js/schedule.js',
   './js/team-hero.js',
-  './js/admin.js',
-  './manifest.json'
+  './js/pwa.js',
+  './manifest.json',
+  './assets/icons/icon-192.png',
+  './assets/icons/apple-touch-icon.png',
+  './assets/ui/splash-redbull.webp',
+  './assets/ui/splash-mercedes.webp',
+  './assets/ui/splash-mclaren.webp',
+  './assets/ui/splash-ferrari.webp'
 ];
 
 // โดเมน API ข้อมูลสดที่ห้ามแคชเด็ดขาด (ต้องดึงข้อมูลจริงเสมอ)

@@ -16,8 +16,68 @@ function getSafeScoringRules() {
   return defaults;
 }
 
-function calculateDetailedScore(actual, pred, isSprint = false) {
+// กุญแจเทียบชื่อนักแข่ง = นามสกุล (ตรงกับ driverKey_ ใน Code.gs)
+function scoreDriverKey(name) {
+  const parts = String(name || '').trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : '';
+}
+
+// Gap System (ฤดูกาล 2027+): เป๊ะ / คลาด 1 อันดับ / คลาด 2 อันดับ + Grand Slam + FL
+function calculateGapScore(actual, pred, isSprint) {
+  const rules = isSprint ? GAP_SCORING.sprint : GAP_SCORING.main;
+  const posOf = {};
+  ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].forEach(function(k, i) {
+    const d = scoreDriverKey(actual[k]);
+    if (d && !posOf[d]) posOf[d] = i + 1;
+  });
+  const slots = ['p1', 'p2', 'p3', 'p4'].map(function(k, i) {
+    const d = scoreDriverKey(pred[k] || pred['pos' + k.substring(1)]);
+    const pos = d ? posOf[d] : null;
+    const gap = pos ? Math.abs(pos - (i + 1)) : null;
+    return { key: k, driver: d, pos: pos, gap: gap, pts: (gap !== null && rules.gap[gap]) ? rules.gap[gap] : 0 };
+  });
+  // นักแข่งซ้ำหลายช่อง: นับเฉพาะช่องที่ได้มากสุด
+  const best = {};
+  slots.forEach(function(sl, i) { if (sl.driver && sl.pts > 0 && (best[sl.driver] === undefined || sl.pts > slots[best[sl.driver]].pts)) best[sl.driver] = i; });
+
+  let total = 0, exact = 0;
+  const details = {};
+  slots.forEach(function(sl, i) {
+    if (!sl.driver) { details[sl.key] = { pts: 0, status: 'MISS', label: 'ไม่ได้เลือก' }; return; }
+    if (sl.gap === 0) exact++;
+    if (sl.pts > 0 && best[sl.driver] !== i) {
+      details[sl.key] = { pts: 0, status: 'MISS', label: '🔁 ซ้ำ (นับช่องอื่นแล้ว)' };
+      return;
+    }
+    total += sl.pts;
+    if (sl.gap === 0) details[sl.key] = { pts: sl.pts, status: 'EXACT', label: '🎯 เป๊ะ (+' + sl.pts + ')' };
+    else if (sl.pts > 0) details[sl.key] = { pts: sl.pts, status: 'PARTIAL', label: '↕️ คลาด ' + sl.gap + ' อันดับ (+' + sl.pts + ')' };
+    else details[sl.key] = { pts: 0, status: 'MISS', label: '❌ พลาด (0)' };
+  });
+  if (exact === 4) {
+    total += rules.grandSlam;
+    details.grandSlam = { pts: rules.grandSlam, label: '🏆 GRAND SLAM (+' + rules.grandSlam + ')' };
+  }
+  if (!isSprint && rules.fl) {
+    const pFL = scoreDriverKey(pred.fl || pred.posFL), aFL = scoreDriverKey(actual.fl);
+    details.fl = (pFL && aFL && pFL === aFL)
+      ? { pts: rules.fl, status: 'EXACT', label: '🟣 FL เป๊ะ (+' + rules.fl + ')' }
+      : { pts: 0, status: 'MISS', label: '❌ พลาด (0)' };
+    total += details.fl.pts;
+  }
+  return { total: total, details: details };
+}
+
+function isGapScoringRace(actual, raceId) {
+  if (actual && actual.scoring) return actual.scoring === 'gap';
+  const meta = (Array.isArray(globalRaces) ? globalRaces : []).find(function(r) { return r.id === raceId; });
+  if (meta && meta.scoring) return meta.scoring === 'gap';
+  return typeof GAP_SCORING !== 'undefined' && Number(APP_SEASON) >= GAP_SCORING.FROM_SEASON;
+}
+
+function calculateDetailedScore(actual, pred, isSprint = false, gapMode = false) {
   if (!actual || !pred) return { total: 0, details: {} };
+  if (gapMode && typeof GAP_SCORING !== 'undefined') return calculateGapScore(actual, pred, isSprint);
 
   const rules = getSafeScoringRules();
   let total = 0;
@@ -106,7 +166,7 @@ async function openBreakdownModal(raceId) {
       if (roundStr) {
         try {
           const ep = isSp ? 'sprint' : 'results';
-          const jResp = await fetch('https://api.jolpi.ca/ergast/f1/2026/' + roundStr + '/' + ep + '.json?limit=30');
+          const jResp = await fetch('https://api.jolpi.ca/ergast/f1/' + APP_SEASON + '/' + roundStr + '/' + ep + '.json?limit=30');
           if (jResp.ok) {
             const jData = await jResp.json();
             const rObj = (jData?.MRData?.RaceTable?.Races || [])[0];
@@ -121,6 +181,8 @@ async function openBreakdownModal(raceId) {
                 p2: mapD(rList[1].Driver),
                 p3: mapD(rList[2].Driver),
                 p4: mapD(rList[3].Driver),
+                p5: (rList[4] && /^\d+$/.test(String(rList[4].positionText || ''))) ? mapD(rList[4].Driver) : '',
+                p6: (rList[5] && /^\d+$/.test(String(rList[5].positionText || ''))) ? mapD(rList[5].Driver) : '',
                 fl: flItem ? mapD(flItem.Driver) : ''
               };
             }
@@ -152,7 +214,8 @@ async function openBreakdownModal(raceId) {
     }
 
     const isSprint = String(act.type || raceMeta.type || '').toLowerCase() === 'sprint' || /SPRINT/i.test(raceId);
-    const calc = calculateDetailedScore(act, pred, isSprint);
+    const gapMode = isGapScoringRace(act, raceId);
+    const calc = calculateDetailedScore(act, pred, isSprint, gapMode);
     const displayScore = (pred && pred.score !== undefined && pred.score !== '' && pred.score !== null) ? pred.score : calc.total;
 
     function renderMatchRow(posKey, posTitle, actVal, predVal) {
@@ -188,6 +251,12 @@ async function openBreakdownModal(raceId) {
     if (!isSprint) {
       html += renderMatchRow('fl', '⚡ Fastest Lap', act.fl, pred ? (pred.fl || pred.posFL) : '');
     }
+    if (pred && calc.details.grandSlam) {
+      html += '<div class="p-2 mb-2 rounded bg-black border border-success text-center"><span class="score-pill-exact">' + calc.details.grandSlam.label + '</span></div>';
+    }
+    if (gapMode && (act.p5 || act.p6)) {
+      html += '<div class="small text-secondary text-center mt-1">ผลจริง P5: ' + escapeHtml(act.p5 || '-') + ' · P6: ' + escapeHtml(act.p6 || '-') + '</div>';
+    }
 
     body.innerHTML = html;
   } catch (err) {
@@ -205,7 +274,8 @@ function showPlayerStats(playerName) {
   const body = document.getElementById('statsBody');
   body.innerHTML = '<div class="text-center py-5"><i class="fa-solid fa-spinner fa-spin text-danger fs-1 mb-3"></i><div class="text-secondary small f1-font" style="letter-spacing:1px;">GATHERING TELEMETRY...</div></div>';
 
-  callGAS("getPlayerStats", { playerName: playerName }).then(function(res) {
+  ensureChartJs().catch(function() {}); // เริ่มโหลด Chart.js คู่กับข้อมูล
+  callGAS("getPlayerStats", { playerName: playerName }).then(async function(res) {
     let pTeam = "F1";
     const match = globalLeaderboard.find(r => String(r[1]).toLowerCase() === playerName.toLowerCase());
     if (match) pTeam = match[4] || "F1";
@@ -270,7 +340,9 @@ function showPlayerStats(playerName) {
     }
 
     // การวาดกราฟผ่าน Chart.js
-    if (res.history && res.history.length > 0) {
+    let chartOk = true;
+    try { await ensureChartJs(); } catch (e) { chartOk = false; }
+    if (chartOk && res.history && res.history.length > 0 && document.getElementById('playerTelemetryChart')) {
       if (playerChartInstance) {
         playerChartInstance.destroy();
       }
@@ -544,7 +616,8 @@ function renderLeagueStandings(lbContainer, podiumContainer) {
     const total = Number(row[2]) || 0;
     const last = Number(row[3]) || 0;
     const a = teamAssets(row[4] || 'F1');
-    const badge = rank === 1 ? '<i class="fa-solid fa-crown me-1"></i>1' : String(rank);
+    const shownRank = Number(row[0]) || rank; // อันดับร่วม (คะแนนเท่ากันทุกเกณฑ์) แสดงเลขเดียวกัน
+    const badge = shownRank === 1 ? '<i class="fa-solid fa-crown me-1"></i>1' : String(shownRank);
     return '<div class="lbx-card lbx-p' + rank + '" style="--team-color: ' + a.color + ';"' + clickAttr(name) + '>' +
         '<div class="lbx-ambient"></div>' +
         (a.logo ? '<img src="' + a.logo + '" class="lbx-watermark" alt="">' : '') + // ลายน้ำโลโก้ทีม (กึ่งกลางการ์ด)

@@ -102,7 +102,7 @@ function buildDriverPulseBarsHtml(driverName) {
 
   // สเกลความสูง: 25 แต้ม = เต็ม (สุดสัปดาห์ Sprint อาจเกิน 25 ได้ จึงขยายสเกลตามค่าสูงสุดจริง)
   const maxPts = Math.max(25, Math.max.apply(null, bars));
-  return '<div class="bb-pulse-bars" title="คะแนนรายสนาม ฤดูกาล 2026">' +
+  return '<div class="bb-pulse-bars" title="คะแนนรายสนาม ฤดูกาล ' + APP_SEASON + '">' +
     bars.map(function(pts, i) {
       const tip = (barLabels[i] || ('สนามล่าสุด #' + (i + 1))) + ': ' + pts + ' แต้ม';
       if (pts <= 0) return '<span class="bb-pulse-bar zero" title="' + tip + '"></span>';
@@ -530,7 +530,7 @@ function updateBoxBoxTrackAndSeasonZone() {
       labelEl.textContent = cleanOpen + ' • Predictions Open Now';
       timerEl.textContent = 'OPEN NOW';
     } else {
-      labelEl.textContent = '2026 F1 Fantasy League • Season Complete';
+      labelEl.textContent = APP_SEASON + ' F1 Fantasy League • Season Complete';
       timerEl.textContent = '00:00:00';
     }
   }
@@ -546,7 +546,11 @@ function updateBoxBoxTrackAndSeasonZone() {
       (r.deadline && parseThaiDeadline(r.deadline) && (parseThaiDeadline(r.deadline).getTime() + 4 * 3600000 < nowMs));
     if (isDone) {
       completedCount++;
-      const spec = CIRCUIT_SPECS_2026[r.id] || { laps: 58, km: 305.5 };
+      // ระยะแข่งคำนวณจาก CIRCUIT_INFO (จำนวนรอบ × ความยาวสนาม) ใน data-config.js ก่อน แล้วค่อยใช้ตารางสำรอง
+      const ci = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[r.id]) || null;
+      const spec = (ci && ci.laps && ci.lengthKm)
+        ? { laps: ci.laps, km: Math.round(ci.laps * parseFloat(ci.lengthKm) * 10) / 10 }
+        : (CIRCUIT_SPECS_2026[r.id] || { laps: 58, km: 305.5 });
       coveredKm += spec.km;
       completedLaps += spec.laps;
     }

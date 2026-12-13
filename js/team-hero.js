@@ -17,11 +17,11 @@ function mapErgastTeamToApp(constructorName, constructorId) {
   if (raw.includes('ferrari')) return 'Ferrari';
   if (raw.includes('mclaren')) return 'McLaren';
   if (raw.includes('red bull') || raw === 'red_bull') return 'Red Bull Racing';
-  if (raw.includes('aston')) return 'Aston Martin';
+  if (raw.includes('aston') || raw.includes('racing point') || raw.includes('racing_point') || raw.includes('force india') || raw.includes('force_india')) return 'Aston Martin';
   if (raw.includes('williams')) return 'Williams';
-  if (raw.includes('alpine')) return 'Alpine';
-  if (raw.includes('rb') || raw.includes('racing bulls') || raw.includes('vcarb') || raw.includes('alphatauri')) return 'VCARB';
-  if (raw.includes('audi') || raw.includes('sauber') || raw.includes('kick')) return 'Audi';
+  if (raw.includes('alpine') || raw.includes('renault') || raw.includes('lotus')) return 'Alpine';
+  if (raw.includes('rb') || raw.includes('racing bulls') || raw.includes('vcarb') || raw.includes('alphatauri') || raw.includes('toro')) return 'VCARB';
+  if (raw.includes('audi') || raw.includes('sauber') || raw.includes('kick') || raw.includes('alfa')) return 'Audi';
   if (raw.includes('haas')) return 'Haas';
   if (raw.includes('cadillac') || raw.includes('andretti')) return 'Cadillac';
   return constructorName || '';
@@ -62,7 +62,7 @@ async function loadUnifiedSeason2026Metrics() {
   if (season2026UnifiedPromise) return season2026UnifiedPromise;
 
   try {
-    const cachedRaw = localStorage.getItem('f1_unified_2026_metrics_v5');
+    const cachedRaw = localStorage.getItem('f1_unified_' + APP_SEASON + '_metrics_v5');
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
       if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < 1800000) && parsed.teams && parsed.drivers) {
@@ -95,7 +95,7 @@ async function loadUnifiedSeason2026Metrics() {
         let offset = 0;
         const limit = 100;
         for (let page = 0; page < 6; page++) {
-          const url = 'https://api.jolpi.ca/ergast/f1/2026/' + endpointType + '.json?limit=' + limit + '&offset=' + offset;
+          const url = 'https://api.jolpi.ca/ergast/f1/' + APP_SEASON + '/' + endpointType + '.json?limit=' + limit + '&offset=' + offset;
           const controller = new AbortController();
           const tid = setTimeout(function() { controller.abort(); }, 4000);
           const resp = await fetch(url, { signal: controller.signal }).finally(function() { clearTimeout(tid); });
@@ -185,7 +185,7 @@ async function loadUnifiedSeason2026Metrics() {
     // ดึงผลทั้งฤดูกาลด้วย Single Bulk Query ของ OpenF1 (?position<=3) แค่ 2 คำขอ ไม่ติด 404/429 100%!
     if (totalWinsCounted === 0) {
       try {
-        const sessions = await fetchOpenF1Cached('https://api.openf1.org/v1/sessions?year=2026', 900000);
+        const sessions = await fetchOpenF1Cached('https://api.openf1.org/v1/sessions?year=' + APP_SEASON, 900000);
         const now = new Date();
         const pastSessions = (Array.isArray(sessions) ? sessions : []).filter(function(s) {
           return s && s.date_start && new Date(s.date_start) <= now && !String(s.session_name || '').toLowerCase().includes('practice');
@@ -258,7 +258,7 @@ async function loadUnifiedSeason2026Metrics() {
     season2026DriverMetricsCache = drivers;
 
     try {
-      localStorage.setItem('f1_unified_2026_metrics_v5', JSON.stringify({
+      localStorage.setItem('f1_unified_' + APP_SEASON + '_metrics_v5', JSON.stringify({
         timestamp: Date.now(),
         teams: teams,
         drivers: drivers
@@ -414,6 +414,8 @@ function openTeamHero(teamName, cardEl, isSwiping) {
       '</div>';
   }
 
+  fillTeamH2H(teamName, teamDrivers, logoSrc, posStr, ptsStr);
+
   // โหลดสถิติ Wins, Podiums, Poles, DNFs สดจาก OpenF1 API
   const setMetricsUI = function(mObj) {
     const m = (mObj && mObj[teamName]) ? mObj[teamName] : { wins: 0, podiums: 0, poles: 0, dnfs: 0 };
@@ -446,6 +448,49 @@ function openTeamHero(teamName, cardEl, isSwiping) {
     setTimeout(function() { animateCountUp(ptsEl, ptsStr, 1200); }, 80);
   } else {
     animateCountUp(ptsEl, ptsStr, 500);
+  }
+}
+
+// ===== HEAD TO HEAD: รูปรถมุมหน้า + คะแนนสะสมและอันดับปัจจุบันของนักแข่ง 2 คนและทีม =====
+function fillTeamH2H(teamName, teamDrivers, logoSrc, teamPos, teamPts) {
+  const box = document.getElementById('thH2H');
+  if (!box) return;
+  const $ = function(id) { return document.getElementById(id); };
+  const pair = [teamDrivers[0] || '', teamDrivers[1] || ''];
+  const pad2 = function(v) { return String(v).padStart(2, '0'); };
+
+  const car = $('thH2HCar');
+  const carSrc = (typeof FRONT_CARS !== 'undefined' && FRONT_CARS[teamName]) ? FRONT_CARS[teamName] : '';
+  if (car) { car.style.display = carSrc ? '' : 'none'; car.src = carSrc; car.alt = teamName; }
+  const logo = $('thH2HLogo');
+  if (logo) { logo.style.display = logoSrc ? '' : 'none'; logo.src = logoSrc || ''; }
+
+  $('thH2HTeamPts').textContent = (teamPts !== '' && teamPts != null) ? pad2(teamPts) : '--';
+  $('thH2HTeamPos').textContent = teamPos ? pad2(teamPos) : '--';
+
+  const fillDrivers = function() {
+    ['L', 'R'].forEach(function(side, i) {
+      const name = pair[i];
+      const st = (name && window.f1DriverStandingsMap) ? window.f1DriverStandingsMap[name] : null;
+      $('thH2HNum' + side).textContent = (name && typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[name]) ? DRIVER_NUMBERS[name] : '--';
+      const ptsTxt = (st && st.points != null) ? pad2(st.points) : '--';
+      $('thH2HPts' + side).textContent = ptsTxt;
+      $('thH2HPts' + side).classList.toggle('long', ptsTxt.length >= 3);
+      $('thH2HPos' + side).textContent = (st && st.position) ? 'P' + st.position : '-';
+      const col = $('thH2HCol' + side);
+      if (col) {
+        col.onclick = name ? function() { openDriverFromTeamModal(name); } : null;
+        col.style.cursor = name ? 'pointer' : '';
+      }
+    });
+  };
+  fillDrivers();
+
+  // ถ้าตารางคะแนนนักขับยังโหลดไม่เสร็จ ให้ดึงแล้วเติมตัวเลขทีหลัง
+  if ((!window.f1DriverStandingsMap || !Object.keys(window.f1DriverStandingsMap).length) && typeof fetchF1Standings === 'function') {
+    fetchF1Standings().then(function() {
+      if (currentViewingTeamName === teamName) fillDrivers();
+    }).catch(function() {});
   }
 }
 

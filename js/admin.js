@@ -116,6 +116,9 @@ async function handleFetchOfficialResults() {
       matchDriverOption('adP2', d.p2); 
       matchDriverOption('adP3', d.p3); 
       matchDriverOption('adP4', d.p4); 
+      ['adP5', 'adP6'].forEach(function(id) { const el = document.getElementById(id); if (el) el.selectedIndex = 0; });
+      if (d.p5) matchDriverOption('adP5', d.p5);
+      if (d.p6) matchDriverOption('adP6', d.p6);
       if (d.fl) matchDriverOption('adFL', d.fl);
       if (d.url) document.getElementById('adLink').value = d.url;
       showToast(officialRes.msg, 'success');
@@ -227,8 +230,11 @@ function handleAdminSubmit(e) {
     return;
   }
 
-  if (new Set([p1, p2, p3, p4]).size < 4) {
-    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน P1 - P4 กรุณาตรวจสอบก่อนตัดคะแนน!', 'error');
+  const p5 = (document.getElementById('adP5') || {}).value || '',
+        p6 = (document.getElementById('adP6') || {}).value || '';
+  const filled = [p1, p2, p3, p4, p5, p6].filter(Boolean);
+  if (new Set(filled).size < filled.length) {
+    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน P1 - P6 กรุณาตรวจสอบก่อนตัดคะแนน!', 'error');
     return;
   }
 
@@ -239,7 +245,7 @@ function handleAdminSubmit(e) {
   btn.disabled = true; 
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังบันทึกและตัดคะแนน...';
 
-  callGAS("saveResultAndCalculate", { pin: pinVal, resultData: { raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, fl: document.getElementById('adFL').value, link: document.getElementById('adLink').value } })
+  callGAS("saveResultAndCalculate", { pin: pinVal, resultData: { raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, p5: p5, p6: p6, fl: document.getElementById('adFL').value, link: document.getElementById('adLink').value } })
     .then(function(res) { 
       showToast(res.msg, res.success ? 'success' : 'error'); 
       if (res.success) { 
@@ -304,7 +310,7 @@ function toggleAdminPinVisibility() {
 }
 
 function syncAdminDriverSelects() {
-  const ids = ['adP1', 'adP2', 'adP3', 'adP4', 'adFL'];
+  const ids = ['adP1', 'adP2', 'adP3', 'adP4', 'adP5', 'adP6', 'adFL'];
   const top4Vals = [];
   ids.forEach(function(id, idx) {
     const sel = document.getElementById(id);
@@ -314,10 +320,10 @@ function syncAdminDriverSelects() {
     const color = (val && typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[val]) ? DRIVER_INFO[val].color : 'transparent';
     wrap.style.setProperty('--sel-team-color', color);
     wrap.classList.remove('dup-error');
-    if (idx < 4 && val) top4Vals.push({ id: id, val: val });
+    if (idx < 6 && val) top4Vals.push({ id: id, val: val });
   });
 
-  // ตรวจจับชื่อนักแข่งซ้ำในช่อง P1 - P4
+  // ตรวจจับชื่อนักแข่งซ้ำในช่อง P1 - P6
   let hasDup = false;
   top4Vals.forEach(function(item, i) {
     const isDup = top4Vals.some(function(other, j) { return i !== j && other.val === item.val; });
@@ -866,7 +872,7 @@ async function exportAdminPredictionsImage() {
 
     ctx.fillStyle = "#94a3b8";
     ctx.textAlign = "right";
-    ctx.fillText("F1 PREDICTOR 2026 • OFFICIAL PARC FERMÉ SHEET", totalW - padX - 20, footerY + 23);
+    ctx.fillText("F1 PREDICTOR " + APP_SEASON + " • OFFICIAL PARC FERMÉ SHEET", totalW - padX - 20, footerY + 23);
     ctx.restore();
 
     // 6. แสดงภาพตัวอย่างและดาวน์โหลด PNG

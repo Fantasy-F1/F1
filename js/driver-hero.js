@@ -36,7 +36,11 @@ function initHeroHybridShowcaseUI() {
     styleEl.id = 'hybridShowcaseInlineStyles';
     styleEl.textContent =
       '.hero-driver-switch-anim { animation: heroFadeSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1); }\n' +
-      '@keyframes heroFadeSlide { from { opacity: 0.35; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }';
+      '@keyframes heroFadeSlide { from { opacity: 0.35; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }\n' +
+      '.hero-slide-next { animation: heroSlideNext 0.32s cubic-bezier(0.22, 1, 0.36, 1); }\n' +
+      '.hero-slide-prev { animation: heroSlidePrev 0.32s cubic-bezier(0.22, 1, 0.36, 1); }\n' +
+      '@keyframes heroSlideNext { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }\n' +
+      '@keyframes heroSlidePrev { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: translateX(0); } }';
     document.head.appendChild(styleEl);
   }
 
@@ -94,12 +98,15 @@ function navigateHeroDriver(direction) {
   const nextIdx = (currentIdx + direction + orderedList.length) % orderedList.length;
   const nextDriverName = orderedList[nextIdx];
 
-  const imgEl = document.getElementById('heroDriverImg');
-  if (imgEl) {
-    imgEl.classList.remove('hero-driver-switch-anim');
-    void imgEl.offsetWidth;
-    imgEl.classList.add('hero-driver-switch-anim');
-  }
+  // การ์ดสไลด์เข้ามาจากทิศที่เลื่อนไป (รูป + ชื่อ + ทีม)
+  const slideCls = direction < 0 ? 'hero-slide-prev' : 'hero-slide-next';
+  ['heroDriverImg', 'heroDriverFirstName', 'heroDriverLastName', 'heroTeamName'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hero-driver-switch-anim', 'hero-slide-next', 'hero-slide-prev');
+    void el.offsetWidth;
+    el.classList.add(slideCls);
+  });
 
   if (isHeroInPredictMode) {
     previewDriverBeforeSelect(nextDriverName, true);
@@ -170,7 +177,7 @@ async function loadRecent7RacesHistory() {
     try {
       const ctrl1 = new AbortController();
       const t1 = setTimeout(() => ctrl1.abort(), 4000);
-      const headResp = await fetch("https://api.jolpi.ca/ergast/f1/2026/results.json?limit=1", { signal: ctrl1.signal }).finally(() => clearTimeout(t1));
+      const headResp = await fetch(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=1`, { signal: ctrl1.signal }).finally(() => clearTimeout(t1));
       if (headResp.ok) {
         const headJson = await headResp.json();
         const totalRows = parseInt(headJson?.MRData?.total || "0", 10);
@@ -184,7 +191,7 @@ async function loadRecent7RacesHistory() {
           const pages = await Promise.all(offsets.map(off => {
             const c = new AbortController();
             const tid = setTimeout(() => c.abort(), 4500);
-            return fetch(`https://api.jolpi.ca/ergast/f1/2026/results.json?limit=100&offset=${off}`, { signal: c.signal })
+            return fetch(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=100&offset=${off}`, { signal: c.signal })
               .then(r => r.ok ? r.json() : null)
               .catch(() => null)
               .finally(() => clearTimeout(tid));
@@ -258,8 +265,8 @@ async function loadRecent7RacesHistory() {
     if (labels.length === 0) {
       try {
         const [meetings, sessions] = await Promise.all([
-          fetchOpenF1Cached("https://api.openf1.org/v1/meetings?year=2026", 1800000).catch(() => []),
-          fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000)
+          fetchOpenF1Cached(`https://api.openf1.org/v1/meetings?year=${APP_SEASON}`, 1800000).catch(() => []),
+          fetchOpenF1Cached(`https://api.openf1.org/v1/sessions?year=${APP_SEASON}&session_name=Race`, 900000)
         ]);
 
         const meetingMap = {};
@@ -451,6 +458,8 @@ async function renderDriverRadar(fullName, teamColor) {
     return colorCode;
   });
 
+  try { await ensureChartJs(); } catch (e) { return; }
+  if (!canvasEl.isConnected) return;
   if (heroRadarChartInstance) {
     heroRadarChartInstance.destroy();
     heroRadarChartInstance = null;
@@ -660,8 +669,9 @@ function previewDriverBeforeSelect(fullName, isSwiping) {
       const remainingSlot = confirmSelectDriver(currentHeroDriver, false);
 
       if (remainingSlot) {
-        // ยังมีช่องถัดไปว่างอยู่ -> โชว์ Feedback สีเขียวสั้นๆ 0.35 วิ แล้วเปลี่ยนปุ่มเป็นช่องถัดไปทันทีโดยไม่ปิดหน้าการ์ด!
+        // ยังมีช่องถัดไปว่างอยู่ -> สไลด์ไปการ์ดนักแข่งคนถัดไปทันที แล้วโชว์ Feedback สีเขียวสั้นๆ บนปุ่ม
         const nextLabel = slotLabels[remainingSlot] || '';
+        navigateHeroDriver(1);
         btn.classList.remove('btn-warning');
         btn.classList.add('btn-success');
         btn.innerHTML = '<i class="fa-solid fa-lock me-2"></i>LOCKED ' + pickedSlotLabel + '! → NEXT: ' + nextLabel;

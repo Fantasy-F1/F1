@@ -137,13 +137,15 @@ function findPredictOptionValue(raceId) {
 function applyRaceContextToPredict(force) {
   const sel = document.getElementById('selRace');
   if (!sel) return;
+  // ส่วนหัวสนามแสดงทุกสถานะ (เปิดรับ / ปิดรับ / ยังไม่เปิด)
+  if (typeof fillPredictHero === 'function') fillPredictHero(preferWeekendMain(currentRaceContextId));
+  if (typeof ixUpdatePredictPill === 'function') ixUpdatePredictPill(currentRaceContextId); // ปุ่ม "ข้อมูลช่วยทาย"
   const optVal = findPredictOptionValue(currentRaceContextId);
 
   if (!optVal) {
     raceCtxApplied.pred = null;
     sel.value = '';
     lockPredictForm(true, currentRaceContextId);
-    updatePredictCover(currentRaceContextId);
     return;
   }
 
@@ -172,40 +174,46 @@ function buildPredNoticeHtml(raceId) {
          '<div class="rcx-notice-msg">' + msg + '</div>' + jumpBtn;
 }
 
+// สนามที่ไม่ได้เปิดรับ: ซ่อนฟอร์ม แล้วแสดงสรุปผล (ปิดรับแล้ว) หรือกล่องแจ้ง (ยังไม่เปิด)
 function lockPredictForm(lock, raceId) {
   const form = document.getElementById('predForm');
   const notice = document.getElementById('predRaceNotice');
-  const btn = document.getElementById('btnPred');
+  const countdown = document.getElementById('countdownBox');
+  const savedTime = document.getElementById('pdSavedTime');
 
   if (lock) {
     predLockedByContext = true;
     if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
-    ['countdownBox', 'savedPredAlert', 'sprintComboWrapper'].forEach(function(id) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    });
-    if (form) form.classList.add('pred-locked');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-lock me-2"></i>สนามนี้ไม่เปิดรับคำทาย';
+    if (form) form.style.display = 'none';
+    if (savedTime) savedTime.style.display = 'none';
+
+    const mainId = preferWeekendMain(raceId);
+    const r = getRaceById(mainId) || getRaceById(raceId);
+    const key = r ? getRaceStatusMeta(r).key : 'none';
+    if (key === 'done' || key === 'locked') {
+      if (typeof pdSetStatus === 'function') pdSetStatus('closed');
+      if (countdown) {
+        countdown.className = 'pd-countdown status-closed';
+        countdown.style.display = '';
+        countdown.innerHTML = '<div class="pd-cd-msg"><i class="fa-solid fa-lock me-1"></i>' + (key === 'done' ? 'ปิดรับคำทายแล้ว · ประกาศผลแล้ว' : 'PARC FERMÉ · ปิดรับคำทายแล้ว') + '</div>';
+      }
+      if (notice) notice.style.display = 'none';
+    } else {
+      if (typeof pdSetStatus === 'function') pdSetStatus(r ? 'upcoming' : '');
+      if (countdown) countdown.style.display = 'none';
+      if (notice) {
+        notice.innerHTML = buildPredNoticeHtml(raceId);
+        notice.style.display = 'block';
+      }
     }
-    if (notice) {
-      notice.innerHTML = buildPredNoticeHtml(raceId);
-      notice.style.display = 'block';
-    }
-  } else if (predLockedByContext) {
-    // ปลดล็อกเฉพาะเมื่อเราเป็นคนล็อกเอง (ไม่ไปทับสถานะ Parc Fermé ของ countdown)
+  } else {
     predLockedByContext = false;
-    if (form) form.classList.remove('pred-locked');
+    if (form) form.style.display = '';
     if (notice) notice.style.display = 'none';
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>SUBMIT PREDICTION';
-    }
   }
 }
 
-// ---------- TELEMETRY + RACE ARCHIVE ----------
+// ---------- TRACK (RACE INTEL + RACE ARCHIVE) ----------
 function applyRaceContextToCenter(force) {
   const id = preferWeekendMain(currentRaceContextId);
   if (!force && raceCtxApplied.center === id) return;
@@ -332,14 +340,20 @@ function buildFlagImgHtml(r, cls) {
   return flag ? '<img src="https://flagcdn.com/w80/' + flag + '.png" class="' + cls + '" alt="">' : '';
 }
 
-function updatePredictCover(raceId) {
-  const wrap = document.getElementById('trackImageWrapper');
-  const img = document.getElementById('trackImagePreview');
-  if (!wrap || !img) return;
-  const r = getRaceById(preferWeekendMain(raceId)) || getRaceById(raceId);
-  const src = (r && r.media && r.media.trackImg) ? getDriveDirectLink(r.media.trackImg) : '';
-  if (src) img.src = src; else img.removeAttribute('src');
-  wrap.style.display = src ? 'block' : 'none'; // ไม่มีภาพปก = ซ่อนกรอบ (เหมือนเดิม)
+// ชื่อสนามแบบสั้นตาม CIRCUIT_INFO เช่น "Azerbaijan GP" (ใช้กับเมนูหน้า TELEMETRY ที่ไม่แยก Sprint)
+function getRaceGpLabel(r) {
+  const mainId = String((r && r.id) || '').replace(/-SPRINT$/i, '-MAIN');
+  const info = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[mainId]) || null;
+  return (info && info.gp) || getRaceShortName(r);
+}
+
+function buildWeekendOptionsHtml(selectedId) {
+  const races = (Array.isArray(globalRaces) ? globalRaces : []).filter(function(r) { return r.id.includes('-MAIN') || r.type === 'Main'; });
+  if (races.length === 0) return '<option value="">ยังไม่มีสนามในระบบ</option>';
+  return races.map(function(r) {
+    const label = getRaceFlagEmoji(r) + ' ' + getRaceGpLabel(r);
+    return '<option value="' + escapeHtml(r.id) + '"' + (r.id === selectedId ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+  }).join('');
 }
 
 function updateRaceContextChips() {
@@ -352,13 +366,29 @@ function updateRaceContextChips() {
       '<span class="rcx-link-name">' + escapeHtml(getRaceShortName(r)) + '</span>' + sprintTag +
       '<i class="fa-solid fa-chevron-down rcx-caret"></i>'
     : '<span class="rcx-link-name">เลือกสนาม</span><i class="fa-solid fa-chevron-down rcx-caret"></i>';
-  document.querySelectorAll('.rcx-link-face').forEach(function(el) { el.innerHTML = linkHtml; });
+  document.querySelectorAll('.rcx-link:not(.rcx-weekend) .rcx-link-face').forEach(function(el) { el.innerHTML = linkHtml; });
 
   // เมนูเลือกสนามของเครื่อง (select โปร่งใสที่ทับปุ่มอยู่)
   const optsHtml = buildRaceContextOptionsHtml();
-  document.querySelectorAll('select.rcx-native').forEach(function(sel) {
+  document.querySelectorAll('.rcx-link:not(.rcx-weekend) select.rcx-native').forEach(function(sel) {
     sel.innerHTML = optsHtml;
     if (currentRaceContextId) sel.value = currentRaceContextId;
+  });
+
+  // หน้า TELEMETRY: เลือกเป็นสุดสัปดาห์ (ชื่อแบบ "Azerbaijan GP") ไม่แยก Sprint
+  const mainId = preferWeekendMain(currentRaceContextId);
+  const mainRace = getRaceById(mainId) || r;
+  const weekendFace = mainRace
+    ? buildFlagImgHtml(mainRace, 'rcx-link-flag') +
+      '<span class="rcx-link-name">' + escapeHtml(getRaceGpLabel(mainRace)) + '</span>' +
+      '<i class="fa-solid fa-chevron-down rcx-caret"></i>'
+    : linkHtml;
+  const weekendOpts = buildWeekendOptionsHtml(mainId);
+  document.querySelectorAll('.rcx-link.rcx-weekend').forEach(function(box) {
+    const face = box.querySelector('.rcx-link-face');
+    const sel = box.querySelector('select.rcx-native');
+    if (face) face.innerHTML = weekendFace;
+    if (sel) { sel.innerHTML = weekendOpts; if (mainId) sel.value = mainId; }
   });
 }
 

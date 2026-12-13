@@ -82,6 +82,9 @@ function updateRadioButtonVisibility() {
 }
 
 window.onload = function() {
+  // ป้ายปีบนหน้าจอทั้งหมดใช้ APP_SEASON จาก data-config.js
+  document.querySelectorAll('[data-season]').forEach(function(el) { el.textContent = String(APP_SEASON); });
+  document.title = '🏁 F1 PREDICTION LEAGUE ' + APP_SEASON;
   adminModalInstance = new bootstrap.Modal(document.getElementById('adminModal')); 
   statsModalInstance = new bootstrap.Modal(document.getElementById('statsModal')); 
   breakdownModalInstance = new bootstrap.Modal(document.getElementById('breakdownModal')); 
@@ -164,7 +167,44 @@ function registerSecretClick() {
   } 
 }
 
-function openAdminModal() { adminModalInstance.show(); } 
+// ---------- โหลดสคริปต์เฉพาะตอนต้องใช้ (ไม่ต้องโหลดตอนเปิดแอป) ----------
+const lazyScriptCache = {};
+function loadScriptOnce(src) {
+  if (lazyScriptCache[src]) return lazyScriptCache[src];
+  const p = new Promise(function(resolve, reject) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = function() { resolve(); };
+    s.onerror = function() { delete lazyScriptCache[src]; s.remove(); reject(new Error('โหลด ' + src + ' ไม่สำเร็จ')); };
+    document.head.appendChild(s);
+  });
+  lazyScriptCache[src] = p;
+  return p;
+}
+// Chart.js ใช้แค่กราฟสถิติผู้เล่นและกราฟฟอร์มนักแข่ง
+const CHART_JS_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js';
+function ensureChartJs() {
+  return typeof Chart !== 'undefined' ? Promise.resolve() : loadScriptOnce(CHART_JS_URL);
+}
+// แผงแอดมิน (js/admin.js) ใช้แค่แอดมิน: โหลดตอนเปิดแผงครั้งแรก
+let adminReady = null;
+function ensureAdminJs() {
+  if (!adminReady) {
+    adminReady = loadScriptOnce('js/admin.js').then(function() {
+      if (globalRaces.length > 0 && document.getElementById('adMediaRace')) {
+        document.getElementById('adMediaRace').value = globalRaces[0].id;
+        onAdminMediaRaceChange();
+      }
+    });
+    adminReady.catch(function() { adminReady = null; });
+  }
+  return adminReady;
+}
+
+function openAdminModal() {
+  ensureAdminJs().then(function() { adminModalInstance.show(); })
+    .catch(function() { showToast('โหลดแผงแอดมินไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); });
+} 
 function openRegisterModal() { regModalInstance.show(); } 
 function openLoginGateModal() { loginGateModalInstance.show(); }
 
@@ -264,6 +304,7 @@ function showTab(tabId, el) {
   document.querySelectorAll('.f1-nav-link').forEach(function(l) { l.classList.remove('active'); }); 
   document.getElementById(tabId).style.display = 'block'; 
   el.classList.add('active'); 
+  setNavHidden(false); // เปลี่ยนแท็บแล้วเมนูล่างกลับมาเสมอ
 
   // แสดงโซนหัวหน้าแรกสไตล์ BoxBox เฉพาะเมื่ออยู่ที่แท็บแรก (STANDINGS) เท่านั้น
   const bbHeader = document.getElementById('boxboxHomeSections');
@@ -407,7 +448,7 @@ function renderUI(data) {
 
   ['selCommRace','adminRace','adRaceDead','adRaceCheck','adMediaRace','selCenterRace','sel2025Race', 'selFinishedRace'].forEach(function(id) { let el = document.getElementById(id); if(el) el.innerHTML = allRaceOpts; });
 
-  if (globalRaces.length > 0) { document.getElementById('adMediaRace').value = globalRaces[0].id; onAdminMediaRaceChange(); }
+  if (globalRaces.length > 0 && typeof onAdminMediaRaceChange === 'function') { document.getElementById('adMediaRace').value = globalRaces[0].id; onAdminMediaRaceChange(); }
 
   const lbContainer = document.getElementById('lbListContainer'); 
   const podiumContainer = document.getElementById('podiumContainer');
@@ -452,6 +493,18 @@ if (typeof updateBoxBoxTrackAndSeasonZone === 'function') {
   }
 }
 
+// ปิดหน้าโหลดตอนเข้าแอป (แสดงอย่างน้อย 1.6 วินาที ให้เห็นภาพรถเต็ม ๆ)
+function hideAppSplash() {
+  const el = document.getElementById('appSplash');
+  if (!el || el.classList.contains('is-done')) return;
+  const wait = Math.max(0, 1600 - (Date.now() - (window.__splashStart || 0)));
+  setTimeout(function() {
+    el.classList.add('is-done');
+    setTimeout(function() { el.remove(); }, 600);
+  }, wait);
+}
+setTimeout(hideAppSplash, 10000); // กันค้าง: เน็ตช้ามากก็ปิดหน้าโหลดภายใน 10 วินาที
+
 function loadData(ignoreCache = false) {
   if (!ignoreCache) {
     const cachedStr = localStorage.getItem('f1_cached_data');
@@ -460,6 +513,7 @@ function loadData(ignoreCache = false) {
         const cachedData = JSON.parse(cachedStr);
         renderUI(cachedData);
         document.getElementById('globalLoader').classList.add('hidden');
+        hideAppSplash();
       } catch(e) {}
     } else {
       document.getElementById('globalLoader').classList.remove('hidden');
@@ -472,10 +526,12 @@ function loadData(ignoreCache = false) {
     localStorage.setItem('f1_cached_data', JSON.stringify(data));
     renderUI(data);
     document.getElementById('globalLoader').classList.add('hidden');
+    hideAppSplash();
   }).catch(function(err) { 
     isRefreshing = false; 
     showToast('Error: ' + err, 'error'); 
     document.getElementById('globalLoader').classList.add('hidden'); 
+    hideAppSplash();
   });
 }
 
@@ -886,3 +942,32 @@ document.addEventListener('load', function(e) {
     stripCarOuterBlackBg(t);
   }
 }, true);
+
+// =========================================================
+// ⬇️ เมนูล่างซ่อนเมื่อเลื่อนจอลง และกลับมาเมื่อเลื่อนขึ้น / อยู่บนสุด
+// =========================================================
+function setNavHidden(hidden) {
+  document.body.classList.toggle('nav-hidden', !!hidden);
+}
+
+(function initNavAutoHide() {
+  let lastY = window.scrollY || 0;
+  let ticking = false;
+  const STEP = 10; // ต้องเลื่อนเกินระยะนี้ถึงจะนับ (กันสั่นตอนนิ้วแตะจอ)
+  window.addEventListener('scroll', function() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function() {
+      ticking = false;
+      const y = Math.max(0, window.scrollY || 0);
+      if (y < 60) { setNavHidden(false); lastY = y; return; }
+      const dy = y - lastY;
+      if (Math.abs(dy) < STEP) return;
+      // ชนขอบล่าง (iOS เด้ง) ไม่นับเป็นเลื่อนขึ้น
+      const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 2;
+      if (dy > 0) setNavHidden(true);
+      else if (!atBottom) setNavHidden(false);
+      lastY = y;
+    });
+  }, { passive: true });
+})();

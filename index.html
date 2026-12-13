@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🏁 F1 PREDICTION LEAGUE 2026</title>
+  <title>🏁 F1 PREDICTION LEAGUE</title>
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,15 +16,16 @@
   <link rel="preconnect" href="https://api.openf1.org">
   <link rel="preconnect" href="https://api.jolpi.ca">
   
-  <link rel="icon" type="image/png" href="https://i.postimg.cc/CMPZT6St/App-Formula-1-(3).png">
-  <link rel="apple-touch-icon" href="https://i.postimg.cc/CMPZT6St/App-Formula-1-(3).png">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700;800&family=Kanit:wght@300;400;600&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,300;0,400;0,700;0,900;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700;800&family=Kanit:wght@300;400;600&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Titillium+Web:ital,wght@0,300;0,400;0,700;0,900;1,700&family=Doto:wght@900&display=swap" rel="stylesheet">
+  <!-- ไอคอน Font Awesome: ตัดเหลือเฉพาะที่ใช้ (สร้างใหม่ด้วย tools/build-icons.py เมื่อเพิ่มไอคอน) -->
+  <link rel="stylesheet" href="css/icons.css">
   
   <link rel="stylesheet" href="style.css">
   
@@ -55,6 +56,26 @@
   </script>
 </head>
 <body class="pt-0 pb-5">
+  <!-- 🏁 หน้าโหลดตอนเข้าแอป: สุ่มรถ 1 ใน 4 ทีมทุกครั้งที่เปิด -->
+  <div id="appSplash" aria-hidden="true">
+    <img id="appSplashImg" alt="">
+    <div class="splash-dots"><span></span><span></span><span></span></div>
+  </div>
+  <script>
+    (function() {
+      var list = [
+        ['assets/ui/splash-redbull.webp', '#2a1aff'], ['assets/ui/splash-mercedes.webp', '#27f4d2'],
+        ['assets/ui/splash-mclaren.webp', '#ff8000'], ['assets/ui/splash-ferrari.webp', '#e10600']
+      ];
+      var last = -1; try { last = Number(localStorage.getItem('f1_splash_last')); } catch (e) {}
+      var i = Math.floor(Math.random() * list.length);
+      if (i === last) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length; // ไม่ซ้ำภาพเดิมติดกัน
+      try { localStorage.setItem('f1_splash_last', String(i)); } catch (e) {}
+      document.getElementById('appSplashImg').src = list[i][0];
+      document.getElementById('appSplash').style.setProperty('--splash-color', list[i][1]);
+      window.__splashStart = Date.now();
+    })();
+  </script>
   <div id="f1ToastContainer"></div>
 
   <!-- Floating Bottom Nav (F1 Official Style) -->
@@ -63,7 +84,7 @@
     <div class="f1-nav-item"><button class="f1-nav-link" onclick="showTab('tab-pred', this)"><i class="fa-solid fa-flag-checkered"></i><span>PREDICT</span></button></div>
     <div class="f1-nav-item">
   <button class="f1-nav-link" onclick="showTab('tab-center', this)">
-    <i class="fa-solid fa-chart-line"></i><span>TELEMETRY</span>
+    <i class="fa-solid fa-route"></i><span>TRACK</span>
   </button> 
 </div>
     <div class="f1-nav-item"><button class="f1-nav-link" onclick="showTab('tab-schedule', this)"><i class="fa-regular fa-calendar-days"></i><span>SCHEDULE</span></button></div>
@@ -103,6 +124,17 @@
           <button type="button" class="bb-dot" onclick="scrollToBbSlide(2)" aria-label="Slide 3"></button>
           <button type="button" class="bb-dot" onclick="scrollToBbSlide(3)" aria-label="Slide 4"></button>
         </div>
+      </div>
+
+      <!-- 📲 แบนเนอร์ชวนติดตั้งแอป (แสดงเฉพาะตอนเปิดผ่านเบราว์เซอร์) -->
+      <div id="installBanner" class="ins-banner d-none" role="region" aria-label="ติดตั้งแอป">
+        <div class="ins-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+        <div class="ins-text">
+          <b>ติดตั้ง F1 Predictor</b>
+          <span>เปิดเร็วเหมือนแอป เต็มจอ จากหน้าจอโฮม</span>
+        </div>
+        <button type="button" class="ins-btn" onclick="handleInstallClick()">ติดตั้ง</button>
+        <button type="button" class="ins-close" onclick="dismissInstallBanner()" aria-label="ปิด">&times;</button>
       </div>
 
             <!-- [โซนที่ 3] S-Curve Track Countdown + 2026 Season Progress Ring -->
@@ -302,146 +334,77 @@
          2. Prediction Tab
          ========================================== -->
     <div id="tab-pred" class="tab-pane-custom" style="display: none;">
-      <div class="f1-card p-4">
-        <h2 class="section-header-f1 mb-2"><i class="fa-solid fa-gamepad me-2"></i>PREDICTION FORM</h2>
-        
-        <!-- ⚠️ คืนชีพกล่องกติกาเดิม แต่ใช้ d-none ซ่อนไว้ เพื่อป้องกัน JS Error -->
-        <div class="rule-alert-box mb-4 d-none">
-          <i class="fa-solid fa-circle-info text-warning me-1"></i> <strong>กติกา:</strong> ทายตำแหน่งเป๊ะ (P1-P4) ได้ <strong>2 คะแนน/ตำแหน่ง</strong>
+      <div class="pd-page" id="pdPage">
+        <!-- แสงสีประจำสนามเคลื่อนไหว ไล่ลงมาถึงช่องเลือกนักแข่ง -->
+        <div class="pd-aura" aria-hidden="true"></div>
+
+        <!-- หัวข้อ + ตัวเลือกสนาม (เลือกเป็นสุดสัปดาห์ ไม่แยก Sprint) -->
+        <div class="pd-head">
+          <h2 class="rc-sec-title rc-sec-title-lg m-0 pd-title">PREDICTION FORM</h2>
+          <div class="rcx-link rcx-weekend"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
         </div>
-        
+
+        <!-- ข้อมูลสนาม -->
+        <div class="pd-hero" id="pdHero">
+          <div class="pd-round-row"><span class="wt-round" id="pdRound">Round 01</span><span class="pd-status" id="pdStatus"></span></div>
+          <div class="wt-gp" id="pdGpName"></div>
+          <div class="wt-circuit" id="pdCircuitName"></div>
+          <div class="wt-dates" id="pdDates"></div>
+          <img id="pdTrack3d" class="pd-track3d" src="" alt="" decoding="async">
+          <div id="countdownBox" class="pd-countdown"></div>
+          <!-- ปุ่มเล็ก "ข้อมูลช่วยทาย" เปิดหน้า RACE INTEL -->
+          <div id="ixPredPill" class="ix-pill-wrap"></div>
+          <div class="pd-saved-time" id="pdSavedTime"></div>
+        </div>
+
+        <!-- สนามที่ยังไม่เปิดรับคำทาย -->
+        <div id="predRaceNotice" class="rcx-pred-notice" style="display: none;"></div>
+
+        <!-- ค่าที่ใช้ภายใน: สนามที่เปิดรับ (เติมโดย core.js) และคำตอบแต่ละช่อง -->
+        <div class="d-none">
+          <select id="selRace" onchange="onRaceChange()"><option value="" disabled selected>--</option></select>
+          <select id="pos1" class="driver-opt"></select>
+          <select id="pos2" class="driver-opt"></select>
+          <select id="pos3" class="driver-opt"></select>
+          <select id="pos4" class="driver-opt"></select>
+          <select id="posFL" class="driver-opt"></select>
+          <input type="hidden" id="spPos1" value="">
+          <input type="hidden" id="spPos2" value="">
+          <input type="hidden" id="spPos3" value="">
+          <input type="hidden" id="spPos4" value="">
+        </div>
+
+        <!-- ฟอร์มทายผล (สนามที่เปิดรับ) -->
         <form id="predForm" onsubmit="handlePrediction(event)">
-
-          <!-- ⚠️ คืนชีพกล่องโปรไฟล์เดิม แต่ใช้ d-none ซ่อนไว้ทั้งหมด -->
-          <div class="player-display-box mb-4 d-flex justify-content-between align-items-center d-none">
-            <div><div class="small text-secondary" style="font-size: 0.75rem;">ส่งคำทายในชื่อ:</div><div class="fw-bold text-white fs-6"><i class="fa-solid fa-user-check text-success me-2"></i><span id="formPlayerDisplay">-</span></div></div>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-1" onclick="openLoginGateModal()">เปลี่ยนชื่อ</button>
+          <!-- แท็บ Sprint / Grand Prix: แสดงเฉพาะสุดสัปดาห์ที่มี Sprint -->
+          <div class="pd-tabs" id="pdTabs" style="display: none;">
+            <button type="button" class="pd-tab" data-pane="sprint" onclick="switchPredictTab('sprint')">SPRINT<small id="pdTabCountSprint"></small></button>
+            <button type="button" class="pd-tab on" data-pane="main" onclick="switchPredictTab('main')">GRAND PRIX<small id="pdTabCountMain"></small></button>
           </div>
 
-          <!-- โครงสร้าง Cinematic Layout ที่แก้ ID ตรงกับระบบหลังบ้านแล้ว -->
-          <div class="mb-4">
-            <!-- 1. รูปภาพสนามแข่งขัน (id="trackImageWrapper") -->
-            <div id="trackImageWrapper" class="track-banner-box" style="display: none;" onclick="previewTrackImageById('trackImagePreview')">
-              <img id="trackImagePreview" src="" class="track-banner-img" alt="Track Banner">
-              <div class="track-banner-fade"></div>
-            </div>
-
-            <!-- 2. นาฬิกานับถอยหลัง -->
-            <div id="countdownBox" class="countdown-box" style="display: none;">
-              <div id="countdownTimer" class="countdown-timer">00:00:00</div>
-            </div>
-
-            <!-- 🏁 ชื่อสนาม: แตะเพื่อเปลี่ยนสนาม -->
-            <div class="rcx-pred-row"><div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div></div>
-
-            <!-- 3. ตัวเลือกสนาม: ซ่อนไว้เป็นตัวเก็บค่า ควบคุมผ่าน Race Context Bar ด้านบน -->
-            <div class="d-none">
-              <select id="selRace" onchange="onRaceChange()">
-                <option value="" disabled selected>--</option>
-              </select>
-            </div>
-            <!-- กล่องแจ้งเมื่อสนามที่เลือกไม่เปิดรับคำทาย -->
-            <div id="predRaceNotice" class="rcx-pred-notice" style="display: none;"></div>
-</div>
-
-          <!-- ⚠️ กล่องประวัติทายผล -->
-        <div id="savedPredAlert" class="history-card" style="display: none;">
-          <div class="d-flex justify-content-between align-items-center mb-2"><span class="small fw-bold text-success"><i class="fa-solid fa-circle-check me-1"></i>คุณได้ส่งคำทายสนามนี้ไว้แล้ว</span><span class="badge bg-success" style="font-size:0.65rem;">บันทึกแล้ว</span></div>
-          <div class="small text-secondary mb-2" id="savedPredTime" style="font-size:0.75rem;">เวลาส่ง: -</div>
-          <div class="history-content-box text-start small text-white" id="savedPredContent">-</div>
-          <div class="small text-muted mt-3" style="font-size:0.7rem;">💡 คุณสามารถแตะเปลี่ยนการ์ดนักแข่งด้านล่าง แล้วกด Submit เพื่ออัปเดตคำทายใหม่ได้จนกว่าจะหมดเวลา</div>
-        </div>
-          
-          <div class="d-none">
-            <select id="pos1" class="driver-opt"></select>
-            <select id="pos2" class="driver-opt"></select>
-            <select id="pos3" class="driver-opt"></select>
-            <select id="pos4" class="driver-opt"></select>
-            <select id="posFL" class="driver-opt"></select>
+          <div class="pd-pane" id="pdPaneSprint" style="display: none;">
+            <div class="pd-sec"><span><i class="fa-solid fa-trophy"></i> เลือกนักแข่งเข้าเส้นชัย Sprint (P1 - P4)</span></div>
+            <div class="pd-grid" id="pdGridSprint"></div>
           </div>
 
-          <label class="form-label mb-2"><i class="fa-solid fa-trophy text-warning me-1"></i> เลือกนักแข่งเข้าเส้นชัย (P1 - P4)</label>
-          <div class="row g-2 mb-3">
-            <div class="col-6">
-              <div class="driver-slot-card p1-card" id="card-pos1" onclick="openDriverSelector('pos1')">
-                <div class="slot-badge-ui"><span class="pos-badge pos-1 m-0">1</span> P1</div>
-                <div class="slot-empty-state">
-                  <i class="fa-solid fa-crosshairs empty-icon"></i>
-                  <div class="telemetry-await">AWAITING INPUT<span class="blink-cursor">_</span></div>
-                </div>
-                <div class="slot-filled-state d-none">
-                  <div class="driver-name-ui" id="name-pos1">Name</div>
-                  <div class="driver-team-ui" id="team-pos1">Team</div>
-                  <img src="" class="team-logo-mini" id="watermark-pos1" alt="Team">
-                  <img src="" class="driver-img-ui" id="img-pos1" alt="Driver">
-                </div>
-              </div>
+          <div class="pd-pane" id="pdPaneMain">
+            <div class="pd-sec">
+              <span><i class="fa-solid fa-trophy"></i> เลือกนักแข่งเข้าเส้นชัย (P1 - P4)</span>
+              <button type="button" class="pd-copy" id="pdCopySprint" style="display: none;" onclick="copySprintToMainPicks()"><i class="fa-regular fa-copy"></i> ใช้ผล Sprint</button>
             </div>
-            <div class="col-6">
-              <div class="driver-slot-card p2-card" id="card-pos2" onclick="openDriverSelector('pos2')">
-                <div class="slot-badge-ui"><span class="pos-badge pos-2 m-0">2</span> P2</div>
-                <div class="slot-empty-state">
-                  <i class="fa-solid fa-crosshairs empty-icon"></i>
-                  <div class="telemetry-await">AWAITING INPUT<span class="blink-cursor">_</span></div>
-                </div>
-                <div class="slot-filled-state d-none">
-                  <div class="driver-name-ui" id="name-pos2">Name</div>
-                  <div class="driver-team-ui" id="team-pos2">Team</div>
-                  <img src="" class="team-logo-mini" id="watermark-pos2" alt="Team">
-                  <img src="" class="driver-img-ui" id="img-pos2" alt="Driver">
-                </div>
-              </div>
-            </div>
-            <div class="col-6">
-              <div class="driver-slot-card p3-card" id="card-pos3" onclick="openDriverSelector('pos3')">
-                <div class="slot-badge-ui"><span class="pos-badge pos-3 m-0">3</span> P3</div>
-                <div class="slot-empty-state">
-                  <i class="fa-solid fa-crosshairs empty-icon"></i>
-                  <div class="telemetry-await">AWAITING INPUT<span class="blink-cursor">_</span></div>
-                </div>
-                <div class="slot-filled-state d-none">
-                  <div class="driver-name-ui" id="name-pos3">Name</div>
-                  <div class="driver-team-ui" id="team-pos3">Team</div>
-                  <img src="" class="team-logo-mini" id="watermark-pos3" alt="Team">
-                  <img src="" class="driver-img-ui" id="img-pos3" alt="Driver">
-                </div>
-              </div>
-            </div>
-            <div class="col-6">
-              <div class="driver-slot-card p4-card" id="card-pos4" onclick="openDriverSelector('pos4')">
-                <div class="slot-badge-ui"><span class="pos-badge pos-4 m-0">4</span> P4</div>
-                <div class="slot-empty-state">
-                  <i class="fa-solid fa-crosshairs empty-icon"></i>
-                  <div class="telemetry-await">AWAITING INPUT<span class="blink-cursor">_</span></div>
-                </div>
-                <div class="slot-filled-state d-none">
-                  <div class="driver-name-ui" id="name-pos4">Name</div>
-                  <div class="driver-team-ui" id="team-pos4">Team</div>
-                  <img src="" class="team-logo-mini" id="watermark-pos4" alt="Team">
-                  <img src="" class="driver-img-ui" id="img-pos4" alt="Driver">
-                </div>
-              </div>
+            <div class="pd-grid" id="pdGridMain"></div>
+
+            <div id="flWrapper">
+              <div class="pd-sec pd-sec-fl"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP (+1 คะแนน)</span></div>
+              <div class="pd-fl" id="card-posFL" onclick="openDriverSelector('posFL')"></div>
             </div>
           </div>
 
-          <div class="mb-4" id="flWrapper">
-            <label class="form-label mb-2"><i class="fa-solid fa-bolt text-purple me-1"></i> FASTEST LAP (+1 คะแนน)</label>
-            <div class="driver-slot-card fl-card" id="card-posFL" onclick="openDriverSelector('posFL')">
-              <div class="slot-badge-ui"><span class="pos-badge pos-fl m-0"><i class="fa-solid fa-bolt"></i></span> FL</div>
-              <div class="slot-empty-state">
-                <i class="fa-solid fa-crosshairs empty-icon"></i>
-                <div class="telemetry-await">AWAITING INPUT<span class="blink-cursor">_</span></div>
-              </div>
-              <div class="slot-filled-state d-none">
-                <div class="driver-name-ui" id="name-posFL">Name</div>
-                <div class="driver-team-ui" id="team-posFL">Team</div>
-                <img src="" class="team-logo-mini" id="watermark-posFL" alt="Team">
-                <img src="" class="driver-img-ui" id="img-posFL" alt="Driver">
-              </div>
-            </div>
+          <div class="pd-submit-bar">
+            <button type="submit" id="btnPred" class="btn btn-race w-100 f1-font"><i class="fa-solid fa-paper-plane me-2"></i>SUBMIT PREDICTION</button>
           </div>
-          <button type="submit" id="btnPred" class="btn btn-race w-100 f1-font"><i class="fa-solid fa-paper-plane me-2"></i>SUBMIT PREDICTION</button>
         </form>
+
       </div>
     </div>
 
@@ -451,9 +414,9 @@
     <div id="tab-center" class="tab-pane-custom" style="display: none;">
       <div class="f1-card p-3 mb-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-          <h2 class="section-header-f1 m-0"><i class="fa-solid fa-gauge-high me-2"></i>RACE TELEMETRY</h2>
+          <h2 class="rc-sec-title rc-sec-title-lg m-0"><i class="fa-solid fa-route me-2"></i>TRACK GUIDE</h2>
           <div class="d-flex align-items-center justify-content-between gap-1 flex-grow-1">
-            <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+            <div class="rcx-link rcx-weekend"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
             <button type="button" class="rcx-icon-btn" onclick="refreshRaceCenter()" aria-label="รีเฟรช">
               <i class="fa-solid fa-rotate"></i>
             </button>
@@ -465,130 +428,63 @@
         </div>
 
         <div id="rcContent" style="display: none;">
-          <div class="unified-telemetry-card mb-3">
-            <div id="rcTrackLayoutWrapper" class="utc-map-section" style="display: none;" onclick="previewTrackImageById('rcTrackLayoutImg')">
-              <div class="utc-map-header">
-                <span><i class="fa-solid fa-location-crosshairs text-danger me-1"></i> CIRCUIT LAYOUT</span>
-                <span class="badge bg-dark text-danger border border-danger px-2 py-1" style="font-size:0.62rem;"><i class="fa-solid fa-magnifying-glass-plus me-1"></i> ขยายแผนผัง</span>
+          <!-- ส่วนหัวข้อมูลสนาม (ดีไซน์เดียวกับหน้าต่างสนามในหน้า SCHEDULE) -->
+          <div id="rcHero" class="wt-hero rc-hero">
+          <div class="wt-round" id="rcRound">Round 01</div>
+          <div class="wt-gp" id="rcGpName">Grand Prix</div>
+          <div class="wt-circuit" id="rcCircuitName"></div>
+          <div class="wt-dates" id="rcDates"></div>
+
+          <div class="wt-hero-body">
+            <div class="wt-stats">
+              <div class="wt-length" id="rcLengthRow"><span id="rcLength">0.000</span><small>KM</small></div>
+              <div class="wt-stat" id="rcLapsRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><path d="M7.2 6H17a3.2 3.2 0 0 1 0 6.4H7a3.2 3.2 0 0 0 0 6.4h12"/><path d="M16.5 16l2.8 2.8-2.8 2.8"/></svg>
+                <div><div class="wt-stat-val" id="rcLaps">0</div><div class="wt-stat-lbl">No. of Laps</div></div>
               </div>
-              <div class="utc-map-body">
-                <img id="rcTrackLayoutImg" src="" alt="Circuit Layout">
+              <div class="wt-stat" id="rcTurnsRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><circle cx="8" cy="5" r="2.5"/><circle cx="16" cy="19" r="2.5"/><path d="M10.3 6.2c3 1.4 6.7 1.2 6.7 4.3 0 3.6-10 2.4-10 6.2 0 1.3.8 2 2 2.3"/><path d="M13.7 17.8C10.7 16.4 7 16.6 7 13.5"/></svg>
+                <div><div class="wt-stat-val" id="rcTurns">0</div><div class="wt-stat-lbl">Turns</div></div>
               </div>
-            </div>
-
-            <div class="utc-specs-section">
-              <div class="utc-specs-title">
-                <i class="fa-solid fa-microchip text-danger me-1"></i> CIRCUIT TELEMETRY & SPECS
+              <div class="wt-stat" id="rcSpeedRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M13.5 8.5l-3 7"/></svg>
+                <div><div class="wt-stat-val"><span id="rcSpeed">0</span> KMPH</div><div class="wt-stat-lbl">Top Speed</div></div>
               </div>
-
-              <div class="spec-list">
-                <div class="spec-row tint-red">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-road text-danger spec-icon"></i>
-                    <span>ประเภทแทร็ก</span>
-                  </div>
-                  <div class="spec-val" id="rcTrackType">-</div>
-                </div>
-
-                <div class="spec-row">
-                  <div class="spec-label">
-                    <img src="assets/ui/tire.webp" class="spec-tire-icon" alt="Tire">
-                    <span>ยาง PIRELLI</span>
-                  </div>
-                  <div class="spec-val" id="rcTires">-</div>
-                </div>
-
-                <div class="spec-row tint-blue">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-triangle-exclamation text-info spec-icon"></i>
-                    <span>โอกาสเกิด Safety Car</span>
-                  </div>
-                  <div class="spec-val" id="rcSafetyCar">-</div>
-                </div>
-
-                <div class="spec-row">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-cloud-sun text-success spec-icon"></i>
-                    <span>พยากรณ์อากาศ</span>
-                  </div>
-                  <div class="spec-val weather-icon-animated" id="rcWeather">-</div>
-                </div>
-
-                <div class="spec-row tint-gold">
-                  <div class="spec-label">
-                    <i class="fa-solid fa-trophy text-warning spec-icon"></i>
-                    <span>แชมป์ 3 ปีย้อนหลัง</span>
-                  </div>
-                  <div class="spec-val text-warning" id="rcPrevWinners">-</div>
-                </div>
-              </div>
-
-              <div class="utc-keynote-box">
-                <i class="fa-solid fa-lightbulb text-warning me-2"></i>
-                <span id="rcKeyNote">-</span>
+              <div class="wt-stat" id="rcElevRow">
+                <svg class="wt-stat-ic" viewBox="0 0 24 24"><path d="M12 3v2M7 8h10M4 12h16M7 16h10M12 19v2"/></svg>
+                <div><div class="wt-stat-val"><span id="rcElev">0</span> M</div><div class="wt-stat-lbl">Elevation</div></div>
               </div>
             </div>
+            <img id="rcTrack3d" class="wt-track3d" src="" alt="" decoding="async">
           </div>
 
-          <!-- FASTEST SECTORS & SPEED TRAP HUD (Horizontal Lap Flow) -->
-<div class="f1-telemetry-hud mt-4 mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="text-secondary mb-0" style="font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: 1px;">
-      <i class="fa-solid fa-stopwatch me-2 text-white"></i>LAP TELEMETRY
-    </h6>
-  </div>
+          <!-- ผลการแข่งขัน 3 อันดับแรก (แสดงเฉพาะสนามที่แข่งจบแล้ว) -->
+          <div class="sch-podium wt-podium rc-podium" id="rcPodium"></div>
 
-  <!-- แถบจำลองรอบวิ่ง (Lap Flow) -->
-  <div class="sector-times-grid lap-flow-style">
-    <div class="sector-box">
-      <div class="sector-title">SECTOR 1</div>
-      <div class="sector-data" id="fastestSec1">
-        <div class="driver-tag" style="--team-color: #888888;">---</div>
-        <div class="sector-time">--.---</div>
-      </div>
-    </div>
-    
-    <div class="sector-box">
-      <div class="sector-title">SECTOR 2</div>
-      <div class="sector-data" id="fastestSec2">
-        <div class="driver-tag" style="--team-color: #888888;">---</div>
-        <div class="sector-time">--.---</div>
-      </div>
-    </div>
-    
-    <div class="sector-box">
-      <div class="sector-title">SECTOR 3</div>
-      <div class="sector-data" id="fastestSec3">
-        <div class="driver-tag" style="--team-color: #888888;">---</div>
-        <div class="sector-time">--.---</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- แถบแสดงความเร็วสูงสุด (Speed Trap) -->
-  <div class="speed-trap-box mt-2 pt-3">
-    <div class="d-flex justify-content-between align-items-center w-100">
-      <div class="speed-title"><i class="fa-solid fa-bolt text-warning me-2"></i>SPEED TRAP</div>
-      <div class="speed-data d-flex align-items-center" id="highestSpeed">
-        <div class="driver-tag me-3" style="--team-color: #888888;">---</div>
-        <div class="speed-val">--- <span class="unit">km/h</span></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-          <div class="mb-3" id="rcExtLinkArea">
-            <a href="#" target="_blank" id="rcExtLinkBtn" class="btn-odds-menu">
-              <div class="d-flex align-items-center gap-2">
-                <i class="fa-solid fa-chart-line fs-5"></i>
-                <span class="fs-6">อัตราต่อรองการแข่งขัน</span>
-              </div>
-              <span class="badge bg-white text-success px-3 py-2 fw-bold" style="font-size:0.75rem;">เปิดดูราคา <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></span>
+          <!-- ยาง Pirelli, แชมป์ 3 ปีย้อนหลัง, อัตราต่อรอง (ต่อจาก Elevation) -->
+          <div class="rc-extra">
+            <div class="rc-tyres-wrap" id="rcTyresRow">
+              <div class="wt-stat-lbl rc-extra-lbl">Pirelli Tyre Compounds</div>
+              <div class="rc-tyres" id="rcTires"></div>
+            </div>
+            <div class="wt-stat" id="rcWinnersRow">
+              <svg class="wt-stat-ic" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6"/><path d="M12 14v3.5M8.5 20.5h7M9.5 20.5l.6-3h3.8l.6 3"/></svg>
+              <div><div class="wt-stat-val" id="rcPrevWinners">-</div><div class="wt-stat-lbl">Previous Winners (Last 3 Years)</div></div>
+            </div>
+            <a href="#" target="_blank" id="rcExtLinkBtn" class="wt-stat rc-odds-stat">
+              <svg class="wt-stat-ic" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/></svg>
+              <div class="flex-grow-1"><div class="wt-stat-val">Race Odds</div><div class="wt-stat-lbl">Live betting odds</div></div>
+              <span class="rc-odds-go">View <i class="fa-solid fa-chevron-right ms-1"></i></span>
             </a>
           </div>
 
+          </div>
+
+          <!-- RACE INTEL: 4 อันดับ Race Pace จากรอบซ้อม (js/race-intel.js) แตะเพื่อเปิดหน้าเต็ม -->
+          <div id="ixTrackSec" class="ix-track"></div>
+
                     <div id="practiceSectionWrapper" class="mb-4" style="display: none;">
-            <h2 class="section-header-f1">PRACTICE SESSIONS</h2>
+            <h2 class="rc-sec-title"><i class="fa-solid fa-car-side me-2"></i>PRACTICE SESSIONS</h2>
             <div class="practice-borderless-container" onclick="previewTrackImageById('thumbPractice')" style="cursor: pointer;">
               <div class="d-flex justify-content-end mb-2">
                 <span class="badge bg-danger text-white px-2 py-1" style="font-size: 0.65rem; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">
@@ -602,14 +498,18 @@
 
   
   <!-- ==========================================
-       ส่วนที่ย้ายมา: RACE ARCHIVE (ผลปีก่อนหน้า) นำมาต่อท้ายในแท็บ TELEMETRY
+       ส่วนที่ย้ายมา: RACE ARCHIVE (ผลปีก่อนหน้า) นำมาต่อท้ายในแท็บ TRACK
        ========================================== -->
-  <div class="mt-4 px-3">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="section-header-f1 m-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>RACE ARCHIVE</h2>
-      <span class="small text-secondary" style="font-size:0.75rem;">ผลฤดูกาลก่อนหน้า</span>
+  <div class="rc-archive">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="rc-sec-title m-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>RACE ARCHIVE</h2>
+      <span class="ar-year-pill">
+        <span id="archiveYearLabel"></span><i class="fa-solid fa-chevron-down ms-1"></i>
+        <select id="archiveYearSelect" class="ar-year-native" aria-label="เลือกปี" onchange="onArchiveYearChange(this)"></select>
+      </span>
     </div>
-    
+    <div class="ar-subtitle" id="archiveSubtitle">ผลการแข่งขันปีที่แล้วของสนามนี้</div>
+
     <div class="d-none">
       <select id="sel2025Race" onchange="on2025RaceChange()">
         <option value="" disabled selected>--</option>
@@ -620,29 +520,29 @@
       <div class="archive-segmented-control mb-3">
         <button type="button" id="segBtnQuali" class="archive-seg-btn active-quali" onclick="switchArchiveMode('quali2025')">
           <i class="fa-solid fa-stopwatch me-1"></i> QUALIFYING
-          <span class="seg-dot" id="dotQuali2025"></span>
         </button>
         <button type="button" id="segBtnRace" class="archive-seg-btn" onclick="switchArchiveMode('race2025')">
-          <i class="fa-solid fa-flag-checkered me-1"></i> MAIN RACE
-          <span class="seg-dot" id="dotRace2025"></span>
+          <i class="fa-solid fa-flag-checkered me-1"></i> RACE
         </button>
       </div>
 
-      <div class="archive-scifi-header">
-        <span id="archiveHeaderTitle"><i class="fa-solid fa-bolt text-info me-2"></i>QUALIFYING CLASSIFICATION</span>
-        <div class="archive-scifi-line"></div>
-      </div>
+      <!-- ผลปีที่แล้วจาก Jolpica (วาดด้วย JS) -->
+      <div id="archiveDataView"></div>
 
-      <div id="archiveViewerBox" class="archive-cinematic-viewer" onclick="openActiveArchivePreview()">
-        <img id="archiveMainImg" src="" class="archive-fullbleed-img rounded-4 shadow" alt="Archive Result" style="display: none;">
-        <div id="archiveFloatingBadge" class="archive-floating-zoom" style="display: none;">
-          <i class="fa-solid fa-magnifying-glass-plus text-danger me-1"></i> แตะเพื่อขยาย
-        </div>
-        <div id="archiveEmptyState" class="archive-empty-telemetry" style="display: none;">
-          <i class="fa-solid fa-satellite-dish mb-2"></i>
-          <div class="f1-font fw-bold text-white" style="letter-spacing: 1px;">NO TELEMETRY DATA ARCHIVED</div>
-          <div class="small text-secondary mt-1" style="font-size: 0.72rem;">ยังไม่มีภาพบันทึกผลการแข่งขันในโหมดนี้</div>
-        </div>
+      <!-- ภาพผลการแข่งขันที่อัปโหลดไว้ (ถ้ามี) เปิดดูได้จากแถวนี้ -->
+      <a href="javascript:void(0)" id="archiveImageRow" class="rc-odds-row ar-image-row" style="display: none;" onclick="openActiveArchivePreview()">
+        <i class="fa-solid fa-image rc-odds-ic"></i>
+        <span class="rc-odds-text">
+          <span class="rc-odds-title">ดูภาพผลการแข่งขันฉบับเต็ม</span>
+          <span class="rc-odds-sub" id="archiveImageRowSub">Official classification</span>
+        </span>
+        <span class="rc-odds-cta ar-cta">แตะเพื่อขยาย <i class="fa-solid fa-chevron-right ms-1"></i></span>
+      </a>
+
+      <div id="archiveEmptyState" class="archive-empty-telemetry" style="display: none;">
+        <i class="fa-solid fa-satellite-dish mb-2"></i>
+        <div class="f1-font fw-bold text-white" style="letter-spacing: 1px;">NO DATA ARCHIVED</div>
+        <div class="small text-secondary mt-1" style="font-size: 0.72rem;" id="archiveEmptyText">ยังไม่มีผลการแข่งขันปีที่แล้วของสนามนี้</div>
       </div>
     </div>
   </div>
@@ -656,9 +556,10 @@
 <div id="tab-schedule" class="tab-pane-custom" style="display: none;">
   <div class="d-flex justify-content-between align-items-center mb-3 px-3 mt-2">
     <h1 class="f1-font text-white m-0" style="font-size: 1.8rem; font-style: italic; font-weight: 900;">SCHEDULE</h1>
-    <span class="badge bg-danger rounded-pill px-3 py-2" style="font-weight: 700; letter-spacing: 1px;">2026 SEASON</span>
+    <span class="badge bg-danger rounded-pill px-3 py-2" style="font-weight: 700; letter-spacing: 1px;"><span data-season>2026</span> SEASON</span>
   </div>
-  
+
+
   <div id="scheduleListContainer" class="d-flex flex-column gap-3 px-3 pb-4">
     <!-- การ์ดปฏิทินจะถูกสร้างที่นี่ด้วย JavaScript อัตโนมัติ -->
   </div>
@@ -667,29 +568,27 @@
          5. Community Tab
          ========================================== -->
     <div id="tab-community" class="tab-pane-custom" style="display: none;">
-      <div class="f1-card p-3">
-        
-        <!-- 📰 LATEST PADDOCK NEWS (ย้ายขึ้นมาไว้บนสุด) -->
-        <div class="mb-4">
-          <h6 class="section-header-f1" style="font-size: 0.95rem; border-left-color: #e10600;">
-            <i class="fa-regular fa-newspaper me-2"></i>LATEST PADDOCK NEWS
-          </h6>
-          
-          <div class="news-scroll-container" id="newsScrollContainer">
-            <!-- ⏳ เอฟเฟกต์ระหว่างรอโหลดข่าว -->
-            <div class="text-secondary small py-5 text-center w-100" style="font-family: 'Rajdhani', sans-serif; letter-spacing: 1px;">
-              <i class="fa-solid fa-spinner fa-spin me-2"></i>FETCHING TELEMETRY NEWS...
-            </div>
-          </div>
+      <div class="pd-page cm-page" id="cmPage">
+        <div class="pd-aura" aria-hidden="true"></div>
+
+        <!-- หัวข้อ + เลือกสนาม -->
+        <div class="pd-head">
+          <h2 class="rc-sec-title rc-sec-title-lg pd-title">COMMUNITY</h2>
+          <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
         </div>
 
-        <!-- เส้นคั่นแบ่งสัดส่วนเนื้อหาให้ดูเป็นระเบียบ -->
-        <hr style="border-color: rgba(255,255,255,0.1); margin-bottom: 20px;">
-
-        <!-- 🏎️ RACE GRID & CONSENSUS (ย้ายลงมาไว้ด้านล่าง) -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <h2 class="section-header-f1 m-0"><i class="fa-solid fa-users-viewfinder me-2"></i>RACE GRID & CONSENSUS</h2>
-          <div class="rcx-link"><span class="rcx-link-face"></span><select class="rcx-native" aria-label="เลือกสนามแข่งขัน" onclick="event.stopPropagation()" onchange="onRaceContextSelect(this)"></select></div>
+        <!-- ส่วนหัวสนาม + จำนวนคนส่งโพย -->
+        <div class="pd-hero cm-hero" id="cmHero">
+          <div class="pd-round-row">
+            <div class="wt-round" id="cmRound"></div>
+            <span class="pd-status" id="cmStatus"></span>
+          </div>
+          <div class="wt-gp" id="cmGpName"></div>
+          <div class="wt-circuit" id="cmCircuitName"></div>
+          <div class="wt-dates" id="cmDates"></div>
+          <img class="pd-track3d" id="cmTrack3d" alt="">
+          <div class="cm-passes"><b id="cmPassCount">--</b><span>PADDOCK<br>PASSES</span></div>
+          <div class="pd-countdown" id="cmCountdown" style="display: none;"></div>
         </div>
 
         <div class="d-none">
@@ -698,70 +597,54 @@
           </select>
         </div>
 
-        <!-- 🎯 กล่องกราฟ CONSENSUS TELEMETRY (ซ่อนไว้เป็นค่าเริ่มต้น) -->
-        <div id="consensusContainer" style="display: none;" class="consensus-card position-relative p-3 mb-3">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <span class="text-info" style="font-family: 'Share Tech Mono', monospace; font-size: 0.9rem;">
-              <i class="fa-solid fa-bolt"></i> CONSENSUS TELEMETRY
-            </span>
-            <span id="totalVotersBadge" class="badge" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">0 PADDOCK PASSES</span>
-          </div>
-
-          <!-- วงแหวน Consensus สไตล์เดียวกับ Season Progress Ring: แบ่งช่วงตามสัดส่วนโหวต P1 -->
-          <div class="bb-season-progress-block consensus-ring-block">
-            <div class="bb-ring-container">
-              <svg class="bb-ring-svg" viewBox="0 0 180 180">
-                <!-- ขีดสเกลรอบนอก -->
-                <circle cx="90" cy="90" r="82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" stroke-dasharray="1.5 7.08"/>
-                <!-- รางพื้นหลังวงแหวน -->
-                <circle cx="90" cy="90" r="64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="17"/>
-                <!-- ช่วงสีของนักแข่งแต่ละคน (วาดด้วย JS) -->
-                <g id="consensusRingArcs" transform="rotate(-90 90 90)"></g>
-                <!-- วงกลมตรงกลาง (สีตามทีมของตัวเต็ง) -->
-                <circle id="consensusRingCore" cx="90" cy="90" r="46" fill="#172585"/>
-              </svg>
-              <div class="bb-ring-center-txt">
-                <span id="consensusTopPct">0</span><span class="bb-ring-pct-sign">%</span>
-              </div>
-            </div>
-
-            <div class="bb-season-stats-list">
-              <div class="bb-season-stat-item">
-                <div class="bb-season-stat-val consensus-stat-val" id="consensusTopP1Val">--</div>
-                <div class="bb-season-stat-lbl" id="consensusTopP1Lbl">P1 Favourite</div>
-              </div>
-              <div class="bb-season-stat-item">
-                <div class="bb-season-stat-val consensus-stat-val" id="consensusFlVal">--</div>
-                <div class="bb-season-stat-lbl" id="consensusFlLbl">Fastest Lap Pick</div>
-              </div>
-              <div class="bb-season-stat-item border-0 pb-0">
-                <div class="bb-season-stat-val" id="consensusPassesVal">0</div>
-                <div class="bb-season-stat-lbl">Paddock Passes</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- รายชื่อนักแข่งที่ถูกโหวต P1 ทั้งหมด (สีตรงกับวงแหวน) -->
-          <div id="consensusLegend" class="consensus-legend"></div>
-
-          <!-- แผ่นล็อกข้อมูล Parc Fermé -->
-          <div id="parcFermeLock" class="parc-ferme-overlay" style="display: none;">
-            <i class="fa-solid fa-lock mb-2 lock-icon"></i>
-            <div class="lock-title">DATA ENCRYPTED</div>
-            <div class="lock-desc">Revealed after Parc Fermé</div>
-          </div>
-        </div>
-        <!-- 🎯 จบกล่องกราฟ -->
-
-        <!-- รายการโพยของเพื่อนๆ จะถูกโหลดมาใส่ใน div นี้ -->
-        <div id="commContent">
-          <div class="text-secondary text-center small py-4">แตะเลือกสนามเพื่อตรวจสอบคำทายและสถิติของกลุ่ม</div>
+        <!-- แท็บ PADDOCK / NEWS -->
+        <div class="pd-tabs" id="cmTabs">
+          <button type="button" class="pd-tab on" data-pane="paddock" onclick="switchCommTab('paddock')">PADDOCK</button>
+          <button type="button" class="pd-tab" data-pane="news" onclick="switchCommTab('news')">NEWS</button>
         </div>
 
+        <div id="cmPanePaddock">
+          <!-- THE PADDOCK PICKS: ตัวเต็งของกลุ่มในแต่ละตำแหน่ง -->
+          <div class="pd-sec cm-sec"><span>THE PADDOCK PICKS</span><em id="cmPicksNote"></em></div>
+          <div class="pd-grid cm-grid" id="cmGrid"></div>
+
+          <div id="cmFlWrap">
+            <div class="pd-sec cm-sec"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP</span><em id="cmFlNote"></em></div>
+            <div class="pd-fl cm-fl" id="cmFl"></div>
+          </div>
+
+          <!-- ระหว่างเปิดรับคำทาย: ภาพรถบนโค้ง + NO PICKS แทนการ์ดตัวเต็ง -->
+          <div class="cm-open-art" id="cmOpenArt" style="display: none;">
+            <img src="assets/ui/paddock-open.webp" alt="" loading="lazy">
+            <div class="cm-open-note" id="cmOpenNote">NO PICKS<span class="blink-cursor">_</span><small>โพยของทุกคนจะเปิดเมื่อหมดเวลาทายผล</small></div>
+          </div>
+
+          <!-- ระหว่างรอโหลดโพย: รถสุ่มทีมหันหัวลง + เส้นความเร็วจากยางหลัง -->
+          <div class="cm-loading" id="cmLoading" style="display: none;">
+            <div class="cm-load-trail"></div>
+            <img class="cm-load-car" id="cmLoadCar" src="" alt="">
+          </div>
+
+          <!-- PADDOCK PASSES: ตั๋วโพยของทุกคน (ซ่อนระหว่างเปิดรับคำทาย) -->
+          <div id="cmPassWrap">
+            <div class="pd-sec cm-sec"><span>PADDOCK PASSES</span><em id="cmPassNote"></em></div>
+            <div id="commContent">
+              <div class="text-secondary text-center small py-4">แตะเลือกสนามเพื่อตรวจสอบคำทายของกลุ่ม</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="cmPaneNews" style="display: none;">
+          <div class="cm-news" id="newsScrollContainer">
+            <div class="text-secondary small py-5 text-center w-100" style="font-family: 'Rajdhani', sans-serif; letter-spacing: 1px;">
+              <i class="fa-solid fa-spinner fa-spin me-2"></i>FETCHING PADDOCK NEWS...
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="text-center mt-4 text-secondary small d-flex justify-content-between align-items-center px-2"><span>F1 Predictor © 2026</span><span class="secret-lock" onclick="openAdminModal()" title="Admin Access"><i class="fa-solid fa-lock"></i></span></div>
+    <div class="text-center mt-4 text-secondary small d-flex justify-content-between align-items-center px-2"><span>F1 Predictor © <span data-season>2026</span></span><span class="secret-lock" onclick="openAdminModal()" title="Admin Access"><i class="fa-solid fa-lock"></i></span></div>
     <div style="height: 40px;"></div>
   </div>
 <!-- F1 Driver Hero Modal (สไตล์ Editorial Stack ไร้กรอบ) -->
@@ -862,7 +745,7 @@
           <div class="bb-team-left-col">
             <h1 class="bb-th-name" id="thTeamName">Mercedes</h1>
             <div class="bb-th-chassis" id="thChassisTop">F1 W17</div>
-            <div class="bb-th-season">2026 Season <span class="ms-1 opacity-50">⌄</span></div>
+            <div class="bb-th-season"><span data-season>2026</span> Season <span class="ms-1 opacity-50">⌄</span></div>
 
             <div class="bb-th-big-stat mt-3">
               <span class="bb-th-big-num" id="thPosVal">01</span>
@@ -923,6 +806,24 @@
           <div class="bb-h2h-banner">
             <div class="bb-h2h-word">HEAD<span class="bb-h2h-to">To</span>HEAD</div>
             <div class="bb-h2h-sub">Tap a driver below to view their full season profile & telemetry</div>
+          </div>
+
+          <!-- เทียบผลนักแข่ง 2 คนในสนามล่าสุด + รูปรถมุมหน้า -->
+          <div class="th-h2h" id="thH2H">
+            <div class="th-h2h-stage">
+              <div class="th-h2h-glow"></div>
+              <div class="th-h2h-runway"></div>
+              <span class="th-h2h-chev l"><svg viewBox="0 0 20 64" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="16" height="5" rx="2.5" transform="skewY(18)"/><rect x="3" y="12" width="15" height="5" rx="2.5" opacity=".85" transform="skewY(18)"/><rect x="4" y="22" width="14" height="5" rx="2.5" opacity=".7" transform="skewY(18)"/><rect x="5" y="32" width="13" height="5" rx="2.5" opacity=".5" transform="skewY(18)"/><rect x="6" y="42" width="12" height="5" rx="2.5" opacity=".32" transform="skewY(18)"/></g></svg></span>
+              <span class="th-h2h-chev r"><svg viewBox="0 0 20 64" aria-hidden="true"><g fill="currentColor"><rect x="2" y="2" width="16" height="5" rx="2.5" transform="skewY(18)"/><rect x="3" y="12" width="15" height="5" rx="2.5" opacity=".85" transform="skewY(18)"/><rect x="4" y="22" width="14" height="5" rx="2.5" opacity=".7" transform="skewY(18)"/><rect x="5" y="32" width="13" height="5" rx="2.5" opacity=".5" transform="skewY(18)"/><rect x="6" y="42" width="12" height="5" rx="2.5" opacity=".32" transform="skewY(18)"/></g></svg></span>
+              <div class="th-h2h-col l" id="thH2HColL"><div class="th-h2h-num" id="thH2HNumL">--</div><div class="th-h2h-pts" id="thH2HPtsL">--</div><div class="th-h2h-unit">PTS</div><div class="th-h2h-pos" id="thH2HPosL">-</div></div>
+              <img class="th-h2h-car" id="thH2HCar" src="" alt="">
+              <div class="th-h2h-col r" id="thH2HColR"><div class="th-h2h-num" id="thH2HNumR">--</div><div class="th-h2h-pts" id="thH2HPtsR">--</div><div class="th-h2h-unit">PTS</div><div class="th-h2h-pos" id="thH2HPosR">-</div></div>
+              <div class="th-h2h-team">
+                <b id="thH2HTeamPts">--</b><span>PTS</span>
+                <img id="thH2HLogo" src="" alt="">
+                <b id="thH2HTeamPos">--</b><span>POS</span>
+              </div>
+            </div>
           </div>
 
           <!-- รายชื่อนักแข่งในสังกัด (63 RUS / 12 ANT) -->
@@ -1219,14 +1120,27 @@
                       <select id="adP4" class="form-select admin-select driver-opt" required onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-4">5</span> P5 (ไม่บังคับ)</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP5">
+                      <select id="adP5" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <label class="admin-field-label"><span class="pos-badge pos-4">6</span> P6 (ไม่บังคับ)</label>
+                    <div class="admin-driver-select-wrap" id="wrap-adP6">
+                      <select id="adP6" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
+                    </div>
+                  </div>
+                  <div class="col-12"><div class="small text-secondary">P5–P6 ใช้คิดคะแนน "คลาด 1–2 อันดับ" ของกติกาใหม่ (ฤดูกาล 2027) · ปุ่มดึงผลจริง API เติมให้อัตโนมัติ</div></div>
                 </div>
 
                 <div id="adminDupWarning" class="admin-dup-alert mb-3" style="display: none;">
-                  <i class="fa-solid fa-triangle-exclamation me-2"></i>พบรายชื่อนักแข่งซ้ำกันในอันดับ P1 - P4 กรุณาตรวจสอบ!
+                  <i class="fa-solid fa-triangle-exclamation me-2"></i>พบรายชื่อนักแข่งซ้ำกันในอันดับ P1 - P6 กรุณาตรวจสอบ!
                 </div>
 
                 <div class="mb-3" id="adminFlWrapper">
-                  <label class="admin-field-label"><span class="pos-badge pos-fl"><i class="fa-solid fa-bolt"></i></span> FASTEST LAP (+1 PT)</label>
+                  <label class="admin-field-label"><span class="pos-badge pos-fl"><i class="fa-solid fa-bolt"></i></span> FASTEST LAP</label>
                   <div class="admin-driver-select-wrap" id="wrap-adFL">
                     <select id="adFL" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
                   </div>
@@ -1484,8 +1398,7 @@
 
  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   
-  <!-- เพิ่ม Chart.js สำหรับกราฟ Telemetry -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
+  <!-- Chart.js และ js/admin.js โหลดเฉพาะตอนต้องใช้ (ดู loadScriptOnce ใน js/core.js) -->
   
   <!-- เรียงลำดับการโหลดไฟล์ JavaScript ของเรา (ห้ามสลับลำดับ: data-config → api-service → js/core.js → ไฟล์หน้าอื่นๆ) -->
   <script src="data-config.js"></script>
@@ -1497,13 +1410,14 @@
   <script src="js/predict.js"></script>
   <script src="js/driver-hero.js"></script>
   <script src="js/race-center.js"></script>
+  <script src="js/race-intel.js"></script>
   <script src="js/standings.js"></script>
   <script src="js/community.js"></script>
   <script src="js/news.js"></script>
   <script src="js/radio.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/team-hero.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/pwa.js"></script>
   
   <script>
     if ('serviceWorker' in navigator) {
@@ -1513,6 +1427,27 @@
     }
   </script>
 
+  <!-- 📲 วิธีติดตั้งแอปลงหน้าจอโฮม -->
+  <div id="installGuide" class="ins-guide" onclick="if(event.target===this)closeInstallGuide()">
+    <div class="ins-sheet">
+      <div class="ins-sheet-head">
+        <b>ติดตั้งแอปลงหน้าจอโฮม</b>
+        <button type="button" class="ins-close" onclick="closeInstallGuide()" aria-label="ปิด">&times;</button>
+      </div>
+      <ol class="ins-steps" data-os="ios">
+        <li><span class="ins-n">1</span><div>เปิดลิงก์นี้ด้วย <b>Safari</b> แล้วแตะปุ่ม <b>แชร์</b> <i class="fa-solid fa-arrow-up-from-bracket"></i> ที่แถบด้านล่าง</div></li>
+        <li><span class="ins-n">2</span><div>เลื่อนลงแล้วแตะ <b>เพิ่มไปยังหน้าจอโฮม</b> <i class="fa-regular fa-square-plus"></i></div></li>
+        <li><span class="ins-n">3</span><div>แตะ <b>เพิ่ม</b> มุมขวาบน แล้วเปิดแอปจากไอคอนบนหน้าจอโฮม</div></li>
+      </ol>
+      <ol class="ins-steps" data-os="android">
+        <li><span class="ins-n">1</span><div>แตะเมนู <b>⋮</b> มุมขวาบนของ Chrome</div></li>
+        <li><span class="ins-n">2</span><div>เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b></div></li>
+        <li><span class="ins-n">3</span><div>แตะ <b>ติดตั้ง</b> แล้วเปิดแอปจากไอคอนบนหน้าจอ</div></li>
+      </ol>
+      <button type="button" class="ins-ok" onclick="closeInstallGuide()">เข้าใจแล้ว</button>
+    </div>
+  </div>
+
   <!-- 📻 FLOATING TEAM RADIO BUTTON (คงไว้แต่เปลี่ยนคำสั่งเปิด) -->
   <button id="btnTeamRadio" class="team-radio-fab shadow-lg" onclick="togglePitWall()">
     <div class="radio-pulse"></div>
@@ -1520,6 +1455,24 @@
   </button>
 
   <!-- ========================================== -->
+
+  <!-- 📊 RACE INTEL: หน้าเต็มจอ (เลื่อนขึ้นทับหน้าเดิม) + แผ่นเทียบ Long Run -->
+  <div id="ixPage" class="ix-page" aria-hidden="true" role="dialog" aria-label="RACE INTEL ข้อมูลช่วยทาย">
+    <div class="ix-bar">
+      <button type="button" class="ix-back" onclick="ixClosePage()" aria-label="กลับ"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="ix-bar-t"><b>RACE INTEL</b><small>ข้อมูลช่วยทาย · <span id="ixPageGp"></span></small></div>
+    </div>
+    <div class="ix-aura" aria-hidden="true"></div>
+    <div class="ix-body" id="ixPageBody"></div>
+    <div class="ix-sheet" id="ixSheet" aria-hidden="true">
+      <div class="ix-sheet-dim" onclick="ixCloseSheet()"></div>
+      <div class="ix-sheet-card">
+        <button type="button" class="ix-grab" onclick="ixCloseSheet()" aria-label="ปิด"></button>
+        <div id="ixSheetBody"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 🔴 PIT WALL RADIO MODAL (TELEMETRY UI ใหม่) -->
   <!-- ========================================== -->
   <div id="pitWallModal" class="pit-wall-overlay hidden">

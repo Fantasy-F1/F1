@@ -158,7 +158,7 @@ function hydrateMissingNewsImages(newsList, defaultCover) {
       if (!realImg) return;
       item.imgUrl = realImg;
 
-      const cardImgs = document.querySelectorAll('#newsScrollContainer .news-card-cinematic .news-bg-img');
+      const cardImgs = document.querySelectorAll('#newsScrollContainer .news-bg-img');
       if (cardImgs[idx]) {
         cardImgs[idx].dataset.rawSrc = realImg;
         cardImgs[idx].dataset.fallbackStage = '0';
@@ -395,28 +395,20 @@ function renderPaddockNewsCardsDOM(newsList, defaultCover, runOgHydrate) {
   if (!container) return;
   paddockNewsItemsCache = newsList;
 
-  if (container.scrollLeft > 40 && container.children.length > 0) {
-    if (runOgHydrate) hydrateMissingNewsImages(newsList.slice(0, 6), defaultCover);
-    return;
-  }
-
+  // ข่าวแรก: การ์ดภาพใหญ่มีกรอบมุม / ข่าวที่เหลือ: แถวรูปเล็ก + หัวข่าว + เวลา
   container.innerHTML = newsList.map(function(n, idx) {
     const freshTime = n.pubMs ? formatNewsRelativeTime(n.pubMs) : n.timeText;
     n.timeText = freshTime;
     const finalImg = (n.imgUrl && n.imgUrl !== defaultCover) ? n.imgUrl : (newsOgImageMapCache[n.link] || defaultCover);
     n.imgUrl = finalImg;
-    return `
-      <div class="news-card-cinematic" style="cursor:pointer;" onclick="openNewsReaderModal(${idx})">
-        <img src="${finalImg}" data-raw-src="${escapeHtml(finalImg)}" data-fallback-stage="0" referrerpolicy="no-referrer" class="news-bg-img" alt="News Image" decoding="async" loading="${idx < 3 ? 'eager' : 'lazy'}" onerror="handleNewsImgFallback(this, '${defaultCover}')">
-        <div class="news-gradient-overlay"></div>
-        <div class="news-content-overlay">
-          <div style="color: #0dcaf0; font-size: 0.75rem; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
-            ${escapeHtml(freshTime)} • ${escapeHtml(n.source)}
-          </div>
-          <div class="news-headline-overlay">${escapeHtml(n.title)}</div>
-        </div>
-      </div>
-    `;
+    const img = '<img src="' + finalImg + '" data-raw-src="' + escapeHtml(finalImg) + '" data-fallback-stage="0" referrerpolicy="no-referrer" class="news-bg-img" alt="" decoding="async" loading="' + (idx < 4 ? 'eager' : 'lazy') + '" onerror="handleNewsImgFallback(this, \'' + defaultCover + '\')">';
+    const meta = escapeHtml(n.source) + ' · ' + escapeHtml(freshTime);
+    if (idx === 0) {
+      return '<div class="cm-news-hero" onclick="openNewsReaderModal(0)">' + img +
+        '<div class="cm-news-cap"><div class="cm-news-src">' + meta + '</div><div class="cm-news-title">' + escapeHtml(n.title) + '</div></div></div>';
+    }
+    return '<div class="cm-news-row" onclick="openNewsReaderModal(' + idx + ')">' + img +
+      '<div class="cm-news-txt"><div class="cm-news-h">' + escapeHtml(n.title) + '</div><div class="cm-news-tm">' + meta + '</div></div></div>';
   }).join('');
 
   if (runOgHydrate) {

@@ -189,7 +189,7 @@ function getLocalDriverByNumber(driverNum) {
 // โหลดคะแนนที่จำไว้ในเครื่องขึ้นมาวาดลงตารางและสไลด์หน้าแรกทันทีใน 0.00 วินาที!
 function hydrateStandingsFromLocalInstant() {
   try {
-    const raw = localStorage.getItem("f1_standings_backup_2026");
+    const raw = localStorage.getItem("f1_standings_backup_" + APP_SEASON);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.drivers) && parsed.drivers.length > 0 && Array.isArray(parsed.constructors) && parsed.constructors.length > 0) {
@@ -219,8 +219,8 @@ async function loadCombinedOfficialStandings(forceRefresh = false) {
     // ⚡ 2. ยิง Jolpica API ทั้ง WDC และ WCC พร้อมกันก่อน (ไม่ติดคิวหน่วง 400ms ของ OpenF1 จึงเสร็จใน ~0.3 วินาที!)
     try {
       const [dData, cData] = await Promise.all([
-        fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/driverStandings.json", forceRefresh).catch(() => null),
-        fetchJolpicaCached("https://api.jolpi.ca/ergast/f1/2026/constructorStandings.json", forceRefresh).catch(() => null)
+        fetchJolpicaCached(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/driverStandings.json`, forceRefresh).catch(() => null),
+        fetchJolpicaCached(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/constructorStandings.json`, forceRefresh).catch(() => null)
       ]);
       const dLists = dData?.MRData?.StandingsTable?.StandingsLists;
       const cLists = cData?.MRData?.StandingsTable?.StandingsLists;
@@ -231,7 +231,7 @@ async function loadCombinedOfficialStandings(forceRefresh = false) {
     // ⚡ 3. หาก Jolpica ไม่มีข้อมูลหรือตอบช้า ดึงจาก OpenF1 แบบยิงขนาน (Promise.all) และใช้เลขรถในเครื่องแทนการดึง /drivers ซ้ำ!
     if (drivers.length === 0 || constructors.length === 0) {
       try {
-        const raceSessions = await fetchOpenF1Cached("https://api.openf1.org/v1/sessions?year=2026&session_name=Race", 900000);
+        const raceSessions = await fetchOpenF1Cached(`https://api.openf1.org/v1/sessions?year=${APP_SEASON}&session_name=Race`, 900000);
         const now = new Date();
         const finishedRaces = (Array.isArray(raceSessions) ? raceSessions : [])
           .filter(s => s && s.date_start && new Date(s.date_start) <= now)
@@ -290,7 +290,7 @@ async function loadCombinedOfficialStandings(forceRefresh = false) {
     // ⚡ 4. บันทึกพร้อมประทับเวลา (timestamp) ลง localStorage เพื่อให้เปิดเว็บครั้งต่อไปโชว์ทันทีใน 0.00 วินาที!
     if (drivers.length > 0 && constructors.length > 0) {
       try {
-        localStorage.setItem("f1_standings_backup_2026", JSON.stringify({
+        localStorage.setItem("f1_standings_backup_" + APP_SEASON, JSON.stringify({
           timestamp: Date.now(),
           drivers,
           constructors
@@ -842,67 +842,3 @@ function openDriverHeroCustom(rowEl, fullName, points, championshipPos) {
   window.driverHeroModalInstance.show();
 }
 
-async function loadTelemetryHUD(sessionKey = "latest") {
-  try {
-    const [drivers, laps] = await Promise.all([
-      fetchOpenF1Cached(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`),
-      fetchOpenF1Cached(`https://api.openf1.org/v1/laps?session_key=${sessionKey}`)
-    ]);
-
-    if (!Array.isArray(drivers) || !Array.isArray(laps)) return;
-
-    const driverMap = {};
-    drivers.forEach(d => {
-      if (!d || d.driver_number === undefined) return;
-      let driverColor = d.team_colour ? `#${String(d.team_colour).replace("#", "")}` : "#888888";
-
-      const matchedFullName = resolveAppDriverName(d);
-      if (typeof DRIVER_INFO !== "undefined" && DRIVER_INFO[matchedFullName]) {
-        driverColor = DRIVER_INFO[matchedFullName].color;
-      }
-
-      driverMap[d.driver_number] = {
-        name: d.name_acronym || (d.last_name ? d.last_name.substring(0, 3).toUpperCase() : "---"),
-        color: driverColor
-      };
-    });
-
-    let bestS1 = { time: Infinity, driverNum: null };
-    let bestS2 = { time: Infinity, driverNum: null };
-    let bestS3 = { time: Infinity, driverNum: null };
-    let bestSpeed = { speed: 0, driverNum: null };
-
-    laps.forEach(lap => {
-      if (lap.duration_sector_1 > 0 && lap.duration_sector_1 < bestS1.time) bestS1 = { time: lap.duration_sector_1, driverNum: lap.driver_number };
-      if (lap.duration_sector_2 > 0 && lap.duration_sector_2 < bestS2.time) bestS2 = { time: lap.duration_sector_2, driverNum: lap.driver_number };
-      if (lap.duration_sector_3 > 0 && lap.duration_sector_3 < bestS3.time) bestS3 = { time: lap.duration_sector_3, driverNum: lap.driver_number };
-      if (lap.st_speed > 0 && lap.st_speed > bestSpeed.speed) bestSpeed = { speed: lap.st_speed, driverNum: lap.driver_number };
-    });
-
-    const updateUI = (elementId, data, isSpeed = false) => {
-      const parentEl = document.getElementById(elementId);
-      if (!parentEl || !data.driverNum) return;
-
-      const driver = driverMap[data.driverNum] || { name: "---", color: "#888888" };
-      const tagEl = parentEl.querySelector(".driver-tag");
-      if (tagEl) {
-        tagEl.innerText = driver.name;
-        tagEl.style.setProperty("--team-color", driver.color);
-      }
-
-      const valEl = parentEl.querySelector(isSpeed ? ".speed-val" : ".sector-time");
-      if (valEl) {
-        if (isSpeed) valEl.innerHTML = `${Math.round(data.speed)} <span class="unit">km/h</span>`;
-        else valEl.innerText = data.time.toFixed(3);
-      }
-    };
-
-    updateUI("fastestSec1", bestS1);
-    updateUI("fastestSec2", bestS2);
-    updateUI("fastestSec3", bestS3);
-    updateUI("highestSpeed", bestSpeed, true);
-
-  } catch (error) {
-    console.error("❌ Telemetry HUD Error:", error);
-  }
-}
