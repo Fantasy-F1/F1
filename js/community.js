@@ -289,7 +289,7 @@ function cmTicketHtml(p, index, isCalculated) {
     return '<div class="ticket-pick-item"><span class="ticket-pos-pill' + cls + '">' + lbl + '</span><span class="ticket-driver-dot" style="background:' + cmDriverColor(name) + '"></span><span class="ticket-driver-txt">' + escapeHtml(getShortDriverName(name)) + '</span></div>';
   };
   return '<div class="pred-ticket"><div class="ticket-main">' +
-      '<div class="ticket-player-header"><div class="ticket-player-name"><i class="fa-solid fa-id-badge text-danger me-2"></i>' + escapeHtml(playerName) + '</div>' +
+      '<div class="ticket-player-header"><div class="ticket-player-name"><i class="fa-solid fa-id-badge text-danger me-2"></i>' + escapeHtml(playerName) + (p.drs ? drsPillHtml() : '') + '</div>' +
       '<span class="ticket-pass-tag">PASS #' + passNum + '</span></div>' +
       '<div class="ticket-picks-grid">' + pick(' p1', 'P1', p1) + pick(' p2', 'P2', p2) + pick(' p3', 'P3', p3) + pick('', 'P4', p4) + '</div>' +
       (fl ? '<div class="ticket-fl-bar"><i class="fa-solid fa-bolt"></i><span>FL: ' + escapeHtml(getShortDriverName(fl)) + '</span></div>' : '') +
@@ -309,6 +309,7 @@ function loadCommunityPredictions() {
   const isCalculated = meta.key === 'done';
 
   fillCommunityHero(raceId);
+  if (typeof rcUpdateShareBtn === 'function') rcUpdateShareBtn();
   cmSetStatus(meta.key === 'done' ? 'results' : meta.key);
   cmSetPassCount(null);
   if (meta.key === 'open' || meta.key === 'upcoming') {

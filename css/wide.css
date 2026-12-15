@@ -1,0 +1,24 @@
+/* css/wide.css — จอใหญ่ (iPad / PC): ต้องโหลดเป็นไฟล์สุดท้าย เพราะทับขนาดหน้าต่างของไฟล์อื่น
+   ลำดับโหลดใน index.html สำคัญ: base → nav → home → schedule → predict → community → track → standings → hero → recap → admin → wide */
+
+/* =========================================================
+   จอใหญ่ (iPad / PC): แสดงทุกหน้าเป็น "แอปมือถือกลางจอ" กว้างเท่าหน้าหลัก (540px)
+   ด้านข้างเป็นสีดำ บนมือถือไม่มีผล
+   ========================================================= */
+@media (min-width: 600px) {
+  html, body { background-color: #000; }
+  .modal-dialog.modal-fullscreen { max-width: 540px; margin-left: auto; margin-right: auto; }
+  .modal-dialog.modal-fullscreen .modal-content { overflow-x: hidden; }
+  #driverHeroModal #heroBgColor,
+  .bb-team-modal-content,
+  .bb-news-modal-content,
+  .bb-news-bottom-bar,
+  .ix-page {
+    left: calc(50% - 270px) !important;
+    right: calc(50% - 270px) !important;
+    width: auto !important;
+  }
+  .modal-backdrop.show { opacity: 0.85; }
+  .bb-team-back-btn { left: calc(50% - 270px + 18px) !important; }
+  .bb-news-close-btn { right: calc(50% - 270px + 18px) !important; }
+}

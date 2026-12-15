@@ -454,6 +454,7 @@ function renderUI(data) {
   const podiumContainer = document.getElementById('podiumContainer');
 
   renderLeagueStandings(lbContainer, podiumContainer); // 🏆 โพเดียม + แถวคะแนน (ดูท้ายไฟล์)
+  if (typeof refreshSeasonRecap === 'function') refreshSeasonRecap(); // 🏅 สตรีค/เหรียญ + ป๊อปอัปเหรียญใหม่ (js/recap.js)
 
     const calcRaces = globalRaces.filter(function(r) {
     return String(r.status || '').trim().toUpperCase() === 'CALCULATED';

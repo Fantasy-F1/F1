@@ -1,0 +1,505 @@
+/* css/community.css — COMMUNITY: คำทายของทุกคน consensus ข่าว
+   ลำดับโหลดใน index.html สำคัญ: base → nav → home → schedule → predict → community → track → standings → hero → recap → admin → wide */
+
+/* =========================================================
+   COMMUNITY TAB: CONSENSUS BAR & PADDOCK PASS TICKETS
+   ========================================================= */
+
+/* --- 1. กล่องหลอดพลังโหวต (Consensus Telemetry) --- */
+
+/* รางหลอดเกจพลัง */
+
+/* --- 2. ตั๋วโพยทายผล (Paddock Pass Ticket) --- */
+.pred-ticket {
+  /* ⬅️ ปรับพื้นหลังตั๋วให้สว่างขึ้นนิดนึงเพื่อแยกจากฉากหลังโดยไม่ต้องใช้ขอบ */
+  background: linear-gradient(90deg, rgba(20,23,33,0.8) 0%, rgba(13,15,22,0.9) 72%, rgba(18,20,28,0.9) 72%, rgba(10,12,18,1) 100%);
+  border: none; /* ⬅️ ลบขอบทึบออก */
+  border-radius: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: all 0.3s ease;
+}
+.pred-ticket:hover {
+  transform: translateY(-3px);
+  /* ⬅️ ขอบบนจะสว่างขึ้นนิดนึงตอนชี้เมาส์ (Hover) */
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* รอยเว้าครึ่งวงกลมขอบบน-ล่าง (จำลองรอยฉีกตั๋ว) */
+.pred-ticket::before,
+.pred-ticket::after {
+  content: '';
+  position: absolute;
+  left: 72%;
+  width: 16px;
+  height: 16px;
+  background: #0d0e12; 
+  border: none; /* ⬅️ ลบขอบทึบรอยฉีกออกให้เนียนกับตั๋ว */
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.8); /* ⬅️ ใช้เงาดำสร้างความลึกแทน */
+  border-radius: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+.pred-ticket::before { top: -9px; }
+.pred-ticket::after { bottom: -9px; }
+
+/* ฝั่งซ้ายของตั๋ว (72%): ชื่อผู้เล่น + รายชื่อนักแข่งที่ทาย */
+.ticket-main {
+  width: 72%;
+  padding: 12px 14px;
+  border-right: 1.5px dashed rgba(255, 255, 255, 0.12); /* เส้นปรุฉีกตั๋ว */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ticket-player-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.ticket-player-name {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ticket-pass-tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem;
+  color: #64748b;
+  letter-spacing: 1px;
+}
+
+/* ตาราง 2x2 แสดง P1 - P4 บนตั๋ว */
+.ticket-picks-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+}
+.ticket-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ticket-pos-pill {
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.ticket-pos-pill.p1 { background: rgba(255, 183, 3, 0.2); color: #ffb703; border: 1px solid rgba(255, 183, 3, 0.4); }
+.ticket-pos-pill.p2 { background: rgba(203, 213, 225, 0.15); color: #cbd5e1; }
+.ticket-pos-pill.p3 { background: rgba(217, 119, 6, 0.2); color: #fb923c; }
+
+.ticket-driver-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ticket-driver-txt {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticket-fl-bar {
+  margin-top: 7px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: #c084fc;
+  font-weight: 700;
+}
+
+/* ฝั่งขวาของตั๋ว (28%): หางตั๋วโชว์แต้ม หรือ ตราประทับ */
+.ticket-stub {
+  width: 28%;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  background: radial-gradient(circle at center, rgba(225, 6, 0, 0.06), transparent 75%);
+}
+.ticket-pts-val {
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+}
+.ticket-pts-lbl {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+.ticket-pending-stamp {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #f59e0b;
+  border: 1.5px solid #f59e0b;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transform: rotate(-8deg);
+  letter-spacing: 1px;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+}
+
+/* =========================================================
+   LATEST PADDOCK NEWS (CINEMATIC FULL-CARD DESIGN - LARGE)
+   ========================================================= */
+
+/* รูปภาพพื้นหลังเต็มการ์ด */
+.news-bg-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  z-index: 1;
+  transition: transform 0.4s ease;
+}
+
+/* =========================================================
+   📰 BOXBOX IN-APP NEWS READER MODAL STYLES
+   ========================================================= */
+#newsReaderModal {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 100dvh !important;
+}
+
+.bb-news-modal-content {
+  position: fixed !important;
+  inset: 0 !important;
+  top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
+  min-height: calc(100dvh + env(safe-area-inset-top, 0px)) !important;
+  background-color: #000000 !important;
+  border-radius: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+}
+
+.bb-news-close-btn {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 12px));
+  right: 18px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(32, 35, 42, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.bb-news-close-btn:active {
+  transform: scale(0.9);
+  background: rgba(65, 70, 82, 0.85);
+}
+
+.bb-news-scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 100px !important;
+  scrollbar-width: none;
+}
+.bb-news-scroll-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* รูปปกข่าวด้านบนเต็มจอ + เฟดดำไร้รอยตัด */
+.bb-news-hero-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(290px, 44vh, 410px);
+  background: #08090c;
+  overflow: hidden;
+}
+.bb-news-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.bb-news-hero-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.4) 0%, transparent 25%, rgba(0,0,0,0.65) 75%, #000000 98%, #000000 100%);
+  pointer-events: none;
+}
+
+/* โซนข้อความข่าว */
+.bb-news-article-body {
+  position: relative;
+  z-index: 3;
+  margin-top: -26px;
+  padding: 0 22px 24px 22px;
+}
+
+.bb-news-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-family: 'Inter', 'Kanit', sans-serif;
+  font-size: 0.78rem;
+}
+.bb-news-breaking {
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+.bb-news-source {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.bb-news-source:hover {
+  color: #ffffff;
+}
+
+.bb-news-title {
+  font-family: 'Inter', 'Kanit', sans-serif;
+  font-size: clamp(1.32rem, 5.2vw, 1.55rem);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+
+.bb-news-summary {
+  font-family: 'Inter', 'Kanit', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.62;
+  letter-spacing: -0.005em;
+  white-space: pre-line;
+}
+
+.bb-news-time {
+  margin-top: 18px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* แถบปุ่มด้านล่างสุด (Read more | แปลไทย | แชร์) */
+.bb-news-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 22px calc(16px + env(safe-area-inset-bottom, 12px)) 22px;
+  background: linear-gradient(to top, #000000 65%, rgba(0, 0, 0, 0.85) 88%, transparent 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 25;
+}
+
+.bb-news-readmore {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #ffffff;
+  text-decoration: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: opacity 0.2s ease;
+}
+.bb-news-readmore:hover,
+.bb-news-readmore:active {
+  color: #ffffff;
+  opacity: 0.8;
+}
+.bb-nr-arrow-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #000000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bb-news-icon-action {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.88);
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.15s ease, background 0.2s ease;
+}
+.bb-news-icon-action:active {
+  transform: scale(0.9);
+}
+.bb-news-icon-action.translated-active {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+/* =========================================================
+   COMMUNITY v2: ส่วนหัวสนาม + THE PADDOCK PICKS + ข่าว (ใช้โครงเดียวกับ PREDICTION FORM)
+   ========================================================= */
+.pd-status.is-results { background: rgba(245, 197, 24, 0.14); color: #f5c518; border: 1px solid rgba(245, 197, 24, 0.35); }
+.cm-hero { min-height: 230px; }
+.cm-passes { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 10px; margin-top: 24px; }
+.cm-passes b { font-family: 'Doto', monospace; font-weight: 900; font-size: 2.75rem; line-height: 0.9; }
+.cm-passes span { font-size: 0.62rem; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.65); line-height: 1.3; padding-bottom: 3px; }
+.cm-hero .pd-countdown { margin-top: 16px; }
+.cm-hero .pd-cd b { font-size: 1.9rem; }
+.cm-cd-note { font-size: 0.68rem; color: rgba(255, 255, 255, 0.5); margin-top: 6px; }
+.cm-page .pd-tabs { margin-top: 16px; }
+.cm-sec > span { font-family: 'Titillium Web', sans-serif; font-style: italic; font-weight: 900; font-size: 0.95rem; letter-spacing: 1px; color: #fff; padding-left: 9px; border-left: 3px solid var(--pd-color); }
+.cm-sec > span i.fa-bolt { color: #a855f7; }
+.cm-sec em { font-style: normal; font-size: 0.7rem; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
+.cm-ok { color: #4ade80; }
+.cm-no { color: rgba(255, 255, 255, 0.5); }
+
+/* การ์ดตัวเต็ง */
+.cm-slot { cursor: default; }
+.cm-slot.filled { cursor: pointer; }
+.cm-slot .pd-info { padding-top: 24px; }
+.cm-pct { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-top: 3px; }
+.cm-pct b { font-family: 'Doto', monospace; font-weight: 900; font-size: 1.15rem; }
+.cm-pct small { font-size: 0.52rem; color: rgba(255, 255, 255, 0.6); white-space: nowrap; }
+.cm-bar { display: flex; gap: 1px; height: 4px; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+.cm-bar i { display: block; min-width: 3px; }
+.cm-act { display: inline-block; margin-top: 5px; padding: 2px 5px; border-radius: 4px; font-size: 0.55rem; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap; }
+.cm-act.ok { background: rgba(22, 163, 74, 0.28); color: #4ade80; }
+.cm-act.no { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.6); }
+.cm-await-mid { top: 50%; bottom: auto; transform: translateY(-50%); }
+
+.cm-fl { cursor: default; }
+.cm-fl-info { position: absolute; right: 16px; bottom: 4px; display: flex; align-items: baseline; gap: 10px; line-height: 1; }
+.cm-fl-info b { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 1rem; }
+.cm-fl-info span { font-family: 'Doto', monospace; font-weight: 900; font-size: 1.3rem; }
+
+/* ระหว่างเปิดรับคำทาย: ภาพรถบนโค้งเต็มความกว้าง + NO PICKS */
+.cm-open-art { position: relative; margin: 4px -16px 0; }
+.cm-open-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 85%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 85%, transparent 100%);
+}
+.cm-open-note {
+  position: relative;
+  margin-top: -18px;
+  text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.cm-open-note small { display: block; margin-top: 4px; font-family: 'Kanit', sans-serif; font-size: 0.66rem; letter-spacing: 0; color: rgba(255, 255, 255, 0.45); }
+
+/* แท็บ NEWS: ข่าวล่าสุดเป็นภาพใหญ่เต็มความกว้าง (ไม่มีกรอบ) */
+.cm-news { display: flex; flex-direction: column; margin-top: 12px; }
+.cm-news-hero { position: relative; height: 250px; margin: 0 -16px 6px; overflow: hidden; cursor: pointer; }
+.cm-news-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 50px 16px 16px; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.92) 45%); }
+.cm-news-src { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 1.2px; color: #f87171; text-transform: uppercase; }
+.cm-news-title { font-family: 'Titillium Web', 'Kanit', sans-serif; font-weight: 900; font-size: 1.2rem; line-height: 1.2; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-news-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); cursor: pointer; }
+.cm-news-row .news-bg-img { position: relative; width: 96px; height: 68px; flex-shrink: 0; border-radius: 6px; z-index: auto; background: #1a1a1f; }
+.cm-news-txt { min-width: 0; }
+.cm-news-h { font-size: 0.82rem; font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-news-tm { font-size: 0.66rem; color: rgba(255, 255, 255, 0.5); margin-top: 5px; }
+
+/* ชิปชื่อคนที่ส่งโพยแล้ว (ตอนยังเปิดรับ: คำทายยังซ่อน) */
+.cm-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 8px; letter-spacing: 0; }
+.cm-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  font-family: 'Kanit', sans-serif; font-size: 0.72rem; font-weight: 600; color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid color-mix(in srgb, var(--pd-color) 60%, rgba(255, 255, 255, 0.2));
+}
+.cm-chip i { font-size: 0.55rem; color: #f5c518; }
+.cm-chips + small { margin-top: 8px !important; }
+
+/* ระหว่างรอโหลดโพย: รถหันหัวลง + เส้นความเร็ว 5 เส้นพุ่งขึ้นจากยางหลัง (สีทีมสุ่ม) */
+.cm-loading { position: relative; height: 440px; overflow: hidden; }
+.cm-load-car {
+  position: absolute; left: 50%; bottom: 40px;
+  height: 210px; width: auto;
+  transform: translateX(-50%) rotate(180deg);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+}
+.cm-load-trail {
+  position: absolute; left: 50%; top: 10px;
+  width: 72px; height: 220px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 80%, #fff) 12%,
+    var(--trail-color, #27f4d2) 35%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 35%, #777) 70%,
+    rgba(70, 70, 70, 0.9) 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0 8px, transparent 8px 16px);
+          mask-image: linear-gradient(90deg, #000 0 8px, transparent 8px 16px);
+  -webkit-mask-size: 16px 100%;
+          mask-size: 16px 100%;
+  -webkit-mask-repeat: repeat-x;
+          mask-repeat: repeat-x;
+}
+/* แสงวิ่งขึ้นตามเส้น บอกว่ากำลังโหลด */
+.cm-load-trail::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 60px; top: 100%;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  animation: cmTrailRun 1.1s linear infinite;
+}
+@keyframes cmTrailRun { from { top: 100%; } to { top: -60px; } }

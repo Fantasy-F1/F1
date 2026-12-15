@@ -27,7 +27,19 @@
   <!-- ไอคอน Font Awesome: ตัดเหลือเฉพาะที่ใช้ (สร้างใหม่ด้วย tools/build-icons.py เมื่อเพิ่มไอคอน) -->
   <link rel="stylesheet" href="css/icons.css">
   
-  <link rel="stylesheet" href="style.css">
+  <!-- หน้าตาแอป: แยกตามหน้า ลำดับสำคัญ (ไฟล์หลังทับไฟล์ก่อน) wide.css ต้องอยู่ท้ายสุด -->
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/nav.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/schedule.css">
+  <link rel="stylesheet" href="css/predict.css">
+  <link rel="stylesheet" href="css/community.css">
+  <link rel="stylesheet" href="css/track.css">
+  <link rel="stylesheet" href="css/standings.css">
+  <link rel="stylesheet" href="css/hero.css">
+  <link rel="stylesheet" href="css/recap.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/wide.css">
   
   <!-- OneSignal Web Push SDK -->
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
@@ -395,8 +407,22 @@
             <div class="pd-grid" id="pdGridMain"></div>
 
             <div id="flWrapper">
-              <div class="pd-sec pd-sec-fl"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP (+1 คะแนน)</span></div>
+              <div class="pd-sec pd-sec-fl"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP (<span id="pdFlPts">+1</span> คะแนน)</span></div>
               <div class="pd-fl" id="card-posFL" onclick="openDriverSelector('posFL')"></div>
+            </div>
+
+            <!-- DRS BOOST: การ์ดคูณ 2 (เฉพาะ Main ฤดูกาลที่ใช้กติกาใหม่) แสดงเมื่อ Code.gs ส่งสถานะการ์ดมา -->
+            <div class="pd-drs" id="pdDrs" style="display: none;">
+              <button type="button" class="pd-drs-wheel" onclick="pdDrsToggle()" aria-label="DRS BOOST">
+                <img src="assets/ui/drs-wheel.webp" alt="" loading="lazy" decoding="async">
+                <span class="pd-drs-leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="pd-drs-scr"><b>DRS</b><em>×2</em></span>
+              </button>
+              <div class="pd-drs-side">
+                <button type="button" class="pd-drs-sw" id="pdDrsSw" role="switch" aria-checked="false" aria-label="DRS BOOST" onclick="pdDrsToggle()"><span>OFF</span></button>
+                <div class="pd-drs-cap" id="pdDrsCap"></div>
+                <div class="pd-drs-chips" id="pdDrsChips"></div>
+              </div>
             </div>
           </div>
 
@@ -608,6 +634,9 @@
           <div class="pd-sec cm-sec"><span>THE PADDOCK PICKS</span><em id="cmPicksNote"></em></div>
           <div class="pd-grid cm-grid" id="cmGrid"></div>
 
+          <!-- แชร์สรุปผลสนาม (เฉพาะสนามที่ประกาศผลแล้ว) -->
+          <button type="button" class="rc-share-btn" id="cmShareBtn" style="display: none;" onclick="openRaceShareFromCommunity()"><i class="fa-solid fa-share-nodes"></i> SHARE RACE RECAP</button>
+
           <div id="cmFlWrap">
             <div class="pd-sec cm-sec"><span><i class="fa-solid fa-bolt"></i> FASTEST LAP</span><em id="cmFlNote"></em></div>
             <div class="pd-fl cm-fl" id="cmFl"></div>
@@ -649,75 +678,71 @@
   </div>
 <!-- F1 Driver Hero Modal (สไตล์ Editorial Stack ไร้กรอบ) -->
 <div class="modal fade" id="driverHeroModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-fullscreen">
-    <div class="modal-content border-0 hero-modal-content" id="heroBgColor">
-      
-      <!-- Header (โลโก้ F1 & ปุ่มปิด) -->
-      <div class="modal-header border-0 position-absolute top-0 w-100 z-3 px-4 pt-4">
-        <img src="https://upload.wikimedia.org/wikipedia/commons/3/33/F1.svg" alt="F1" style="height: 20px;">
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content border-0 dh-content" id="heroBgColor">
+      <button type="button" class="dh-close" data-bs-dismiss="modal" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 
-      <!-- Main Content -->
-      <div class="modal-body p-0 position-relative d-flex flex-column justify-content-end overflow-auto" style="z-index: 1;">
-        
-        <!-- ข้อมูลนักแข่ง (ชื่อ & ทีม) วางชิดซ้ายด้านบน (อยู่ด้านหลังรูป) -->
-        <div class="position-absolute top-0 start-0 w-100 px-4 z-0" style="margin-top: 80px;">
-          <div class="d-flex align-items-center gap-2 mb-1">
-            <img id="heroTeamLogo" src="" alt="Team" class="hero-team-icon">
-            <span class="text-white-50 small text-uppercase fw-bold" id="heroTeamName">Team</span>
+      <div class="modal-body p-0 dh-body" id="dhBody">
+        <!-- พื้นหลัง: แสง 2 สีของทีม (ลอยเคลื่อนไหว) + รูปนักแข่ง -->
+        <div class="dh-stage" aria-hidden="true">
+          <div class="dh-aura dh-aura-1"></div>
+          <div class="dh-aura dh-aura-2"></div>
+          <img id="heroDriverImg" class="dh-photo" src="" alt="">
+          <div class="dh-stage-fade"></div>
+        </div>
+
+        <div class="dh-in">
+          <div class="dh-fn" id="heroDriverFirstName"></div>
+          <div class="dh-ln" id="heroDriverLastName"></div>
+
+          <!-- ปุ่มเลือกช่วงเวลา + เมนูเลื่อนลงแบบ iPhone -->
+          <div class="dh-range">
+            <button type="button" class="dh-range-btn" id="dhRangeBtn" onclick="dhToggleMenu(event)" aria-haspopup="true" aria-expanded="false">
+              <span id="dhRangeLbl">Season</span>
+              <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 4.5 6 2l2.5 2.5M3.5 7.5 6 10l2.5-2.5"/></svg>
+            </button>
+            <div class="dh-menu" id="dhMenu" role="menu"></div>
           </div>
-          <h1 class="hero-driver-title text-white m-0" id="heroDriverFirstName">FIRST</h1>
-          <h1 class="hero-driver-title text-white m-0 fw-bold" id="heroDriverLastName">LAST</h1>
-        </div>
 
-        <!-- รูปนักแข่ง & เอฟเฟกต์กระจกเบลอ (อยู่ด้านหน้าตัวหนังสือ) -->
-        <div class="hero-driver-photo-container" style="z-index: 2; pointer-events: none;">
-          <img id="heroDriverImg" src="" class="hero-driver-cutout" alt="Driver">
-          <div class="hero-photo-blur"></div>
-        </div>
+          <div class="dh-big"><b id="heroPos">–</b><span id="dhBig1Unit">POS</span></div>
+          <div class="dh-big"><b id="heroPoints">0</b><span>PTS</span></div>
 
-        <!-- 🎯 1. แผงสถิติแต้มและอันดับ (แสดงผลทั้งในหน้า Standings และหน้าทายผล) -->
-        <div id="heroStandardStats" class="hero-bottom-stats z-3 px-4 pb-3 position-relative w-100">
-          <div class="d-flex flex-column gap-2">
-            <div class="editorial-stat-block">
-              <div class="stat-label-mini">POINTS</div>
-              <div class="stat-value-massive text-gold">
-                <span id="heroPoints">0</span><span class="stat-unit">PTS</span>
+          <div class="dh-stats">
+            <div class="dh-st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg><div><b id="dhWins">–</b><small>Wins</small></div></div>
+            <div class="dh-st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg><div><b id="dhPodiums">–</b><small>Podiums</small></div></div>
+            <div class="dh-st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg><div><b id="dhPoles">–</b><small>Poles</small></div></div>
+          </div>
+
+          <!-- โหมดดูสถิติ: กราฟคะแนนรายสนาม + ข้อมูลนักแข่ง -->
+          <div id="heroStandardStats">
+            <div class="dh-chart" id="dhChart"></div>
+            <div class="dh-info" id="dhInfo"></div>
+          </div>
+
+          <!-- โหมดทายผล: กราฟฟอร์ม 7 สนามล่าสุด (แบบเดิม) -->
+          <div id="heroPredictSection" style="display: none;">
+            <div class="driver-radar-container">
+              <div class="d-flex justify-content-between align-items-center px-1 mb-1">
+                <h6 class="text-white m-0" style="font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: 1px; font-size: 0.82rem;">
+                  <i class="fa-solid fa-chart-line text-warning me-1"></i>LAST 7 RACES FORM
+                </h6>
+                <span id="driverTop4Summary" class="badge" style="background: rgba(237, 180, 11, 0.16); color: #EDB40B; border: 1px solid rgba(237, 180, 11, 0.35); font-family: 'Rajdhani', sans-serif; font-size: 0.7rem; letter-spacing: 0.5px;">TOP 4: -/7</span>
+              </div>
+              <div class="position-relative mx-auto" style="height: 195px; width: 100%;">
+                <canvas id="driverRadarChart"></canvas>
               </div>
             </div>
-            <div class="editorial-stat-block">
-              <div class="stat-label-mini">CHAMPIONSHIP</div>
-              <div class="stat-value-massive text-gradient-fade" id="heroPos">P1</div>
-            </div>
           </div>
         </div>
+      </div>
 
-        <!-- 🎯 2. พื้นที่กราฟ Radar และปุ่มเลือก (แสดงเฉพาะตอนกดมาจากหน้าทายผล อยู่ใน z-index สูงสุด) -->
-        <div id="heroPredictSection" class="z-3 px-4 pb-5 pt-2" style="display: none; position: relative;">
-          <div class="driver-radar-container mb-3">
-                        <div class="d-flex justify-content-between align-items-center px-1 mb-1">
-              <h6 class="text-white m-0" style="font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: 1px; font-size: 0.82rem;">
-                <i class="fa-solid fa-chart-line text-warning me-1"></i>LAST 7 RACES FORM
-              </h6>
-              <span id="driverTop4Summary" class="badge" style="background: rgba(237, 180, 11, 0.16); color: #EDB40B; border: 1px solid rgba(237, 180, 11, 0.35); font-family: 'Rajdhani', sans-serif; font-size: 0.7rem; letter-spacing: 0.5px;">
-                TOP 4: -/7
-              </span>
-            </div>
-            <div class="position-relative mx-auto" style="height: 195px; width: 100%;">
-              <canvas id="driverRadarChart"></canvas>
-            </div>
-
-          </div>
-
-          <div>
-            <button id="btnConfirmHeroPick" class="btn btn-warning fw-bold w-100 py-3 shadow" style="font-family: 'Rajdhani', sans-serif; font-size: 1.1rem; letter-spacing: 1px; border-radius: 8px;">
-              <i class="fa-solid fa-check-circle me-2"></i>SELECT FOR <span id="lblHeroSlot"></span>
-            </button>
-          </div>
-        </div>
-
-            </div>
+      <!-- ปุ่มเลือกนักแข่ง (เฉพาะโหมดทายผล) ลอยติดล่างจอ -->
+      <div class="dh-cta" id="dhCta">
+        <button id="btnConfirmHeroPick" class="btn btn-warning fw-bold w-100">
+          <i class="fa-solid fa-check-circle me-2"></i>SELECT FOR <span id="lblHeroSlot"></span>
+        </button>
+        <small>Swipe left / right to compare drivers</small>
+      </div>
     </div>
   </div>
 </div>
@@ -1132,7 +1157,7 @@
                       <select id="adP6" class="form-select admin-select driver-opt" onchange="syncAdminDriverSelects()"></select>
                     </div>
                   </div>
-                  <div class="col-12"><div class="small text-secondary">P5–P6 ใช้คิดคะแนน "คลาด 1–2 อันดับ" ของกติกาใหม่ (ฤดูกาล 2027) · ปุ่มดึงผลจริง API เติมให้อัตโนมัติ</div></div>
+                  <div class="col-12"><div class="small text-secondary">P5 ใช้คิดคะแนน "คลาด 1 อันดับ" ของ P4 ตามกติกาใหม่ (ฤดูกาล 2027) · ปุ่มดึงผลจริง API เติมให้อัตโนมัติ</div></div>
                 </div>
 
                 <div id="adminDupWarning" class="admin-dup-alert mb-3" style="display: none;">
@@ -1408,11 +1433,13 @@
   <script src="js/race-context.js"></script>
   <script src="js/home.js"></script>
   <script src="js/predict.js"></script>
+  <script src="js/drs.js"></script>
   <script src="js/driver-hero.js"></script>
   <script src="js/race-center.js"></script>
   <script src="js/race-intel.js"></script>
   <script src="js/standings.js"></script>
   <script src="js/community.js"></script>
+  <script src="js/recap.js"></script>
   <script src="js/news.js"></script>
   <script src="js/radio.js"></script>
   <script src="js/schedule.js"></script>

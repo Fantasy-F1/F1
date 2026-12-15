@@ -1,0 +1,553 @@
+/* css/base.css — พื้นฐานทั้งแอป: สี ฟอนต์ ฟอร์ม ปุ่ม toast skeleton splash PWA
+   ลำดับโหลดใน index.html สำคัญ: base → nav → home → schedule → predict → community → track → standings → hero → recap → admin → wide */
+
+:root { 
+  --f1-red: #e10600; 
+  --f1-dark-red: #9e0400; 
+  --f1-black: #0d0e12; 
+  --f1-surface-light: #20222b; 
+  --f1-border: rgba(255, 255, 255, 0.12); 
+  --gold: #f59e0b; 
+  --silver: #94a3b8; 
+  --bronze: #d97706; 
+}
+
+body { 
+  background-color: #0d0e12 !important; /* ⬅️ ใช้สีดำสนิทเป็นพื้นหลังหลัก เพื่อให้เชื่อมกับเงารูปปก 100% */
+  background-image: none !important; /* ⬅️ เอาภาพพื้นหลังสีแดงที่ทำให้เกิดรอยตัดออก */
+  color: #f1f5f9; 
+  font-family: 'Kanit', sans-serif; 
+  min-height: 100vh; 
+  padding-bottom: 140px !important; 
+}
+
+.f1-font { 
+  font-family: 'Titillium Web', sans-serif; 
+  text-transform: uppercase; 
+  letter-spacing: 0.5px; 
+}
+
+/* 1. โครงสร้างรูปปก (ไร้กรอบ ไร้รอยต่อ) */
+
+/* 2. เงาไล่ระดับด้านล่างรูปปก: เฟดเป็นสีดำสนิท #0d0e12 ที่ขอบล่างสุด ताकिกลืนกับพื้นที่ด้านล่าง 100% */
+
+/* 3. แถบคะแนนผู้เล่นด้านล่างรูปปก (ไร้กรอบ แต่สาดแสง Glow สีทีมจางๆ บนพื้นหลังดำ) */
+
+/* ⬅️ ถอดพื้นหลังและเส้นขอบของการ์ดหน้าหลักออกทั้งหมด ให้เชื่อมกับรูปปกแบบไร้รอยต่อ */
+.f1-card { 
+  background: transparent !important; 
+  backdrop-filter: none !important; 
+  -webkit-backdrop-filter: none !important; 
+  border: none !important; 
+  border-radius: 0 !important; 
+  box-shadow: none !important; 
+}
+
+/* ⬅️ คืนพื้นหลังกระจกฝ้าให้เฉพาะหน้าต่างป็อปอัป (Modal) เวลาเด้งขึ้นมาจะได้ไม่ใสทะลุ */
+.modal-content.f1-card {
+  background: linear-gradient(145deg, rgba(22, 24, 32, 0.96) 0%, rgba(10, 12, 16, 0.98) 100%) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9) !important;
+}
+
+.tab-pane-custom { 
+  animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
+}
+
+@keyframes fadeSlideUp { 
+  from { opacity: 0; transform: translateY(20px); } 
+  to { opacity: 1; transform: translateY(0); } 
+}
+
+/* ⬅️ เพิ่มคลาสนี้เข้าไปใหม่ เพื่อทำให้อันดับปัจจุบันเรืองแสงด้วย */
+#myCurrentRank {
+  color: var(--theme-color, #0dcaf0) !important;
+  text-shadow: 0 0 12px var(--theme-color, rgba(13, 202, 240, 0.5));
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.form-label { 
+  font-size: 0.8rem; 
+  font-weight: 600; 
+  color: #94a3b8; 
+  text-transform: uppercase; 
+}
+
+.form-select, .form-control { 
+  background-color: var(--f1-surface-light); 
+  border: 1px solid var(--f1-border); 
+  color: #fff; 
+  border-radius: 10px; 
+  padding: 10px 12px; 
+  font-size: 0.9rem; 
+}
+
+.form-select:focus, .form-control:focus { 
+  background-color: var(--f1-surface-light); 
+  color: #fff; 
+  border-color: var(--f1-red); 
+  box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.25); 
+}
+
+.form-select option { background-color: #1a1c24; color: #fff; }
+
+/* ปรับตำแหน่งข้อความ PIT WALL ให้อยู่ถูกที่หลังจากขยาย padding */
+
+/* อัปเดตสเตตัสสีไฟของกล่องนับเวลาถอยหลัง (ใช้ inset 0 3px 0 แทน border-top-color) */
+
+@keyframes blink { 
+  0%, 100% { opacity: 1; } 
+  50% { opacity: 0.3; } 
+}
+
+.pos-badge { 
+  width: 20px; 
+  height: 20px; 
+  display: inline-flex; 
+  align-items: center; 
+  justify-content: center; 
+  border-radius: 50%; 
+  font-size: 0.7rem; 
+  font-weight: 800; 
+  margin-right: 4px; 
+}
+
+.pos-1 { background: var(--gold); color: #000; } 
+.pos-2 { background: var(--silver); color: #000; } 
+.pos-3 { background: var(--bronze); color: #fff; } 
+.pos-4 { background: #475569; color: #fff; } 
+.pos-fl { background: #a855f7; color: #fff; }
+
+.btn-race { 
+  background: linear-gradient(135deg, var(--f1-red), var(--f1-dark-red)); 
+  border: none; 
+  color: #fff; 
+  font-weight: 700; 
+  padding: 12px; 
+  border-radius: 10px; 
+  box-shadow: 0 4px 15px rgba(225, 6, 0, 0.35); 
+}
+
+.btn-race:hover { background: linear-gradient(135deg, #ff1a14, var(--f1-red)); color: #fff; } 
+.btn-race:disabled { opacity: 0.6; cursor: not-allowed; }
+
+@keyframes weatherFloat { 
+  0% { transform: translateY(0px); } 
+  50% { transform: translateY(-3px); } 
+  100% { transform: translateY(0px); } 
+}
+
+.weather-icon-animated { 
+  display: inline-block; 
+  animation: weatherFloat 2.5s infinite ease-in-out; 
+}
+
+#f1ToastContainer { 
+  position: fixed; 
+  top: 20px; 
+  right: 20px; 
+  z-index: 9999; 
+  display: flex; 
+  flex-direction: column; 
+  gap: 10px; 
+  max-width: 320px; 
+  width: 100%; 
+  pointer-events: none; 
+}
+
+.f1-toast { 
+  background: rgba(18, 20, 28, 0.95); 
+  backdrop-filter: blur(12px); 
+  border-left: 4px solid var(--f1-red); 
+  border-top: 1px solid var(--f1-border); 
+  border-right: 1px solid var(--f1-border); 
+  border-bottom: 1px solid var(--f1-border); 
+  color: #fff; 
+  padding: 12px 16px; 
+  border-radius: 10px; 
+  box-shadow: 0 8px 25px rgba(0,0,0,0.6); 
+  font-size: 0.85rem; 
+  pointer-events: auto; 
+  animation: toastSlideIn 0.3s ease, toastFadeOut 0.3s ease 4.7s forwards; 
+  display: flex; 
+  align-items: center; 
+  gap: 10px; 
+}
+
+.f1-toast.success { border-left-color: #10b981; } 
+.f1-toast.error { border-left-color: #e10600; }
+
+@keyframes toastSlideIn { 
+  from { transform: translateX(100%); opacity: 0; } 
+  to { transform: translateX(0); opacity: 1; } 
+}
+
+@keyframes toastFadeOut { 
+  from { opacity: 1; } 
+  to { opacity: 0; transform: translateY(-10px); } 
+}
+
+@keyframes shimmer { 
+  0% { background-position: -200% 0; } 
+  100% { background-position: 200% 0; } 
+}
+
+.skeleton-shimmer { 
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.04) 75%); 
+  background-size: 200% 100%; 
+  animation: shimmer 1.5s infinite; 
+  border-radius: 6px; 
+  height: 18px; 
+}
+
+.secret-lock { opacity: 0.2; cursor: pointer; transition: opacity 0.2s; } 
+.secret-lock:hover { opacity: 0.7; }
+
+#globalLoader { 
+  position: fixed; 
+  inset: 0; 
+  z-index: 99999; 
+  background: var(--f1-black); 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  justify-content: center; 
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
+}
+
+#globalLoader.hidden { opacity: 0; visibility: hidden; }
+
+/* --- ปรับสีข้อความแนะนำในช่องกรอก (Placeholder) ให้เป็นสีขาวสว่าง --- */
+.form-control::placeholder { color: rgba(255, 255, 255, 0.75) !important; }
+.form-control::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.75) !important; }
+.form-control::-moz-placeholder { color: rgba(255, 255, 255, 0.75) !important; opacity: 1; }
+
+/* --- Sci-Fi Typography (ฟอนต์หัวข้อและชื่อผู้เล่น) --- */
+.driver-pick-name,
+#myPlayerName  {
+  font-family: 'Rajdhani', sans-serif !important;
+  letter-spacing: 1px; /* เพิ่มระยะห่างตัวอักษรนิดๆ ให้ดูสปอร์ตขึ้น */
+}
+
+.f1-font {
+  font-family: 'Rajdhani', sans-serif !important;
+  letter-spacing: 0.5px;
+}
+
+/* =========================================================
+   SKELETON LOADERS (แทนที่ Spinner หมุนๆ)
+   ========================================================= */
+.skeleton-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.skeleton-card {
+  background: rgba(26, 29, 38, 0.5); /* สีพื้นหลังการ์ดจางๆ */
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* เอฟเฟกต์แสงวิ่งพาดผ่าน (Shimmer) */
+.skeleton-card::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  transform: translateX(-100%);
+  animation: skeletonSweep 1.5s infinite;
+}
+
+.skeleton-avatar {
+  width: 45px; 
+  height: 45px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.skeleton-text-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeleton-line {
+  height: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+}
+.skeleton-line.w-75 { width: 75%; }
+.skeleton-line.w-50 { width: 50%; }
+
+.skeleton-score {
+  width: 40px; 
+  height: 24px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+}
+
+@keyframes skeletonSweep {
+  100% { transform: translateX(100%); }
+}
+/* --- หัวข้อสไตล์ F1 Official (มีขีดแดงด้านซ้าย) --- */
+.section-header-f1 {
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--f1-red, #e10600); /* ดึงสีแดง F1 มาใช้ */
+  background: transparent;
+  line-height: 1.2;
+}
+/* ==========================================
+   BROADCAST HUD HERO BANNER (COMPLETE SET)
+   ========================================== */
+
+/* 3. ชื่อหลัก F1 PREDICTOR (ปรับขนาดให้เล็กลง) */
+
+/* 4. จุดไฟบอกสถานะสีแดงกะพริบ (Live Indicator) */
+
+@keyframes hudBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.2; transform: scale(0.85); }
+}
+
+/* =========================================================
+   🏎️ F1 OFFICIAL DESIGN SYSTEM UPGRADE (FORMULA1.COM STYLE)
+   ========================================================= */
+
+/* 1. เอกลักษณ์เส้นขอบคู่และมุมตัดเฉียง 45 องศา (F1 Corner-Cut) สำหรับหัวข้อหลัก */
+.section-header-f1 {
+  position: relative;
+  font-family: 'Titillium Web', sans-serif !important;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-style: italic;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  padding: 6px 14px 6px 12px;
+  border-left: 4px solid var(--f1-red, #e10600);
+  border-top: 2px solid rgba(225, 6, 0, 0.45);
+  border-right: 2px solid rgba(225, 6, 0, 0.45);
+  border-top-right-radius: 12px;
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.14) 0%, transparent 80%);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 2. ปรับปุ่ม SUBMIT PREDICTION ให้มีมุมเฉียงและเอฟเฟกต์ Speed-Sweep */
+.btn-race {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e10600 0%, #9e0400 100%) !important;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  border-radius: 4px !important;
+  letter-spacing: 1.5px;
+  font-style: italic;
+  text-transform: uppercase;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-race::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+  transform: skewX(-25deg);
+  transition: left 0.6s ease;
+}
+
+.btn-race:hover::after {
+  left: 150%;
+}
+
+/* 3. Quick Telemetry Chips สำหรับ Pit Wall Radio */
+.pit-wall-quick-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 15px;
+  background: rgba(10, 12, 16, 0.95);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  scrollbar-width: none;
+}
+.pit-wall-quick-chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* ========================================== */
+/* 🔘 QUICK PROMPTS CHIPS (PIT WALL RADIO)   */
+/* ========================================== */
+.pit-wall-quick-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 15px;
+  background: rgba(10, 12, 16, 0.75);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  scrollbar-width: none;
+}
+.pit-wall-quick-chips::-webkit-scrollbar { 
+  display: none; 
+}
+.radio-chip-btn {
+  background: rgba(255, 40, 0, 0.12);
+  border: 1px solid rgba(255, 40, 0, 0.35);
+  color: #f8fafc;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.75rem;
+  padding: 6px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+.radio-chip-btn:hover, .radio-chip-btn:active {
+  background: #ff2800;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 40, 0, 0.4);
+  transform: translateY(-1px);
+}
+/* =========================================================
+   ✨ SENIOR UI/UX POLISH & RESPONSIVE FIXES (v6)
+   ========================================================= */
+
+/* จัดกึ่งกลางหน้าโหลดเริ่มต้นให้พอดีกับกรอบมือถือ */
+#globalLoader.skeleton-wrapper {
+  padding: 24px 16px !important;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+/* เพิ่ม Micro-interaction ตอนกดการ์ดบนหน้าจอสัมผัส */
+.driver-pick-btn:active {
+  transform: scale(0.98) !important;
+}
+
+/* =========================================================
+   🔍 เปิดให้ซูมหน้าจอได้ (Accessibility)
+   - iPhone จะซูมเองตอนแตะช่องกรอกที่ตัวอักษรเล็กกว่า 16px จึงปรับช่องเหล่านี้เป็น 16px บนจอสัมผัส
+   - ปุ่ม/ลิงก์ไม่ซูมตอนแตะสองครั้งเร็วๆ (ยังซูมด้วยสองนิ้วได้ตามปกติ)
+   ========================================================= */
+@media (hover: none) and (pointer: coarse) {
+  #regName,
+  #adminPin,
+  #adminModal input:not([type="checkbox"]):not([type="radio"]),
+  #adminModal select {
+    font-size: 16px !important;
+  }
+}
+button, a, select, label, [onclick] {
+  touch-action: manipulation;
+}
+
+/* ====================================================================
+   📲 PWA: แบนเนอร์ติดตั้งแอป + วิธีติดตั้ง
+   ==================================================================== */
+.ins-banner {
+  display: flex; align-items: center; gap: 10px;
+  margin: 6px 16px 14px; padding: 10px 10px 10px 12px;
+  background: linear-gradient(100deg, rgba(225,6,0,.22), rgba(20,21,27,.92) 60%);
+  border: 1px solid rgba(225,6,0,.45); border-radius: 14px;
+  position: relative; z-index: 5;
+}
+.ins-banner.d-none { display: none; }
+.ins-icon {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px;
+  display: grid; place-items: center; background: #e10600; color: #fff; font-size: 1.05rem;
+}
+.ins-text { flex: 1; min-width: 0; line-height: 1.25; }
+.ins-text b { display: block; color: #fff; font-size: .9rem; font-weight: 700; }
+.ins-text span { display: block; color: rgba(255,255,255,.65); font-size: .72rem; }
+.ins-btn {
+  border: 0; border-radius: 999px; padding: 7px 14px;
+  background: #fff; color: #0d0e12; font-weight: 700; font-size: .8rem; font-family: inherit;
+}
+.ins-close {
+  border: 0; background: transparent; color: rgba(255,255,255,.55);
+  font-size: 1.4rem; line-height: 1; padding: 0 4px;
+}
+.ins-guide {
+  position: fixed; inset: 0; z-index: 3000; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.ins-guide.show { opacity: 1; pointer-events: auto; }
+.ins-sheet {
+  width: 100%; max-width: 540px; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  background: #15161c; border-top: 2px solid #e10600; border-radius: 20px 20px 0 0;
+  transform: translateY(30px); transition: transform .25s;
+}
+.ins-guide.show .ins-sheet { transform: none; }
+.ins-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.ins-sheet-head b { color: #fff; font-size: 1.05rem; }
+.ins-steps { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.ins-steps li {
+  display: flex; gap: 12px; align-items: flex-start; color: rgba(255,255,255,.85); font-size: .9rem;
+  background: rgba(255,255,255,.04); border-radius: 12px; padding: 10px 12px;
+}
+.ins-steps li i { color: #4da3ff; }
+.ins-n {
+  flex: 0 0 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: #e10600; color: #fff; font-weight: 700; font-size: .8rem;
+}
+.ins-ok {
+  width: 100%; border: 0; border-radius: 12px; padding: 12px;
+  background: #e10600; color: #fff; font-weight: 700; font-family: inherit;
+}
+
+/* ====================================================================
+   🏁 SPLASH: หน้าโหลดตอนเข้าแอป (สุ่มรถ 4 ทีม)
+   ==================================================================== */
+#appSplash {
+  position: fixed; inset: 0; z-index: 2147483000; background: #000;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity .55s ease, visibility .55s;
+}
+#appSplash img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+  opacity: 0; transform: translateY(6%);
+  animation: splashDriveIn .9s cubic-bezier(.2,.8,.2,1) .05s forwards;
+}
+#appSplash.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+#appSplash.is-done img { transform: translateY(-14%); transition: transform .55s ease-in; }
+.splash-dots {
+  position: absolute; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; gap: 8px;
+}
+.splash-dots span {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--splash-color, #e10600);
+  opacity: .25; animation: splashDot 1s ease-in-out infinite;
+}
+.splash-dots span:nth-child(2) { animation-delay: .15s; }
+.splash-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes splashDriveIn { to { opacity: 1; transform: none; } }
+@keyframes splashDot { 50% { opacity: 1; transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  #appSplash img { animation: none; opacity: 1; transform: none; }
+}
+/* เลขรถสไตล์ประจำตัวนักแข่ง: ใช้รูปเป็น mask สีตาม color ของกล่องที่ครอบ */
+.dnum { display: inline-block; height: 0.82em; max-width: 2.6em; vertical-align: -0.04em; background-color: currentColor; -webkit-mask: var(--dnum-src) center / contain no-repeat; mask: var(--dnum-src) center / contain no-repeat; }
+.th-h2h-num .dnum { height: 0.9em; }
+/* เลขกว้าง (เช่น 30, 44) ย่อให้พอดีช่องไอคอน ไม่ทับข้อความ */
+.dh-row .ic .dnum, .bb-th-row-lead .dnum { max-width: 52px; }

@@ -1,0 +1,610 @@
+/* css/predict.css — หน้าทายผล: ช่อง P1–P4 หน้าเลือกนักแข่ง Fastest Lap DRS BOOST
+   ลำดับโหลดใน index.html สำคัญ: base → nav → home → schedule → predict → community → track → standings → hero → recap → admin → wide */
+
+/* --- สไตล์กรอบแสดงรูปสนามในหน้าทายผล --- */
+
+/* เลเยอร์ไล่เฉดสีดำสนิท #000000 รอบด้าน ให้ภาพปกสนามละลายกลืนไปกับพื้นหลัง Pure OLED Black */
+
+/* --- นำคลาส CSS ใหม่ 3 ตัวนี้ แปะต่อท้ายด้านล่างได้เลยครับ --- */
+
+/* --- Driver Card UI --- */
+
+/* --- สถานะเมื่อเลือกนักแข่งแล้ว (การ์ดเรืองแสง) --- */
+
+/* แสง Backlight สาดเบาๆ จากมุมขวาล่างไปด้านหลังนักแข่ง */
+
+/* --- Bottom Sheet Modal --- */
+.bottom-sheet-modal .modal-dialog-bottom {
+  display: flex;
+  align-items: flex-end;
+  min-height: 100%;
+  margin: 0 auto;
+  max-width: 540px;
+}
+.bottom-sheet-modal .modal-content {
+  border-radius: 20px 20px 0 0;
+  background: #11131a !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-bottom: none !important;
+  animation: slideUpModal 0.3s ease-out;
+  width: 100%;
+}
+@keyframes slideUpModal { 
+  from { transform: translateY(100%); } 
+  to { transform: translateY(0); } 
+}
+.driver-list-grid { 
+  display: grid; 
+  grid-template-columns: 1fr 1fr; 
+  gap: 8px; 
+}
+.driver-pick-btn {
+  background: rgba(26, 29, 38, 0.85);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-left: 4px solid var(--team-color, #555);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  min-height: 65px;
+  transition: all 0.15s ease;
+}
+.driver-pick-btn:hover { 
+  background: rgba(40, 45, 60, 0.95); 
+  transform: translateY(-1px);
+}
+.driver-pick-name { 
+  font-size: 0.82rem; 
+  font-weight: 700; 
+  color: #fff; 
+  position: relative; 
+  z-index: 2; 
+  line-height: 1.15; 
+  max-width: 75%;
+}
+.driver-pick-team { 
+  font-size: 0.62rem; 
+  color: #94a3b8; 
+  position: relative; 
+  z-index: 2; 
+  margin-top: 2px;
+}
+.driver-pick-img { 
+  position: absolute; 
+  right: -5px; 
+  bottom: 0; 
+  height: 58px; 
+  width: 50px; 
+  object-fit: cover; 
+  object-position: top; 
+  opacity: 0.85; 
+  z-index: 1; 
+}
+.text-purple { color: #a855f7 !important; }
+/* --- โลโก้ทีมใต้ชื่อนักแข่ง (ขนาดเล็ก แสดงสีเต็ม) --- */
+
+/* ดันข้อความชื่อและทีมให้ลอยขึ้นมาอยู่เหนือลายน้ำ */
+/* --- ปุ่มการ์ดนักแข่ง --- */
+.driver-pick-btn {
+  background: rgba(20, 20, 25, 0.6); 
+  border: none; 
+  border-radius: 4px; 
+  padding: 16px 15px 16px 105px !important; /* เพิ่มพื้นที่ด้านซ้ายให้รูปใหญ่ขึ้น */
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; 
+  text-align: left;
+  min-height: 95px; /* บังคับความสูงของการ์ดให้มีพื้นที่รับรูป */
+}
+
+.driver-pick-btn::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%); 
+  width: 75%; 
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--team-color, #fff) 50%, transparent 100%);
+  box-shadow: 0 -2px 10px var(--team-color, rgba(255,255,255,0.4));
+  z-index: 2;
+}
+
+/* จัดการนักแข่งที่เลือกไปแล้วให้ลอยขึ้น และเรืองแสงเป็นสีประจำทีม */
+.driver-pick-btn.already-selected {
+  background: rgba(25, 28, 35, 0.95); /* พื้นหลังเข้มขึ้นนิดนึงเพื่อให้ไฟเรืองแสงเด่นชัด */
+  opacity: 1; 
+  transform: translateY(-4px); 
+  border: 1px solid var(--team-color, #fff); /* ตีเส้นขอบเป็นสีประจำทีม */
+  
+  /* สร้างมิติเงาดำรองพื้น + แสงเรือง (Glow) สีทีมทั้งด้านนอกและด้านใน */
+  box-shadow: 
+    0 8px 15px rgba(0, 0, 0, 0.8), /* เงาดำให้การ์ดดูลอย */
+    0 0 15px var(--team-color, rgba(255, 255, 255, 0.3)), /* แสงเรืองขอบนอก */
+    inset 0 0 20px var(--team-color, rgba(255, 255, 255, 0.2)); /* แสงเรืองขอบใน */
+}
+
+/* --- รูปนักแข่ง (ขยายซูมให้ใหญ่เกือบชนขอบ) --- */
+.driver-pick-img {
+  position: absolute;
+  top: 50%;
+  left: 10px; /* ขยับชิดซ้าย */
+  /* ใช้ scale(1.1) เพื่อซูมขยายรูปให้ใหญ่ขึ้นเอาชนะขอบใสของไฟล์ PNG */
+  transform: translateY(-50%) scale(1.3); 
+  height: 90%; 
+  width: 85px; 
+  object-fit: contain;
+  z-index: 1;
+}
+
+/* --- ป้ายบอกตำแหน่ง (ดันชิดมุมขวาบนมากขึ้น) --- */
+.driver-pick-badges {
+  position: absolute;
+  top: 6px; /* ขยับขึ้นไปชิดขอบบน */
+  right: 6px; /* ขยับไปชิดขวาให้สุด */
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 3px;
+  z-index: 5;
+  align-items: center;
+}
+/* --- ปรับขนาดป้ายให้เล็กลง ไม่เกะกะ --- */
+.pick-badge {
+  font-size: 0.45rem; /* ลดขนาดตัวอักษรลง */
+  font-weight: 800;
+  padding: 1px 4px; /* ลดความหนาของกรอบ */
+  border-radius: 2px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.6); /* ลดเงาให้บางลง */
+  font-family: 'Titillium Web', sans-serif;
+  line-height: 1.2;
+}
+
+.pick-badge.p1 { color: #000; background: var(--gold); border: 1px solid #000; text-shadow: none; }
+.pick-badge.p2 { color: #000; background: var(--silver); border: 1px solid #000; text-shadow: none; }
+.pick-badge.p3 { color: #fff; background: var(--bronze); border: 1px solid rgba(255,255,255,0.3); }
+.pick-badge.p4 { color: #fff; background: #475569; border: 1px solid rgba(255,255,255,0.2); }
+.pick-badge.pfl { color: #fff; background: #a855f7; border: 1px solid rgba(255,255,255,0.2); }
+
+/* โลโก้ทีมขนาดเล็กท้ายชื่อทีม */
+.driver-pick-team-logo {
+  height: 12px;
+  margin-left: 6px;
+  vertical-align: middle;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+}
+/* --- กรอบช่องว่างแบบ Telemetry HUD (ทำงานเฉพาะตอนที่ยังไม่ได้เลือกนักแข่ง) --- */
+
+/* --- ไอคอนเป้าเล็ง (ปรับให้สว่างขึ้น) --- */
+
+/* --- ข้อความ AWAITING INPUT ฟอนต์ดิจิทัล --- */
+
+/* --- เซอร์เซอร์กะพริบ --- */
+.blink-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  color: #e10600; /* เปลี่ยนขีดกะพริบเป็นสีแดง F1 ให้เด่นขึ้น */
+  font-weight: bold;
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* =========================================================
+   🏁 PREDICTION FORM v2: หัวสนาม + กริดสตาร์ท + Fastest Lap + สรุปผล
+   ========================================================= */
+#tab-pred { --pd-color: #e10600; }
+.pd-page {
+  --pd-color: #e10600;
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding: 4px 16px 24px;
+  font-family: 'Inter', 'Kanit', sans-serif;
+  color: #fff;
+  min-height: calc(100dvh - 150px);
+  overflow: clip;
+}
+/* แสงสีประจำสนาม 3 ดวง ลอยไปมา (เหมือนหน้า TELEMETRY แต่ยาวลงมาถึงช่องเลือกนักแข่ง) */
+.pd-aura {
+  position: absolute;
+  left: -20%; right: -20%; top: -40px; bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 70%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 70%, transparent 100%);
+}
+.pd-aura::before,
+.pd-aura::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+.pd-aura::before {
+  background:
+    radial-gradient(48% 18% at 18% 16%, color-mix(in srgb, var(--pd-color) 85%, transparent) 0%, transparent 70%),
+    radial-gradient(42% 16% at 22% 66%, color-mix(in srgb, var(--pd-color) 60%, transparent) 0%, transparent 72%);
+  animation: wtAuraA 13s ease-in-out infinite alternate;
+}
+.pd-aura::after {
+  background:
+    radial-gradient(40% 16% at 86% 22%, color-mix(in srgb, var(--pd-color) 55%, transparent) 0%, transparent 72%),
+    radial-gradient(40% 16% at 84% 46%, color-mix(in srgb, var(--pd-color) 45%, transparent) 0%, transparent 72%);
+  animation: wtAuraB 17s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-aura::before, .pd-aura::after { animation: none; }
+}
+
+.pd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pd-title { font-size: 1.3rem !important; white-space: nowrap; }
+.pd-title::before {
+  content: "";
+  width: 3px; height: 1.1em;
+  background: #e10600;
+  margin-right: 6px;
+  border-radius: 1px;
+}
+.pd-head .rcx-link { min-width: 0; }
+
+.pd-hero { position: relative; min-height: 250px; padding-top: 4px; }
+.pd-round-row { display: flex; align-items: center; gap: 10px; }
+.pd-hero .wt-gp { font-size: 2.15rem; position: relative; z-index: 2; max-width: 80%; }
+.pd-hero .wt-circuit { color: color-mix(in srgb, var(--pd-color) 75%, #fff 25%); font-size: 1.2rem; position: relative; z-index: 2; max-width: 70%; }
+.pd-hero .wt-dates { position: relative; z-index: 2; }
+.pd-track3d {
+  position: absolute;
+  right: -14px;
+  top: 40px;
+  width: 50%;
+  max-width: 260px;
+  z-index: 1;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+.pd-status {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pd-status:empty { display: none; }
+.pd-status .pd-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+.pd-status.is-open { background: rgba(22, 163, 74, 0.18); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
+.pd-status.is-submitted { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(125, 211, 252, 0.35); }
+.pd-status.is-closed { background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.2); }
+.pd-status.is-upcoming { background: rgba(245, 197, 24, 0.12); color: #f5c518; border: 1px solid rgba(245, 197, 24, 0.3); }
+
+/* นับถอยหลังตัวเลขดิจิทัล ไม่มีกล่อง */
+.pd-countdown { position: relative; z-index: 2; margin-top: 30px; }
+.pd-cd { display: flex; gap: 18px; }
+.pd-cd > div { display: flex; flex-direction: column; align-items: center; min-width: 50px; }
+.pd-cd b {
+  font-family: 'Doto', 'Share Tech Mono', monospace;
+  font-weight: 900;
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: 1px;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+}
+.pd-cd span { font-size: 0.68rem; font-weight: 600; letter-spacing: 1px; color: rgba(255, 255, 255, 0.6); margin-top: 4px; }
+.pd-countdown.status-warning .pd-cd b { color: #fbbf24; }
+.pd-countdown.status-critical .pd-cd b { color: #f87171; animation: blink 1s step-end infinite; }
+.pd-cd-msg { font-size: 0.85rem; font-weight: 700; color: #e2e8f0; padding: 6px 0; }
+.pd-countdown.status-closed .pd-cd-msg { color: #fca5a5; }
+.pd-saved-time { position: relative; z-index: 2; font-size: 0.72rem; color: #7dd3fc; margin-top: 10px; }
+.pd-saved-time:empty { display: none; }
+
+/* แท็บ Sprint / Grand Prix */
+.pd-tabs {
+  display: flex;
+  margin: 0 0 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.pd-tab {
+  flex: 1;
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 1.5px;
+  padding: 10px 0;
+  position: relative;
+  min-height: 44px;
+}
+.pd-tab small { font-family: 'Inter', sans-serif; font-size: 0.68rem; font-weight: 700; margin-left: 6px; color: #f5c518; letter-spacing: 0; }
+.pd-tab small.done { color: #4ade80; }
+.pd-tab.on { color: #fff; }
+.pd-tab.on::after {
+  content: "";
+  position: absolute;
+  left: 22%; right: 22%; bottom: -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--pd-color);
+}
+
+.pd-sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 20px 0 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+}
+.pd-sec i.fa-trophy { color: #f5c518; margin-right: 4px; }
+.pd-sec i.fa-bolt { color: #a855f7; margin-right: 4px; }
+.pd-copy {
+  background: none;
+  border: 1px solid rgba(245, 197, 24, 0.5);
+  color: #f5c518;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 30px;
+}
+
+/* กริดสตาร์ท: P2 / P4 ต่ำลงมา */
+.pd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  row-gap: 6px;
+  padding-bottom: 56px;
+}
+.pd-slot { position: relative; padding: 4px 0 0 34px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.pd-slot:nth-child(even) { transform: translateY(56px); }
+.pd-slot:active .pd-frame { transform: scale(0.98); }
+.pd-slot-lbl {
+  position: absolute;
+  left: 0; top: 0;
+  font-family: 'Titillium Web', sans-serif;
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.pd-frame {
+  position: relative;
+  height: 262px;
+  max-width: 150px;
+  transition: transform 0.15s ease;
+}
+/* มุมกรอบแบบวงเล็บบน / ล่าง */
+.pd-frame::before,
+.pd-frame::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 26px;
+  border: 3px solid #fff;
+  z-index: 3;
+  pointer-events: none;
+}
+.pd-frame::before { top: 0; border-bottom: 0; }
+.pd-frame::after { bottom: 0; border-top: 0; }
+.pd-slot.filled .pd-frame::before,
+.pd-slot.filled .pd-frame::after { border-color: var(--team-color, #fff); }
+.pd-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
+.pd-car {
+  /* วางกึ่งกลางระหว่างขอบกรอบบนและล่าง */
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  height: 196px;
+  width: auto;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+}
+.pd-await {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.56rem;
+  letter-spacing: 1.5px;
+  color: rgba(255, 255, 255, 0.7);
+  position: absolute;
+  left: 0; right: 0; bottom: 7px;
+  text-align: center;
+  white-space: nowrap;
+}
+.pd-filled {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team-color, #444) 75%, #000) 0%, color-mix(in srgb, var(--team-color, #444) 30%, #000) 55%, rgba(0, 0, 0, 0.9) 100%);
+}
+.pd-photo {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  height: 210px;
+  width: auto;
+  transform: translateX(-50%);
+  object-fit: contain;
+}
+.pd-logo {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 26px; height: 26px;
+  object-fit: contain;
+  z-index: 2;
+}
+.pd-info {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 28px 8px 8px;
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 45%);
+  z-index: 2;
+  line-height: 1.1;
+}
+.pd-first { font-size: 0.62rem; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-name { font-family: 'Titillium Web', sans-serif; font-weight: 900; font-size: 0.95rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-team { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.5px; color: color-mix(in srgb, var(--team-color, #fff) 70%, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Fastest Lap: รถหันซ้าย + เส้นความเร็วสีทีม */
+.pd-fl {
+  position: relative;
+  height: 150px;
+  margin: 0 -16px;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.pd-fl-empty { position: absolute; inset: 0; }
+/* เส้นความเร็วพุ่งออกจากยางหลัง 5 เส้น: เริ่มใต้ยางหลัง (รถวางทับ) กว้างเท่าระยะยางซ้าย-ขวา ไม่ล้นขอบยาง
+   สีไล่จากเทาเข้มที่ยาง → สีประจำทีมสว่างสุดที่ปลายขวา (ตามภาพตัวอย่าง) */
+.pd-fl-trail {
+  position: absolute;
+  left: 198px; right: 0;
+  top: 50%;
+  height: 72px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg,
+    rgba(70, 70, 70, 0.9) 0%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 35%, #555) 22%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 75%, #222) 55%,
+    var(--trail-color, #27f4d2) 85%,
+    color-mix(in srgb, var(--trail-color, #27f4d2) 80%, #fff) 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0 8px, transparent 8px 16px);
+          mask-image: linear-gradient(180deg, #000 0 8px, transparent 8px 16px);
+  -webkit-mask-size: 100% 16px;
+          mask-size: 100% 16px;
+  -webkit-mask-repeat: repeat-y;
+          mask-repeat: repeat-y;
+}
+/* รถยาว 210px หมุนให้หัวชี้ซ้าย: จุดกลางอยู่ที่ 135px → หัวรถห่างขอบจอ 30px
+   (ยางหลังอยู่ราว 198–220px, ระยะยางซ้าย–ขวา ~72px = 5 เส้น x 8px + ช่องว่าง 4 x 8px) */
+.pd-fl-car {
+  position: absolute;
+  left: 135px;
+  top: 50%;
+  height: 210px;
+  width: auto;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+}
+.pd-fl .pd-await { position: absolute; left: auto; right: 16px; bottom: 6px; padding: 0; text-align: right; }
+.pd-fl-filled {
+  position: absolute;
+  inset: 0 16px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--team-color, #a855f7) 60%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team-color, #a855f7) 55%, #000) 0%, #050505 85%);
+}
+.pd-fl-filled .pd-info { right: auto; top: 0; bottom: auto; background: none; padding: 18px 16px; }
+.pd-fl-filled .pd-name { font-size: 1.35rem; }
+.pd-fl-filled .pd-first { font-size: 0.75rem; }
+.pd-fl-filled .pd-team { font-size: 0.7rem; margin-top: 2px; }
+.pd-fl-filled .pd-logo { top: auto; right: auto; left: 16px; bottom: 14px; width: 30px; height: 30px; }
+.pd-fl-filled .pd-photo { left: auto; right: 8px; bottom: 0; height: 124px; transform: none; }
+
+/* ปุ่มส่งอยู่ท้ายฟอร์มตามปกติ ไม่ลอยทับเนื้อหา */
+.pd-submit-bar { margin-top: 18px; }
+
+/* หน้าเลือกนักแข่ง: ช่องค้นหา + หัวทีม */
+.pd-search-wrap {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: -8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin: -8px -8px 4px;
+  background: #0b0b0f;
+}
+.pd-search-wrap i { color: rgba(255, 255, 255, 0.45); font-size: 0.85rem; }
+.pd-search {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 16px;
+  padding: 8px 12px;
+  outline: none;
+}
+.pd-search:focus { border-color: rgba(255, 255, 255, 0.35); }
+.pd-team-hd {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 2px 0;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--team-color);
+}
+.pd-team-hd::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--team-color); }
+/* hero สั้นลงเมื่อไม่มีตัวนับถอยหลัง (สนามปิด / ยังไม่เปิด) */
+.pd-hero:has(> .pd-countdown.status-closed),
+.pd-hero:has(> .pd-countdown[style*="none"]) { min-height: 190px; }
+
+/* =========================================================
+   🟢 DRS BOOST (หน้าทาย): พวงมาลัย F1 + สวิตช์ · ไม่มีกรอบ
+   ========================================================= */
+.pd-drs { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.pd-drs-wheel { position: relative; flex: none; width: 46%; max-width: 230px; padding: 0; border: 0; background: none; container-type: inline-size; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pd-drs-wheel img { display: block; width: 100%; height: auto; filter: brightness(0.62) saturate(0.55); transition: filter 0.35s; }
+.pd-drs-scr { position: absolute; left: 33.7%; top: 11.8%; width: 32.7%; height: 28.8%; display: flex; align-items: center; justify-content: center; gap: 3%; overflow: hidden; border-radius: 2px; }
+.pd-drs-scr b { position: relative; font: italic 900 11.5cqw/1 'Titillium Web', sans-serif; letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1px #5a5a62; transition: color 0.3s, text-shadow 0.3s; }
+.pd-drs-scr em { font: italic 900 5cqw/1 'Titillium Web', sans-serif; color: #5a5a62; align-self: center; margin-top: 2%; }
+.pd-drs-leds { position: absolute; left: 34.3%; top: 6.4%; width: 31.8%; display: flex; justify-content: space-between; pointer-events: none; }
+.pd-drs-leds i { width: 4.6%; aspect-ratio: 1; border-radius: 50%; background: #141418; box-shadow: inset 0 0 0 1px #2e2e35; transition: opacity 0.3s; }
+.pd-drs-side { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.pd-drs-sw { position: relative; width: 60px; height: 26px; border-radius: 14px; border: 1px solid #3a3a40; background: #1e1e23; padding: 0 8px 0 0; display: flex; align-items: center; justify-content: flex-end; font: 700 0.5rem 'Kanit', sans-serif; letter-spacing: 1px; color: #777; transition: background 0.25s; }
+.pd-drs-sw::before { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #666; transition: left 0.25s, background 0.25s; }
+.pd-drs-sw:disabled { opacity: 0.5; }
+.pd-drs-cap { font: 300 0.66rem/1.4 'Kanit', sans-serif; color: #999; }
+.pd-drs-cap b { display: block; font-weight: 600; font-size: 0.74rem; color: #ddd; letter-spacing: 0.5px; }
+.pd-drs-chips { display: flex; align-items: center; justify-content: center; gap: 5px; font: 600 0.6rem 'Kanit', sans-serif; color: #888; flex-wrap: wrap; }
+.pd-drs-chips i { display: block; width: 13px; height: 18px; border-radius: 3px; border: 1px solid #444; background: #1d1d22; }
+.pd-drs-chips i.ok { border: 0; background: linear-gradient(160deg, #5dffa6, #00a152); }
+.pd-drs-chips i.used { border: 1px dashed #00e676; background: rgba(0, 230, 118, 0.12); }
+.pd-drs-chips i.gone { opacity: 0.35; }
+.pd-drs-chips i.cur { outline: 1px solid rgba(255, 255, 255, 0.5); outline-offset: 2px; }
+.pd-drs-chips span { margin-left: 3px; }
+.pd-drs.is-on .pd-drs-wheel img { filter: none; }
+.pd-drs.is-on .pd-drs-scr b { color: #00e676; -webkit-text-stroke: 0; text-shadow: 0 0 3cqw rgba(0, 230, 118, 0.6); }
+.pd-drs.is-on .pd-drs-scr b::before { content: ''; position: absolute; right: 100%; top: 28%; width: 45%; height: 44%; margin-right: 2px; background: repeating-linear-gradient(180deg, #00e676 0 1.5px, transparent 1.5px 5px); -webkit-mask: linear-gradient(90deg, transparent, #000); mask: linear-gradient(90deg, transparent, #000); }
+.pd-drs.is-on .pd-drs-scr em { color: #fff; }
+.pd-drs.is-on .pd-drs-leds i { opacity: 0; }
+.pd-drs.is-on .pd-drs-sw { background: #00e676; border-color: #00e676; color: #003d17; justify-content: flex-start; padding: 0 0 0 9px; }
+.pd-drs.is-on .pd-drs-sw::before { left: 37px; background: #fff; }
+.pd-drs.is-on .pd-drs-cap b { color: #00e676; }
+.pd-drs.is-used .pd-drs-wheel, .pd-drs.is-locked .pd-drs-wheel { cursor: default; }
+.pd-drs.is-busy .pd-drs-sw::before { animation: pdDrsPulse 0.8s infinite alternate; }
+@keyframes pdDrsPulse { to { opacity: 0.4; } }
+#btnPred.is-drs { background: linear-gradient(90deg, #00e676, #00a152) !important; color: #00170a !important; border-color: #00e676 !important; }
+.drs-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: #00e676; color: #002a10; font: italic 900 0.62rem/1.4 'Titillium Web', sans-serif; letter-spacing: 0.5px; vertical-align: middle; box-shadow: 0 0 10px rgba(0, 230, 118, 0.45); }
+.cm-chip.is-drs { border-color: rgba(0, 230, 118, 0.6) !important; }

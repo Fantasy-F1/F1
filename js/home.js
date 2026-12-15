@@ -291,9 +291,9 @@ function refreshBoxBoxHeroSlides() {
       '<div class="bb-slide-foreground">' +
         '<div class="bb-slide-kicker"><span>' + badgeLabel + ' • ' + escapeHtml(tName) + '</span></div>' +
         '<div class="bb-team-numbers-row">' +
-          '<span class="bb-car-num">' + pairNums[0] + '</span>' +
+          '<span class="bb-car-num">' + driverNumHtml(pairNums[0]) + '</span>' +
           (tLogo ? '<img src="' + tLogo + '" class="bb-team-mid-logo" alt="">' : '') +
-          '<span class="bb-car-num">' + pairNums[1] + '</span>' +
+          '<span class="bb-car-num">' + driverNumHtml(pairNums[1]) + '</span>' +
         '</div>' +
         '<div class="bb-mini-stats-row">' +
           '<div class="bb-mini-stat"><i class="fa-solid fa-chart-simple bb-mini-icon"></i><span class="bb-mini-val">' + teamObj.pos + '</span><span class="bb-mini-lbl">Pos</span></div>' +

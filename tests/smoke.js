@@ -48,7 +48,7 @@ function ixLaps(key) {
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 400, height: 900 }, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => localStorage.setItem('f1_player_name', 'Alice'));
+  await ctx.addInitScript(() => { localStorage.setItem('f1_player_name', 'Alice'); if (!sessionStorage.getItem('rcInit')) { sessionStorage.setItem('rcInit', '1'); localStorage.setItem('f1_badges_seen_Alice', '{}'); } });
   const p = await ctx.newPage(); const errs = [];
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
   p.on('pageerror', e => errs.push(e.message));
@@ -67,8 +67,15 @@ function ixLaps(key) {
       if (body.action === 'getCommunityPredictions') { if (/R05/.test(body.raceId)) return J({ locked: true, predictions: [] }); if (/R22/.test(body.raceId)) return J({ locked: false, msg: 'ซ่อนไว้', submitted: ['Pond','Tor','Beam','Jidapa'] }); return J({ locked: true, predictions: [
  { player: 'Pond', p1:'Lando Norris', p2:'Charles Leclerc', p3:'Max Verstappen', p4:'Lewis Hamilton', fl:'Lando Norris', score: 9 },
  { player: 'Jidapa', p1:'Lando Norris', p2:'Max Verstappen', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 5 },
- { player: 'Tor', p1:'Max Verstappen', p2:'Lando Norris', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 3 },
+ { player: 'Tor', p1:'Max Verstappen', p2:'Lando Norris', p3:'Charles Leclerc', p4:'Lewis Hamilton', fl:'Lando Norris', score: 3, drs: true },
  { player: 'Beam', p1:'Charles Leclerc', p2:'Lewis Hamilton', p3:'George Russell', p4:'Oscar Piastri', fl:'George Russell', score: 0 }] }); }
+      if (body.action === 'getSeasonRecap') { const A = ['Lando Norris', 'Oscar Piastri', 'Max Verstappen', 'Charles Leclerc']; const pk = (pl, a, sc) => ({ player: pl, p1: a[0], p2: a[1], p3: a[2], p4: a[3], fl: a[0], score: sc });
+        return J({ success: true, races: [['R19-MAIN', 'Mexico', [pk('Alice', A, 12), pk('Bob', [A[1], A[0], A[3], A[2]], 4), pk('Cara', ['Lewis Hamilton', 'George Russell', 'Kimi Antonelli', 'Oliver Bearman'], 0)]],
+          ['R20-MAIN', 'Brazil', [pk('Alice', [A[1], A[0], A[2], A[3]], 5), pk('Bob', A, 9), pk('Cara', [A[0], A[2], A[1], A[3]], 2)]],
+          ['R21-MAIN', 'Las Vegas', [pk('Alice', [A[0], A[2], A[1], A[3]], 3), pk('Bob', [A[2], A[3], A[0], A[1]], 0), pk('Cara', A, 9)]]]
+          .map(([id, n, picks]) => ({ id, name: n, type: 'Main', p1: A[0], p2: A[1], p3: A[2], p4: A[3], fl: A[0], gap: false, picks })) }); }
+      if (body.action === 'getPlayerStats') return J({ success: true, playerName: body.playerName, rank: 2, totalScore: 83, exactHits: 7, flHits: 3, history: [{ race: 'Mexico', score: 12 }, { race: 'Brazil', score: 5 }, { race: 'Las Vegas', score: 3 }] });
+      if (body.action === 'setDrsBoost') return J({ success: true, msg: body.on ? 'เปิด DRS BOOST แล้ว!' : 'ยกเลิก DRS BOOST แล้ว', drs: { allowed: true, half: 1, from: 1, to: 12, active: !!body.on, usedOn: '', available: true, cardsLeft: body.on ? 1 : 2, usedHalves: { 1: body.on ? body.raceId : '', 2: '' } } });
       if (body.action === 'getUserSavedPrediction') return J(global.__saved ? { found: true, submittedAt: '10/12/2026 20:15:00', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: '', p4: '', fl: '' } : { found: false });
       return J({ success: true, data: [] }); }
     if (url.includes('/2025.json')) return J({ MRData: { RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Circuit: { circuitId: 'shanghai' } }, { round: '6', raceName: 'Miami Grand Prix', Circuit: { circuitId: 'miami' } }] } } });
@@ -83,6 +90,20 @@ function ixLaps(key) {
     if (url.includes('openf1.org/v1/sessions')) return J([{ session_name: 'Practice 3' }]);
     if (url.includes('openf1.org/v1/drivers')) return J([{driver_number:12,name_acronym:'ANT',team_colour:'27F4D2'},{driver_number:4,name_acronym:'NOR',team_colour:'FF8000'},{driver_number:1,name_acronym:'VER',team_colour:'3671C6'},{driver_number:16,name_acronym:'LEC',team_colour:'E8002D'}]);
     if (url.includes('openf1.org/v1/laps')) return J([{driver_number:12,duration_sector_1:24.812,duration_sector_2:27.9,duration_sector_3:39.5,st_speed:330},{driver_number:4,duration_sector_1:25.1,duration_sector_2:27.405,duration_sector_3:39.4,st_speed:331},{driver_number:1,duration_sector_1:25,duration_sector_2:27.6,duration_sector_3:39.117,st_speed:335},{driver_number:16,duration_sector_1:25.2,duration_sector_2:27.7,duration_sector_3:39.3,st_speed:338.4}]);
+    // Driver Hero: ข้อมูลนักแข่งจาก Jolpica
+    const VER = { givenName: 'Max', familyName: 'Verstappen', driverId: 'max_verstappen' };
+    if (/2026\/results\.json\?limit=100&offset=0/.test(url)) return J({ MRData: { total: '3', RaceTable: { Races: [1, 2, 3].map(r => ({ round: String(r), raceName: names[r - 1] + ' Grand Prix', Results: [{ Driver: VER, position: String(r === 3 ? 18 : r), positionText: r === 3 ? 'R' : String(r), points: r === 1 ? '25' : (r === 2 ? '18' : '0') }] })) } } });
+    if (/2026\/qualifying\/1\.json/.test(url)) return J({ MRData: { RaceTable: { Races: [1, 2].map(r => ({ round: String(r), QualifyingResults: [{ Driver: VER }] })) } } });
+    if (/2025\/results\.json\?limit=100&offset=0/.test(url)) return J({ MRData: { total: '2', RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Results: [{ Driver: VER, position: '4', positionText: '4', points: '12' }] }, { round: '6', raceName: 'Miami Grand Prix', Results: [{ Driver: VER, position: '1', positionText: '1', points: '25' }] }] } } });
+    if (/2025\/qualifying\/1\.json/.test(url)) return J({ MRData: { RaceTable: { Races: [{ round: '6', QualifyingResults: [{ Driver: VER }] }] } } });
+    if (/2025\/driverStandings\.json/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2025', DriverStandings: [{ Driver: VER, position: '2', points: '421' }] }] } } });
+    if (/2026\/drivers\.json/.test(url)) return J({ MRData: { DriverTable: { Drivers: [{ driverId: 'max_verstappen', givenName: 'Max', familyName: 'Verstappen', permanentNumber: '3', code: 'VER', dateOfBirth: '1997-09-30', nationality: 'Dutch' }] } } });
+    if (/2026\/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { total: '3', RaceTable: { Races: [1, 2, 3].map(r => ({ round: String(r), raceName: names[r - 1] + ' Grand Prix', Results: [{ position: String(r === 3 ? 18 : r), positionText: r === 3 ? 'R' : String(r), points: r === 1 ? '25' : (r === 2 ? '18' : '0') }] })) } } });
+    if (/2025\/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Results: [{ position: '4', positionText: '4', points: '12' }] }, { round: '6', raceName: 'Miami Grand Prix', Results: [{ position: '1', positionText: '1', points: '25' }] }] } } });
+    if (/2025\/drivers\/max_verstappen\/driverStandings/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2025', DriverStandings: [{ position: '2', points: '421' }] }] } } });
+    if (/drivers\/max_verstappen\/(qualifying|results)\/\d\.json/.test(url)) return J({ MRData: { total: url.includes('/2026/') ? '2' : '40', RaceTable: { Races: [{ season: '2016', raceName: 'Spanish Grand Prix' }] } } });
+    if (/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { total: '230', RaceTable: { Races: [{ season: '2015', raceName: 'Australian Grand Prix' }] } } });
+    if (/drivers\/max_verstappen\/driverStandings/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2023', DriverStandings: [{ position: '1', points: '575' }] }, { season: '2024', DriverStandings: [{ position: '1', points: '437' }] }] } } });
     let m = url.match(/2026\/results\/(\d)\.json/); if (m) return J(res(+m[1]));
     if (/2026\.json/.test(url)) return J({ MRData: { RaceTable: { Races: names.map((n, i) => ({ round: String(i + 1), raceName: n + ' Grand Prix', date: '2026-0' + (3 + Math.floor(i / 4)) + '-1' + (i % 9), Circuit: { Location: { locality: n, country: n } } })) } } });
     if (/openf1|jolpi/.test(url)) return J([]);
@@ -92,6 +113,10 @@ function ixLaps(key) {
   const check = (ok, msg) => { console.log((ok ? '✅ ' : '❌ ') + msg); if (!ok) fail.push(msg); };
   await p.goto('http://app.test/index.html'); await p.waitForTimeout(5000);
   await p.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); });
+  // 🏅 เหรียญใหม่: ป๊อปอัป BADGE UNLOCKED
+  check(/GRAND SLAM/.test(await p.locator('.rc-pop').first().textContent().catch(() => '')), 'BADGE: ป๊อปอัปเหรียญใหม่ (Grand Slam)');
+  await p.evaluate(() => document.querySelectorAll('.rc-ov').forEach(e => e.remove()));
+  check((await p.locator('.lbx-card .rc-fire').first().textContent().catch(() => '')).includes('3'), 'BADGE: ตารางคะแนนแสดง 🔥3 (ได้คะแนน 3 สนามติด)');
 
   check(await p.locator('.lbx-card').count() > 0, 'STANDINGS: แสดงอันดับผู้เล่น');
 
@@ -99,6 +124,13 @@ function ixLaps(key) {
   const iconCss = fs.readFileSync(path.join(ROOT, 'css/icons.css'), 'utf8');
   const iconSrc = ['index.html', 'api-service.js', 'data-config.js'].concat(fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f)).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
   const missingIcons = [...new Set(iconSrc.match(/(?<![\w-])fa-[a-z0-9]+(?:-[a-z0-9]+)*/g))].filter(n => !iconCss.includes('.' + n + '::before') && !iconCss.includes('.' + n + '{') && !iconCss.includes('.' + n + ','));
+  // ไฟล์หน้าตา css/*.css: ทุกไฟล์ที่ index.html โหลดต้องมีจริง และอยู่ในรายการแคชออฟไลน์ของ service-worker.js (wide.css ต้องท้ายสุด)
+  { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8');
+    const cssLinks = [...html.matchAll(/<link rel="stylesheet" href="(css\/[\w-]+\.css)">/g)].map(m => m[1]);
+    const bad = cssLinks.filter(f => !fs.existsSync(path.join(ROOT, f)) || !sw.includes("'./" + f + "'"));
+    const onDisk = fs.readdirSync(path.join(ROOT, 'css')).filter(f => f.endsWith('.css')).map(f => 'css/' + f);
+    const unlinked = onDisk.filter(f => !cssLinks.includes(f));
+    check(cssLinks.length >= 12 && !bad.length && !unlinked.length && cssLinks[cssLinks.length - 1] === 'css/wide.css', 'หน้าตา: ไฟล์ css ครบ ลิงก์ครบ อยู่ในแคชออฟไลน์ และ wide.css โหลดท้ายสุด' + (bad.length ? ' (มีปัญหา: ' + bad.join(', ') + ')' : '') + (unlinked.length ? ' (ไม่ได้ลิงก์: ' + unlinked.join(', ') + ')' : '')); }
   check(missingIcons.length === 0, 'ไอคอน: มีครบทุกตัวที่ใช้' + (missingIcons.length ? ' (ขาด ' + missingIcons.join(', ') + ' → รัน tools/build-icons.py)' : ''));
   check(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('900 16px "Font Awesome 6 Free"'))), 'ไอคอน: โหลดฟอนต์ไอคอนจากในแอปได้');
   check(await p.evaluate(() => typeof Chart === 'undefined' && typeof handleAdminSubmit === 'undefined'), 'โหลดช้า: Chart.js และ admin.js ยังไม่โหลดตอนเปิดแอป');
@@ -148,8 +180,72 @@ function ixLaps(key) {
   await p.evaluate(() => showTab('tab-community', document.querySelectorAll('.f1-nav-link')[4])); await p.waitForTimeout(800);
   await p.evaluate(() => setRaceContext('R06-MAIN')); await p.waitForTimeout(3000);
   check(await p.locator('#commContent .pred-ticket').count() === 4, 'COMMUNITY (ปิดรับแล้ว): แสดงโพยครบ 4 ใบ');
+  check(await p.locator('#commContent .pred-ticket .drs-pill').count() === 1, 'DRS BOOST: หลังปิดรับ ป้าย DRS×2 ขึ้นบนโพยของคนที่ใช้');
+  check(await p.locator('#cmShareBtn').isVisible(), 'แชร์สรุปสนาม: มีปุ่มในสนามที่ประกาศผลแล้ว');
+  await p.evaluate(() => openRaceShare('R21-MAIN')); await p.waitForTimeout(2500);
+  check(await p.locator('.rc-prev img').count() === 1 && await p.locator('.rc-sheet [data-act="share"]:not([disabled])').count() === 1, 'แชร์สรุปสนาม: สร้างรูปการ์ดได้ ปุ่มแชร์พร้อม');
+  if (process.env.RC_SHOT) { const src = await p.locator('.rc-prev img').getAttribute('src'); const b64 = await p.evaluate(async u => { const r = await fetch(u); const bl = await r.blob(); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.readAsDataURL(bl); }); }, src); fs.writeFileSync(process.env.RC_SHOT, Buffer.from(b64, 'base64')); }
+  check(await p.evaluate(() => rcCleanName('🏆 JOE ♠️') === 'JOE' && rcCleanName('🛸 P\'JO 🚀') === "P'JO" && rcCleanName('⚒️ TANG ⚒') === 'TANG'), 'แชร์สรุปสนาม: ตัดอิโมจิออกจากชื่อผู้เล่น');
+  await p.evaluate(() => document.querySelectorAll('.rc-ov').forEach(e => e.remove()));
   await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(3000);
+  check(!(await p.locator('#cmShareBtn').isVisible()), 'แชร์สรุปสนาม: ไม่มีปุ่มในสนามที่ยังไม่ประกาศผล');
   check(await p.locator('#cmOpenArt .cm-chip').count() === 4, 'COMMUNITY (เปิดรับอยู่): แสดงชิปชื่อคนส่งแล้ว 4 คน');
+  check(await p.locator('#cmOpenArt .cm-chip').count() > 0 && await p.locator('#cmOpenArt .drs-pill').count() === 0, 'DRS BOOST: ระหว่างเปิดรับ ไม่แสดงป้าย DRS ในหน้า Community (ซ่อนจนปิดรับ)');
+  check(await p.evaluate(() => { const a = { p1: 'Lando Norris', p2: 'Charles Leclerc', p3: 'Max Verstappen', p4: 'Lewis Hamilton', p5: 'Oscar Piastri', fl: 'Lando Norris' };
+    const off2 = calculateGapScore(a, { p1: 'Max Verstappen', p2: 'x', p3: 'y', p4: 'z' }, false).total;
+    const drs = calculateGapScore(a, { p1: 'Lando Norris', p2: 'Max Verstappen', p3: 'Charles Leclerc', p4: 'Oscar Piastri', fl: 'Lando Norris', drs: true }, false).total;
+    const gs = calculateGapScore(a, { p1: 'Lando Norris', p2: 'Charles Leclerc', p3: 'Max Verstappen', p4: 'Lewis Hamilton', fl: 'Lando Norris', drs: true }, false).total;
+    return off2 === 0 && drs === (4 + 2 + 2 + 2) * 2 + 2 && gs === 32 + 5 + 2; }), 'กติกาใหม่: คลาด 2 อันดับ = 0 / DRS คูณ 2 เฉพาะ P1–P4 (สูงสุด 39)');
+  await p.evaluate(() => showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1])); await p.waitForTimeout(800);
+  await p.evaluate(() => { currentDeadline = new Date(Date.now() + 864e5); switchPredictTab('main', true); pdDrsReset('R22-MAIN');
+    pdDrsSetInfo('R22-MAIN', { allowed: true, half: 1, from: 1, to: 12, active: false, usedOn: '', available: true, cardsLeft: 2, usedHalves: { 1: '', 2: '' } }, true); });
+  check(await p.locator('#pdDrs').isVisible() && !(await p.locator('#pdDrs.is-on').count()), 'DRS BOOST: หน้าทายแสดงพวงมาลัย (ยังไม่ใช้)');
+  await p.locator('#pdDrsSw').click(); await p.waitForTimeout(800);
+  check(await p.locator('#pdDrs.is-on').count() === 1 && await p.locator('#btnPred.is-drs').count() === 1 && /เหลือ 1/.test(await p.locator('#pdDrsChips').textContent()), 'DRS BOOST: กดแล้วเปิด ปุ่มส่งเป็นสีเขียว การ์ดเหลือ 1');
+  if (process.env.DRS_SHOT) { await p.locator('#pdDrs').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.locator('#pdPaneMain').screenshot({ path: process.env.DRS_SHOT }); }
+  await p.evaluate(() => pdDrsSetInfo('R22-MAIN', { allowed: true, half: 1, from: 1, to: 12, active: false, usedOn: 'R05-MAIN', available: false, cardsLeft: 1, usedHalves: { 1: 'R05-MAIN', 2: '' } }, true));
+  check(await p.locator('#pdDrs.is-used').count() === 1 && await p.locator('#pdDrsSw[disabled]').count() === 1, 'DRS BOOST: การ์ดครึ่งนี้ใช้กับสนามอื่นแล้ว กดไม่ได้');
+  await p.evaluate(() => pdDrsSetInfo('R22-MAIN', { allowed: false }, true));
+  check(!(await p.locator('#pdDrs').isVisible()), 'DRS BOOST: ซ่อนในสนามที่ใช้ไม่ได้ (Sprint / ฤดูกาลเก่า)');
+
+  // Driver Hero แบบใหม่
+  await p.evaluate(() => openDriverHero('Max Verstappen')); await p.waitForTimeout(2500);
+  check(await p.locator('#driverHeroModal.show').count() === 1 && (await p.locator('#heroDriverLastName').textContent()).trim() === 'Verstappen', 'DRIVER HERO: เปิดหน้าได้ ชื่อ 2 บรรทัด');
+  check(await p.locator('#dhChart .dh-bar').count() >= 20 && await p.locator('#dhChart .dh-bar.dnf').count() === 1, 'DRIVER HERO: กราฟคะแนนครบทุกสนาม + แสดง DNF');
+  check((await p.locator('#dhWins').textContent()).trim() === '1' && (await p.locator('#dhPoles').textContent()).trim() === '2', 'DRIVER HERO: สถิติฤดูกาล Wins / Poles');
+  check(await p.locator('#dhInfo .dh-row').count() === 7, 'DRIVER HERO: ข้อมูลนักแข่งครบ 7 แถว');
+  { const t = await p.locator('#dhInfo').textContent(); check(/2015 Australian Grand Prix/.test(t) && /2016 Spanish Grand Prix/.test(t) && /04World/.test(t.replace(/\s+/g, '')), 'DRIVER HERO: First Entry / First Win / แชมป์โลก แสดงครบ'); }
+  await p.evaluate(() => openDriverHero('Kimi Antonelli')); await p.waitForTimeout(1500);
+  check(await p.locator('#dhInfo .dh-num .dnum[aria-label="12"]').count() === 1 && await p.evaluate(() => driverNumHtml('88') === '88' && driverNumHtml('01').includes('numbers/1.svg')), 'เลขรถสไตล์นักแข่ง: แสดงรูปเลข / เลขที่ไม่มีรูปเป็นตัวเลขธรรมดา');
+  if (process.env.DN_SHOT) await p.screenshot({ path: process.env.DN_SHOT });
+  { const t = await p.locator('#dhInfo').textContent(); check(/2025 Australian Grand Prix/.test(t) && /No wins yet/.test(t) && /00World/.test(t.replace(/\s+/g, '')), 'DRIVER HERO: นักแข่งที่ไม่มีใน Jolpica ก็แสดงข้อมูลอาชีพจากในแอป'); }
+  await p.evaluate(() => openDriverHero('Max Verstappen')); await p.waitForTimeout(1500);
+  await p.locator('#dhChart .dh-bar').first().click(); await p.waitForTimeout(200);
+  check(/Finished P1/.test(await p.locator('#dhChart .dh-tip').textContent()), 'DRIVER HERO: แตะแท่งกราฟแล้วขึ้นรายละเอียด');
+  await p.locator('#dhRangeBtn').click(); await p.waitForTimeout(300);
+  check(await p.locator('#dhMenu.is-open').count() === 1, 'DRIVER HERO: เปิดเมนูเลือกช่วงเวลาได้');
+  check(await p.locator('#dhMenu button').count() === 3 && !/Debut/.test(await p.locator('#dhMenu').textContent()), 'DRIVER HERO: เมนูมีฤดูกาลนี้ + ย้อนหลัง 2 ปี');
+  await p.locator('#dhMenu button[data-range="2025"]').click(); await p.waitForTimeout(1500);
+  check((await p.locator('#heroPos').textContent()).trim() === 'P2' && (await p.locator('#heroPoints').textContent()).trim() === '421' && (await p.locator('#dhWins').textContent()).trim() === '1' && await p.locator('#dhChart .dh-bar').count() === 2 && /2025/.test(await p.locator('#dhRangeLbl').textContent()), 'DRIVER HERO: เลือก 2025 แสดงอันดับ/คะแนนสุดท้าย + กราฟปีนั้น');
+  await p.evaluate(() => { dhSetRange('season'); bootstrap.Modal.getInstance(document.getElementById('driverHeroModal')).hide(); }); await p.waitForTimeout(600);
+
+  await p.evaluate(() => showPlayerStats('Alice')); await p.waitForTimeout(2000);
+  check(await p.locator('#statsBody .rc-bd').count() === 8 && await p.locator('#statsBody .rc-bd:not(.lk)').count() >= 2, 'BADGE: โปรไฟล์แสดงเหรียญ 8 แบบ มีที่ปลดล็อกแล้ว');
+  check((await p.locator('.ps-kpi').textContent()).replace(/\s+/g, '') === 'P2RANK83POINTS' && /3\/8|\d\/8/.test(await p.locator('.ps-chip-bd').textContent()), 'STATS: หัวโปรไฟล์แสดง P2 / 83 + ป้ายเหรียญ');
+  check(await p.locator('.ps-tabs button').count() === 3 && await p.locator('#playerTelemetryChart').count() === 1, 'STATS: ตัวเอง มี 3 แท็บใต้กราฟ');
+  if (process.env.RC_PROF) await p.locator('#statsModal .modal-content').screenshot({ path: process.env.RC_PROF });
+  await p.locator('.ps-bd').first().click(); await p.waitForTimeout(200);
+  check(/Grand Slam/.test(await p.locator('.ps-bd-desc').textContent()), 'STATS: แตะเหรียญขึ้นคำอธิบาย');
+  await p.locator('.ps-tabs button[data-tab="streak"]').click(); await p.waitForTimeout(200);
+  check(await p.locator('[data-ps="streak"] .rc-sk').isVisible() && !(await p.locator('[data-ps="badges"]').isVisible()), 'STATS: แท็บสตรีค');
+  if (process.env.RC_PROF2) await p.locator('#statsModal .modal-content').screenshot({ path: process.env.RC_PROF2 });
+  await p.locator('.ps-tabs button[data-tab="races"]').click(); await p.waitForTimeout(200);
+  check(await p.locator('[data-ps="races"] .lbx-bd-item').count() >= 1, 'STATS: แท็บรายสนาม');
+  if (process.env.RC_PROF3) await p.locator('#statsModal .modal-content').screenshot({ path: process.env.RC_PROF3 });
+  await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('statsModal')).hide()); await p.waitForTimeout(500);
+  await p.evaluate(() => showPlayerStats('Bob')); await p.waitForTimeout(1500);
+  check(await p.locator('.ps-tabs button').count() === 2, 'STATS: โปรไฟล์คนอื่นมี 2 แท็บ (ไม่มีรายสนาม)');
+  await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('statsModal')).hide()); await p.waitForTimeout(500);
 
   check(errs.length === 0, 'ไม่มี JavaScript error' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   await b.close();

@@ -1,0 +1,706 @@
+/* css/track.css — TRACK GUIDE / RACE INTEL / RACE ARCHIVE
+   ลำดับโหลดใน index.html สำคัญ: base → nav → home → schedule → predict → community → track → standings → hero → recap → admin → wide */
+
+/* =========================================================
+   UNIFIED TELEMETRY CARD (F1 Broadcast Spec Sheet)
+   ========================================================= */
+
+/* เส้นไฟ LED สีแดงคาดขอบบนสุดของการ์ด */
+
+/* --- โซนบน: แผนผังสนามพื้นดำสนิท --- */
+
+/* --- โซนล่าง: ตารางสเปกไร้เส้นคั่น --- */
+
+/* แถบสี Gradient โปร่งแสงสาดจากซ้ายไปขวา (สลับบรรทัดเว้นบรรทัด) */
+
+/* ฝั่งซ้าย: ไอคอน + ชื่อหัวข้อ */
+
+/* ไอคอนล้อยาง Pirelli เล็กกะทัดรัด */
+
+/* ฝั่งขวา: ค่าข้อมูล */
+
+/* --- ป้ายวงกลมสีขอบยาง Pirelli (Soft / Medium / Hard) --- */
+.pirelli-compounds-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tyre-compound-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #0b0c10;
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.6), inset 0 0 5px rgba(0,0,0,0.8);
+  position: relative;
+}
+/* ขอบสีตามชนิดยาง F1 */
+.tyre-soft {
+  border: 2.5px solid #ef4444; /* แดง Soft */
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.25), inset 0 0 4px rgba(239, 68, 68, 0.2);
+}
+.tyre-medium {
+  border: 2.5px solid #facc15; /* เหลือง Medium */
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.25), inset 0 0 4px rgba(250, 204, 21, 0.2);
+}
+.tyre-hard {
+  border: 2.5px solid #f8fafc; /* ขาว Hard */
+  box-shadow: 0 0 8px rgba(248, 250, 252, 0.2), inset 0 0 4px rgba(248, 250, 252, 0.15);
+}
+
+/* =========================================================
+   RACE ARCHIVE: SEGMENTED SWITCHER & CINEMATIC FULL-BLEED
+   ========================================================= */
+
+/* 1. สวิตช์แคปซูลสลับโหมด (iOS / F1 TV Style) */
+.archive-segmented-control {
+  display: flex;
+  background: #06070a;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  gap: 4px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.archive-seg-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+}
+
+/* สถานะเมื่อเลือกโหมด Qualifying (เรืองแสงโทนฟ้า Cyan) */
+.archive-seg-btn.active-quali {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: #ffffff;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 4px 15px rgba(14, 165, 233, 0.2);
+}
+.archive-seg-btn.active-quali i {
+  color: #38bdf8;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
+}
+
+/* สถานะเมื่อเลือกโหมด Main Race (เรืองแสงโทนแดง-ทอง Racing) */
+.archive-seg-btn.active-race {
+  background: linear-gradient(135deg, rgba(225, 6, 0, 0.25) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: #ffffff;
+  border: 1px solid rgba(225, 6, 0, 0.45);
+  box-shadow: 0 4px 15px rgba(225, 6, 0, 0.25);
+}
+.archive-seg-btn.active-race i {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.6));
+}
+
+/* จุดไฟ LED เล็กๆ บนสวิตช์ บอกว่ามีรูปพร้อมดูหรือไม่ */
+
+/* 2. Sci-Fi Header พร้อมเส้น Gradient */
+
+/* 3. กรอบภาพ Cinematic Full-Bleed (ไร้กรอบซ้อนกรอบ) */
+
+/* 4. ปุ่มขยาย Floating Frosted Glass มุมขวาล่าง */
+
+/* 5. หน้าจอเรดาร์ Standby เมื่อไม่มีภาพ */
+.archive-empty-telemetry {
+  padding: 45px 20px;
+  text-align: center;
+  background: radial-gradient(circle at center, rgba(225, 6, 0, 0.05) 0%, transparent 70%);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+}
+.archive-empty-telemetry i {
+  font-size: 2rem;
+  color: #475569;
+}
+
+/* --- กล่องครอบไร้กรอบ (สำหรับใส่รูปภาพ) --- */
+.practice-borderless-container {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* =========================================================
+   ปุ่ม RACE ARCHIVE (สไตล์ Electric Cyan HUD Glassmorphism)
+   ========================================================= */
+.btn-archive-hud {
+  background: rgba(13, 20, 30, 0.6); /* พื้นหลังโทน Deep Navy โปร่งแสง */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(0, 210, 255, 0.35); /* ขอบสี Electric Cyan แบบบาง */
+  color: #00d2ff;
+  border-radius: 10px;
+  padding: 12px 24px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 210, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  cursor: pointer;
+}
+
+/* เอฟเฟกต์เวลาแตะหรือนำเมาส์ไปชี้ (Hover/Active) */
+.btn-archive-hud:hover, .btn-archive-hud:active {
+  background: rgba(0, 210, 255, 0.15);
+  border-color: #00d2ff;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(0, 210, 255, 0.35), inset 0 0 10px rgba(0, 210, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+.btn-archive-hud i {
+  font-size: 1.15rem;
+}
+/* =========================================================
+   🏁 MISSING COMPONENT STYLES (RESULTS PILLS & ARCHIVE SELECT)
+   ========================================================= */
+
+/* 1. ป้ายเวลาต่อรอบและระยะห่าง (หน้า Results & Weekend Timetable) */
+.f1-time-pill {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.3px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.f1-time-pill.winner-pill {
+  background: linear-gradient(135deg, rgba(225, 6, 0, 0.28) 0%, rgba(225, 6, 0, 0.12) 100%);
+  color: #ff6b6b;
+  border-color: rgba(225, 6, 0, 0.5);
+  font-weight: 700;
+  box-shadow: 0 0 10px rgba(225, 6, 0, 0.22);
+}
+
+/* 2. กล่อง Dropdown เลือกสนามของโซน Race Archive ให้เข้าชุดกับหน้า Results */
+
+/* 3. ป้องกันแถบไฮไลท์สีฟ้ากะพริบเวลาแตะปุ่มรัวๆ บนจอมือถือ */
+.driver-pick-btn,
+.f1-nav-link {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* =========================================================
+   📡 TELEMETRY: ส่วนหัวข้อมูลสนามเต็มความกว้าง (ใช้ .wt-hero ร่วมกับหน้าต่างสนาม)
+   ต่อเนื่องลงไปเป็นสเปกสนามบนพื้นดำ ไม่มีกรอบ
+   ========================================================= */
+.rc-hero {
+  margin: 0 -16px 0;
+  padding: 26px 20px 30px;
+  border-radius: 0;
+  color: #fff;
+}
+.rc-hero .wt-gp { font-size: 2.1rem; }
+.rc-hero .wt-circuit { font-size: 1.15rem; }
+.rc-hero .wt-hero-body { margin-top: 24px; min-height: 260px; }
+.rc-hero .wt-length { font-size: 2.8rem; }
+.rc-hero .wt-stat-val { font-size: 1.2rem; }
+.rc-hero .wt-track3d { width: 62%; right: -14px; }
+.rc-hero .wt-podium:empty { display: none; }
+
+.rc-sec-title {
+  display: flex;
+  align-items: center;
+  font-family: 'Rajdhani', sans-serif !important;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 1px;
+  color: #fff;
+  margin: 0 0 6px;
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   📡 TELEMETRY: ทั้งแท็บใช้หัวข้อแบบเดียวกัน + แต้มสีประจำสนาม (--rc-color)
+   ========================================================= */
+#tab-center {
+  --rc-color: #e10600;
+  --rc-accent: color-mix(in srgb, var(--rc-color) 70%, #ffffff);
+}
+#tab-center .rc-sec-title i { color: var(--rc-accent) !important; }
+.rc-sec-title-lg { font-size: 1.15rem; }
+.rc-sec-title::after {
+  content: "";
+  flex: 0 0 22px;
+  height: 2px;
+  margin-left: 10px;
+  border-radius: 2px;
+  background: var(--rc-accent, #e10600);
+  opacity: 0.85;
+}
+.rc-sec-title-lg::after { display: none; }
+
+/* ปุ่มอัตราต่อรอง: แถวพื้นดำแบบเดียวกับแถวสเปก */
+.rc-odds-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  color: #fff;
+  text-decoration: none;
+}
+.rc-odds-row:hover, .rc-odds-row:active { color: #fff; background: rgba(255, 255, 255, 0.03); }
+.rc-odds-ic {
+  width: 26px;
+  font-size: 1.15rem;
+  text-align: center;
+  color: var(--rc-accent, #e10600);
+}
+.rc-odds-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.rc-odds-title { font-weight: 800; font-size: 1rem; line-height: 1.2; }
+.rc-odds-sub { font-size: 0.78rem; color: rgba(255, 255, 255, 0.55); }
+.rc-odds-cta {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #22c55e;
+}
+
+/* RACE ARCHIVE: ไม่มีกรอบ ต่อเนื่องกับส่วนบน */
+.rc-archive {
+  margin-top: 26px;
+  padding: 0 4px;
+}
+#tab-center .archive-segmented-control {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 0;
+}
+#tab-center .archive-seg-btn,
+#tab-center .archive-seg-btn.active-quali,
+#tab-center .archive-seg-btn.active-race {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 8px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: rgba(255, 255, 255, 0.45);
+}
+#tab-center .archive-seg-btn.active-quali,
+#tab-center .archive-seg-btn.active-race {
+  color: #fff;
+  border-bottom-color: var(--rc-accent);
+}
+#tab-center .archive-seg-btn.active-quali i,
+#tab-center .archive-seg-btn.active-race i {
+  color: var(--rc-accent);
+  filter: none;
+}
+
+#tab-center .archive-empty-telemetry {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 34px 10px;
+}
+#tab-center .archive-empty-telemetry i { color: rgba(255, 255, 255, 0.25); }
+
+/* =========================================================
+   🗄️ RACE ARCHIVE v2: ผลปีที่แล้วจาก Jolpica
+   ========================================================= */
+.ar-year-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.75);
+}
+.ar-subtitle { font-size: 0.75rem; color: rgba(255, 255, 255, 0.45); margin-bottom: 12px; }
+
+.ar-loading { padding: 40px 0; text-align: center; font-size: 0.8rem; color: rgba(255, 255, 255, 0.5); }
+
+/* RACE / QUALIFYING: ส่วนหัวสีทีมไล่เฉดหายไปกับพื้นดำ (แบบเดียวกับพื้นหลังสนาม) + รูปรถ */
+.ar-race { margin: 0 -20px; }
+.ar-race-head {
+  position: relative;
+  height: 250px;
+  padding: 22px 20px 0;
+  background: #000;
+  overflow: hidden;
+}
+.ar-race-head::before,
+.ar-race-head::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 78%);
+          mask-image: linear-gradient(180deg, #000 30%, transparent 78%);
+}
+.ar-race-head::before {
+  background: radial-gradient(70% 55% at 22% 40%, color-mix(in srgb, var(--tc) 80%, transparent) 0%, transparent 65%);
+  animation: wtAuraA 13s ease-in-out infinite alternate;
+}
+.ar-race-head::after {
+  background: radial-gradient(60% 50% at 80% 50%, color-mix(in srgb, var(--tc) 55%, transparent) 0%, transparent 70%);
+  animation: wtAuraB 17s ease-in-out infinite alternate;
+}
+.ar-race-title {
+  position: relative;
+  z-index: 2;
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 1.55rem;
+  line-height: 1.1;
+  color: #fff;
+}
+.ar-race-title small {
+  display: block;
+  margin-top: 4px;
+  font-family: 'Inter', 'Kanit', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.ar-race-hero {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 18px;
+  width: 56%;
+  max-width: 240px;
+}
+.ar-race-hero img { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .ar-race-head::before, .ar-race-head::after { animation: none; }
+}
+/* ไล่เฉดดำทับครึ่งล่างของรูป ให้กลืนกับพื้นหลัง (ใช้แทน mask เพื่อให้แสดงผลได้แน่นอนบนทุกเครื่อง) */
+.ar-race-fade {
+  position: absolute;
+  z-index: 1;
+  left: 0; right: 0; bottom: 0;
+  height: 150px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.75) 45%, #000 85%);
+  pointer-events: none;
+}
+/* QUALIFYING: รถมุมบนแสดงครึ่งคัน ส่วนล่างไล่เฉดกลืนกับพื้นดำ */
+.ar-head-car {
+  position: absolute;
+  z-index: 1;
+  right: 22px;
+  top: 14px;
+  width: 132px;
+  height: 200px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent 92%);
+          mask-image: linear-gradient(180deg, #000 40%, transparent 98%);
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.6));
+}
+.ar-head-car svg, .ar-head-car img { display: block; width: 100%; height: auto; }
+.ar-rows { position: relative; z-index: 2; margin-top: -86px; }
+.ar-rows .ar-row:first-child { text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
+.ar-row {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ar-pos {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #fff;
+}
+.ar-name { display: flex; flex-direction: column; min-width: 0; }
+.ar-name b {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: #fff;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ar-name span { font-size: 0.8rem; font-weight: 600; margin-top: 2px; }
+.ar-val { display: flex; flex-direction: column; align-items: flex-end; }
+.ar-val b {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.ar-val small { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.6); }
+.ar-more {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  background: none;
+  border: 0;
+  color: var(--rc-accent, #e10600);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.ar-image-row { margin-top: 4px; }
+.ar-cta { color: var(--rc-accent, #e10600) !important; }
+
+/* =========================================================
+   🛞 TELEMETRY HERO: ยาง Pirelli + แชมป์ 3 ปี + อัตราต่อรอง (ต่อจาก Elevation)
+   ========================================================= */
+.rc-extra {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 22px;
+}
+.rc-extra-lbl { margin-bottom: 10px; }
+.rc-tyres { display: flex; gap: 26px; }
+.rc-tyre { display: flex; flex-direction: column; }
+.rc-tyre-ic { width: 44px; height: 50px; margin-bottom: 8px; }
+.rc-tyre b {
+  font-family: 'Titillium Web', 'Inter', sans-serif;
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: #fff;
+}
+.rc-tyre span { font-size: 0.85rem; font-weight: 600; color: #fff; margin-top: 3px; }
+.rc-odds-stat { color: #fff; text-decoration: none; }
+.rc-odds-stat:hover, .rc-odds-stat:active { color: #fff; }
+.rc-odds-go { font-weight: 700; font-size: 0.88rem; color: #22c55e; white-space: nowrap; }
+
+.rc-podium { margin-top: 18px !important; }
+
+/* ปุ่มเลือกปีของ RACE ARCHIVE (select โปร่งใสทับปุ่ม) */
+.ar-year-pill { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.ar-year-pill i { font-size: 0.55rem; opacity: 0.7; }
+.ar-year-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px; /* กัน iOS ซูมหน้าเมื่อแตะ */
+}
+
+/* =========================================================
+   📊 RACE INTEL (ข้อมูลช่วยทาย) · js/race-intel.js
+   ========================================================= */
+/* ① ปุ่มเล็กในหน้า PREDICT */
+.ix-pill-wrap:empty { display: none; }
+.ix-pill-wrap { position: relative; z-index: 2; margin: 10px 0 2px; }
+.ix-pill {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+  padding: 6px 12px 6px 9px; border-radius: 999px; font-family: 'Kanit', sans-serif; font-size: 0.8rem; line-height: 1.1; color: #fff;
+  background: rgba(54, 113, 198, 0.22); border: 1px solid rgba(96, 165, 250, 0.5); -webkit-tap-highlight-color: transparent;
+}
+.ix-pill:active { transform: scale(0.97); }
+.ix-pill.off { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25); flex: none; animation: ixPulse 1.6s ease-in-out infinite; }
+@keyframes ixPulse { 50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.08); } }
+.ix-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex: none; }
+.ix-bars b { width: 3px; border-radius: 1px; background: #60a5fa; }
+.ix-bars b:nth-child(1) { height: 5px; } .ix-bars b:nth-child(2) { height: 9px; } .ix-bars b:nth-child(3) { height: 7px; } .ix-bars b:nth-child(4) { height: 12px; }
+.ix-pill.off .ix-bars b { background: #6b7280; }
+.ix-tag { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.4px; background: #22c55e; color: #04130a; border-radius: 8px; padding: 2px 6px; }
+.ix-go { opacity: 0.7; }
+.ix-sum { font-size: 0.72rem; color: rgba(255, 255, 255, 0.6); margin: 5px 0 0 4px; }
+
+/* ② ส่วน RACE INTEL ในแท็บ TRACK (ไม่มีกรอบ) */
+.ix-track { margin: 26px 0 22px; }
+.ix-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ix-st { font-size: 0.72rem; color: #4ade80; white-space: nowrap; }
+.ix-sub { font-size: 0.78rem; color: rgba(255, 255, 255, 0.6); margin: 6px 0 4px; }
+.ix-lk { display: flex; justify-content: flex-end; margin-top: 10px; }
+.ix-lk button { background: none; border: 0; padding: 4px 0; color: #22c55e; font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 0.95rem; }
+
+/* การ์ดนักแข่ง (ใช้โครงเดียวกับ THE PADDOCK PICKS) */
+.ix-grid .pd-info { padding-top: 22px; }
+.ix-t { font-family: 'Doto', monospace; font-weight: 900; font-size: 1.05rem; line-height: 1; margin-top: 4px; }
+.ix-l { font-size: 0.52rem; color: rgba(255, 255, 255, 0.62); margin-top: 2px; white-space: nowrap; }
+.ix-gap { font-family: 'Share Tech Mono', monospace; font-size: 0.62rem; color: rgba(255, 255, 255, 0.75); }
+.ix-m { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; font-size: 0.55rem; font-weight: 700; }
+.ix-ty { display: inline-flex; align-items: center; gap: 3px; color: rgba(255, 255, 255, 0.82); white-space: nowrap; }
+.ix-ty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--y); flex: none; }
+.ix-dg { padding: 1px 5px; border-radius: 4px; white-space: nowrap; font-weight: 700; }
+.ix-dg.g { background: rgba(22, 163, 74, 0.28); color: #4ade80; }
+.ix-dg.y { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+.ix-dg.r { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
+/* ③ หน้าเต็มจอ */
+body.ix-lock { overflow: hidden; }
+.ix-page {
+  position: fixed; inset: 0; z-index: 10000; background: #000; color: #fff; font-family: 'Kanit', sans-serif;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  transform: translateY(100%); visibility: hidden; transition: transform 0.32s cubic-bezier(.2, .8, .2, 1), visibility 0s linear 0.32s;
+}
+.ix-page.is-open { transform: none; visibility: visible; transition: transform 0.32s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.ix-aura { position: absolute; left: 0; right: 0; top: 0; height: 320px; pointer-events: none; z-index: 0;
+  background: radial-gradient(60% 60% at 15% 0%, color-mix(in srgb, var(--ix-color, #e10600) 55%, transparent), transparent 70%); opacity: 0.6; }
+.ix-bar {
+  position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ix-back { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; flex: none; display: grid; place-items: center; }
+.ix-bar-t { line-height: 1.1; min-width: 0; }
+.ix-bar-t b { display: block; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1.1rem; letter-spacing: 1.5px; }
+.ix-bar-t small { font-size: 0.7rem; color: rgba(255, 255, 255, 0.6); white-space: nowrap; }
+.ix-body { position: relative; z-index: 1; max-width: 540px; margin: 0 auto; padding: 12px 16px calc(30px + env(safe-area-inset-bottom, 0px)); }
+/* เส้นเวลาสุดสัปดาห์: เส้นบาง + จุดเรืองแสง ไม่มีกรอบ */
+.ix-wl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 2px 2px 0; }
+.ix-wl-top .t { font-family: 'Share Tech Mono', monospace; font-size: 0.6rem; letter-spacing: 2.5px; color: rgba(255, 255, 255, 0.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-wl-cd { font-size: 0.64rem; color: rgba(248, 113, 113, 0.85); white-space: nowrap; }
+.ix-wl-cd b { font-family: 'Doto', monospace; font-weight: 900; font-size: 0.78rem; color: #f87171; margin-left: 4px; text-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+.ix-wl-cd.off { color: rgba(255, 255, 255, 0.5); }
+.ix-wl { position: relative; display: grid; margin-top: 10px; }
+.ix-wl-ln, .ix-wl-lnp { position: absolute; top: 22px; height: 1px; }
+.ix-wl-ln { background: rgba(255, 255, 255, 0.16); }
+.ix-wl-lnp { background: linear-gradient(90deg, rgba(245, 158, 11, 0.25), rgba(245, 158, 11, 0.7)); }
+.ix-wl-day { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.56rem; letter-spacing: 1px; color: rgba(255, 255, 255, 0.38); white-space: nowrap; }
+.ix-wn { position: relative; min-width: 0; padding: 16px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; -webkit-tap-highlight-color: transparent; }
+.ix-wn.tap { cursor: pointer; }
+.ix-wn.tap:active .d { transform: scale(1.3); }
+.ix-wn .d { display: block; width: 9px; height: 9px; margin: 2px auto 0; border-radius: 50%; background: #3f3f46; box-shadow: 0 0 0 3px #000; transition: transform 0.15s; }
+.ix-wn.ok .d { background: #f59e0b; box-shadow: 0 0 0 3px #000, 0 0 8px 2px rgba(245, 158, 11, 0.55); }
+.ix-wn.hot .d { width: 11px; height: 11px; margin-top: 1px; background: radial-gradient(circle, #ff6b6b 0, #dc2626 55%, #7f1d1d 100%); box-shadow: 0 0 0 3px #000, 0 0 10px 4px rgba(239, 68, 68, 0.55); }
+.ix-wn.hot.dim .d { background: #5b1a1a; box-shadow: 0 0 0 3px #000, 0 0 6px 1px rgba(239, 68, 68, 0.25); }
+.ix-wn.ok.sel { color: #f59e0b; }
+.ix-wn.hot.sel { color: #ef4444; }
+.ix-wn.sel .d { outline: 1.5px solid currentColor; outline-offset: 4px; }
+.ix-wn b { display: block; margin-top: 9px; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.8px; color: rgba(255, 255, 255, 0.5); white-space: nowrap; }
+.ix-wn.ok b { color: rgba(255, 255, 255, 0.8); }
+.ix-wn.hot b { color: #f87171; }
+.ix-wn.hot.dim b { color: rgba(248, 113, 113, 0.55); }
+.ix-wn.sel b { color: #fff; font-size: 0.85rem; }
+.ix-wn small { display: block; font-size: 0.54rem; color: rgba(255, 255, 255, 0.4); line-height: 1.25; white-space: nowrap; }
+.ix-wn.hot.tap:not(.dim) small { color: #fca5a5; }
+.ix-wn.sel::after { content: ""; position: absolute; left: 50%; bottom: -11px; width: 16px; height: 2px; margin-left: -8px; border-radius: 2px; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.ix-wl-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 20px 2px 0; font-size: 0.7rem; color: rgba(255, 255, 255, 0.6); }
+.ix-wl-info b { color: #fff; font-weight: 600; }
+.ix-wl-info i { font-style: normal; color: rgba(255, 255, 255, 0.25); }
+.ix-wl-info .tg { margin-left: auto; font-size: 0.6rem; padding: 1px 7px; border-radius: 6px; background: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+.ix-wl-info .tg.sp { background: rgba(250, 204, 21, 0.15); color: #fde047; }
+.ix-slot.ix-static { cursor: default; }
+.ix-slot.ix-static:active .pd-frame { transform: none; }
+.ix-sec.q span { border-left-color: #ef4444; }
+.ix-mp { display: inline-block; margin-top: 5px; font-size: 0.54rem; font-weight: 600; padding: 1px 6px; border-radius: 6px; }
+.ix-mp.y { background: rgba(22, 163, 74, 0.3); color: #4ade80; }
+.ix-mp.n { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.6); }
+.ix-qseg { font-size: 0.58rem; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.55); }
+.ix-empty { text-align: center; padding: 34px 12px; color: rgba(255, 255, 255, 0.65); font-size: 0.85rem; line-height: 1.55; }
+.ix-empty i { font-size: 1.4rem; color: var(--ix-color, #e10600); margin-bottom: 8px; }
+.ix-empty small { color: rgba(255, 255, 255, 0.45); }
+.ix-empty.small { padding: 14px 6px; font-size: 0.78rem; }
+.ix-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 20px 0 10px; }
+.ix-sec.m0 { margin-top: 0; }
+.ix-sec span { font-family: 'Titillium Web', sans-serif; font-style: italic; font-weight: 900; font-size: 0.95rem; letter-spacing: 1px; padding-left: 9px; border-left: 3px solid var(--ix-color, #e10600); }
+.ix-sec em { font-style: normal; font-size: 0.66rem; color: rgba(255, 255, 255, 0.5); white-space: nowrap; }
+.ix-verdict { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.8rem; line-height: 1.6; }
+.ix-list { margin-top: 4px; }
+.ix-row {
+  display: grid; grid-template-columns: 20px 4px 40px 1fr auto; align-items: center; column-gap: 8px; width: 100%;
+  padding: 8px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); background: none; color: #fff; text-align: left; font-size: 0.75rem;
+}
+.ix-row .n { font-family: 'Titillium Web', sans-serif; font-style: italic; font-weight: 900; text-align: center; }
+.ix-row .tb { height: 20px; border-radius: 2px; }
+.ix-row b { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem; }
+.ix-row .mid { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 0.62rem; }
+.ix-row code { font-family: 'Share Tech Mono', monospace; color: #fff; font-size: 0.8rem; text-align: right; }
+.ix-more { display: block; width: 100%; margin-top: 6px; padding: 6px; border: 0; background: none; color: rgba(255, 255, 255, 0.6); font-size: 0.75rem; }
+.ix-hint { font-size: 0.66rem; color: rgba(255, 255, 255, 0.5); margin-top: 8px; line-height: 1.45; }
+.ix-cta { display: block; width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: 14px; background: #e10600; color: #fff; font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 0.95rem; }
+.ix-cta.alt { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); }
+.ix-src { text-align: center; font-size: 0.6rem; color: rgba(255, 255, 255, 0.35); margin-top: 14px; }
+
+/* แผ่นเทียบ Long Run */
+.ix-sheet { position: fixed; inset: 0; z-index: 10001; visibility: hidden; transition: visibility 0s linear 0.3s; }
+.ix-sheet.is-open { visibility: visible; transition: visibility 0s; }
+.ix-sheet-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.62); opacity: 0; transition: opacity 0.3s; }
+.ix-sheet.is-open .ix-sheet-dim { opacity: 1; }
+.ix-sheet-card {
+  position: absolute; left: 0; right: 0; bottom: 0; max-width: 540px; margin: 0 auto; max-height: 88vh; overflow-y: auto;
+  background: #111216; border-top: 2px solid var(--ix-color, #e10600); border-radius: 22px 22px 0 0;
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform 0.3s cubic-bezier(.2, .8, .2, 1);
+}
+.ix-sheet.is-open .ix-sheet-card { transform: none; }
+.ix-grab { display: block; width: 60px; height: 18px; margin: 0 auto 6px; border: 0; background: none; position: relative; }
+.ix-grab::after { content: ""; position: absolute; left: 8px; right: 8px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); }
+.ix-vs { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.ix-vs-t { font-family: 'Rajdhani', sans-serif; font-weight: 700; opacity: 0.5; }
+.ix-dc {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 20px; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.95rem;
+  background: color-mix(in srgb, var(--t) 22%, #000); border: 1px solid var(--t);
+}
+.ix-dc img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: top; background: #222; }
+.ix-chart { display: block; width: 100%; height: auto; margin: 4px 0; }
+.ix-chart text { fill: rgba(255, 255, 255, 0.45); font-size: 9px; font-family: 'Share Tech Mono', monospace; }
+.ix-chart .gl { stroke: rgba(255, 255, 255, 0.08); }
+.ix-tbl { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 6px; }
+.ix-tbl td { padding: 7px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); color: #fff; }
+.ix-tbl td:first-child { color: rgba(255, 255, 255, 0.6); }
+.ix-tbl td.v { font-family: 'Share Tech Mono', monospace; text-align: right; font-size: 0.8rem; }
+.ix-tbl td.h { font-family: 'Rajdhani', sans-serif; font-weight: 700; }
+.ix-tbl td.w { color: #4ade80; }
+.ix-read { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+.ix-read .bt { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.75rem; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.55); margin-bottom: 4px; }
+.ix-read p { margin: 0; font-size: 0.8rem; line-height: 1.5; }
+.ix-read small { color: rgba(255, 255, 255, 0.5); }
+.ix-pick-lbl { font-size: 0.7rem; color: rgba(255, 255, 255, 0.55); margin: 14px 0 6px; }
+.ix-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.ix-pk { padding: 4px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--t) 60%, transparent); background: none; color: #fff; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 0.85rem; }
+.ix-pk.on { background: color-mix(in srgb, var(--t) 35%, #000); border-color: var(--t); }
+
+/* ⬇️ เมนูล่างซ่อนเมื่อเลื่อนลง (js/core.js) */
+.f1-nav-tabs { transition: transform 0.28s ease, opacity 0.28s ease !important; }
+body.nav-hidden .f1-nav-tabs { transform: translate(-50%, calc(100% + 40px)) !important; opacity: 0; pointer-events: none; }
+.team-radio-fab { transition: transform 0.28s ease, background-color 0.2s ease, opacity 0.28s ease; }
+body.nav-hidden .team-radio-fab { transform: translateY(78px); }
+@media (prefers-reduced-motion: reduce) {
+  .ix-page, .ix-sheet-card, .f1-nav-tabs { transition: none !important; }
+}

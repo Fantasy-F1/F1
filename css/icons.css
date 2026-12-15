@@ -74,6 +74,7 @@
 .fa-circle-dot::before{content: "\f192";}
 .fa-lock::before{content: "\f023";}
 .fa-car-side::before{content: "\f5e4";}
+.fa-share-nodes::before{content: "\f1e0";}
 .fa-eye-slash::before{content: "\f070";}
 .fa-chevron-up::before{content: "\f077";}
 .fa-stopwatch::before{content: "\f2f2";}
@@ -116,6 +117,7 @@
 .fa-clock::before{content: "\f017";}
 .fa-images::before{content: "\f302";}
 .fa-calculator::before{content: "\f1ec";}
+.fa-download::before{content: "\f019";}
 .fa-id-card::before{content: "\f2c2";}
 .fa-bolt::before{content: "\f0e7";}
 .fa-car::before{content: "\f1b9";}

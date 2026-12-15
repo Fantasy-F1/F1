@@ -228,8 +228,9 @@ const SCORING_RULES = {
 };
 const GAP_SCORING = {
   FROM_SEASON: 2027,
-  main:   { gap: [4, 2, 1], grandSlam: 5, fl: 2 }, // เป๊ะ 4 / คลาด 1 อันดับ 2 / คลาด 2 อันดับ 1
-  sprint: { gap: [2, 1],    grandSlam: 2, fl: 0 }
+  main:   { gap: [4, 2],    grandSlam: 5, fl: 2 }, // เป๊ะ 4 / คลาด 1 อันดับ 2 / คลาด 2 อันดับขึ้นไป 0
+  sprint: { gap: [2, 1],    grandSlam: 2, fl: 0 },
+  drsMultiplier: 2       // DRS BOOST: คะแนน P1-P4 ของ Main x2 (Grand Slam / FL ไม่คูณ)
 };
 
 // ==========================================
@@ -279,7 +280,7 @@ const DRIVER_NUMBERS = {
   "Lewis Hamilton": "44",
   "Charles Leclerc": "16",
   "Liam Lawson": "30",
-  "Arvid Lindblad": "45",
+  "Arvid Lindblad": "41",
   "Nico Hülkenberg": "27",
   "Gabriel Bortoleto": "5",
   "Oliver Bearman": "87",
@@ -293,6 +294,24 @@ const DRIVER_NUMBERS = {
   "Sergio Pérez": "11",
   "Valtteri Bottas": "77"
 };
+
+// เลขรถสไตล์ประจำตัวนักแข่ง (assets/drivers/numbers/<เลข>.svg) ค่า = สัดส่วนกว้าง/สูงของรูป
+// เลขที่ไม่มีรูปจะแสดงเป็นตัวเลขธรรมดาแทน (เพิ่มรูปใหม่: ดู SEASON_ROLLOVER.md)
+const DRIVER_NUM_ART = {
+  "1": 0.428, "3": 1.298, "5": 0.708, "6": 1.428, "10": 0.871, "11": 1.056, "12": 1.241, "14": 1.182,
+  "16": 1.921, "18": 1.139, "23": 1.17, "27": 1.583, "30": 2.578, "31": 1.192, "41": 1.945, "43": 1.023,
+  "44": 1.98, "55": 1.195, "63": 1.438, "77": 1.487, "81": 1.234, "87": 1.459
+};
+// คืน HTML ของเลขรถ: รูปเลขสไตล์นักแข่ง (สีตาม color ของกล่องที่ครอบ) หรือตัวเลขธรรมดาถ้าไม่มีรูป
+function driverNumHtml(num) {
+  const raw = String(num == null ? '' : num).replace(/[^0-9-]/g, '');
+  const n = raw.replace(/^0+(?=\d)/, '');
+  const r = DRIVER_NUM_ART[n];
+  if (!r) return raw || '--';
+  // ใช้ที่อยู่เต็ม: url() ในตัวแปร CSS จะอ้างอิงจากโฟลเดอร์ของไฟล์ css (css/) ไม่ใช่หน้าเว็บ
+  const src = typeof document !== 'undefined' ? new URL('assets/drivers/numbers/' + n + '.svg', document.baseURI).href : 'assets/drivers/numbers/' + n + '.svg';
+  return '<span class="dnum" role="img" aria-label="' + n + '" style="--dnum-src:url(&quot;' + src + '&quot;);aspect-ratio:' + r + '"></span>';
+}
 
 // ข้อมูลเจาะลึกทีมผู้ผลิตทั้ง 11 ทีม ฤดูกาล 2026 (สำหรับหน้า Constructor Detail Modal สไตล์ BoxBox)
 const TEAM_DETAILS_2026 = {

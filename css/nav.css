@@ -1,0 +1,827 @@
+/* css/nav.css — แถบเมนูลอย แถบบน ชื่อสนามบนหัวหน้า และปุ่มวิทยุ Pit Wall
+   ลำดับโหลดใน index.html สำคัญ: base → nav → home → schedule → predict → community → track → standings → hero → recap → admin → wide */
+
+/* =========================================================
+   FROSTED GLASS FLOATING NAVIGATION (Zero-Bounding Box)
+   ========================================================= */
+
+/* 1. แถบเมนูลอยตัว (Floating) + กระจกฝ้า */
+.f1-nav-tabs {
+  position: fixed !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 28px) !important;
+  max-width: 430px !important;
+  background: rgba(255, 255, 255, 0.05) !important; /* 💧 ใสมาก! (ถ้าอยากให้ติดฟิล์มดำนิดๆ เปลี่ยนเป็น rgba(15, 17, 22, 0.22) ได้ครับ) */
+  backdrop-filter: blur(8px) saturate(140%) !important; /* 🌫️ เบลอเบาๆ กำลังสวย (ปรับเลข 6px - 10px ได้ตามชอบ) */
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 999px !important;
+  padding: 6px 10px !important;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.05) !important;
+  z-index: 1050 !important;
+}
+
+/* เพิ่มเงาบางๆ ให้ตัวอักษรและไอคอนบนกระจกใส เพื่อให้อ่านคมชัดแม้ลอยทับพื้นหลังสีสว่าง */
+.f1-nav-link {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+}
+.f1-nav-link i {
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8)) !important;
+}
+
+.f1-nav-item {
+  flex: 1;
+  text-align: center;
+}
+
+/* 2. ลบกรอบสี่เหลี่ยม พื้นหลัง และเงาของปุ่มทิ้งทั้งหมด 100% */
+.f1-nav-link, 
+.f1-nav-link:focus, 
+.f1-nav-link:active, 
+.f1-nav-link:hover,
+.f1-nav-link.active {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: #64748b !important;
+  padding: 5px 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
+
+/* 3. แอนิเมชันไอคอนและข้อความ */
+.f1-nav-link i {
+  font-size: 1.2rem;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.3s ease, filter 0.3s ease;
+}
+.f1-nav-link span {
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-family: 'Rajdhani', sans-serif;
+  transition: all 0.3s ease;
+}
+
+/* 4. สถานะ Active: ไอคอนเรืองแสงและเด้งขึ้น */
+.f1-nav-link.active i {
+  color: #e10600 !important;
+  transform: translateY(-4px); 
+  filter: drop-shadow(0 4px 8px rgba(225, 6, 0, 0.6)); /* ไอคอนเรืองแสงด้วยตัวเอง ไร้กรอบ */
+}
+.f1-nav-link.active span {
+  transform: translateY(2px);
+  color: #ffffff !important; 
+}
+
+/* 5. เส้นไฟ LED ขีดสั้น (F1 LED Dash) ใต้ไอคอน */
+.f1-nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0);
+  width: 12px; /* ขยายเป็นเส้นขีดสั้นๆ แทนจุดกลม */
+  height: 3px;
+  border-radius: 4px;
+  background: #e10600;
+  box-shadow: 0 0 8px #e10600, 0 0 12px #e10600;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+  opacity: 0;
+}
+
+/* เมื่อ Active ให้เส้นไฟ LED กางออก */
+.f1-nav-link.active::after {
+  transform: translateX(-50%) scaleX(1);
+  opacity: 1;
+}
+
+/* ซ่อนเส้นแถบด้านบนของเดิมที่อาจค้างอยู่ */
+.f1-nav-link::before {
+  display: none !important;
+}
+
+/* =========================================================
+   F1 OFFICIAL STYLE FLOATING NAV (CAPSULE GLASSMORPHISM)
+   ========================================================= */
+
+/* 1. ปรับทรงกล่องให้เป็นแคปซูลโค้งมน (border-radius: 50px) และเป็นกระจกฝ้าใส */
+.f1-nav-tabs {
+  position: fixed !important;
+  bottom: 25px !important; 
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 94% !important; 
+  max-width: 480px !important;
+  
+  /* ปรับความใสได้ตรงเลขตัวสุดท้าย (ยิ่งใกล้ยิ่ง 0 ยิ่งใส) */
+  background: rgba(50, 55, 65, 0.03) !important; 
+  backdrop-filter: blur(5px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(130%) !important;
+  
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-radius: 50px !important; /* ⬅️ ทรงแคปซูล */
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+  padding: 12px 10px 10px 10px !important;
+  z-index: 1050 !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+
+.f1-nav-item {
+  flex: 1 !important;
+  text-align: center !important;
+}
+
+/* 2. รีเซ็ตปุ่มด้านในให้เรียบที่สุด */
+.f1-nav-link, 
+.f1-nav-link:focus, 
+.f1-nav-link:active, 
+.f1-nav-link:hover,
+.f1-nav-link.active {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 5px !important;
+  position: relative !important;
+}
+
+/* 3. สถานะปกติ (สีเทาขาว เรียบหรู) */
+.f1-nav-link i {
+  font-size: 1.15rem !important;
+  color: rgba(255, 255, 255, 0.8) !important; 
+  transition: color 0.3s ease !important;
+  transform: none !important;
+  filter: none !important;
+}
+.f1-nav-link span {
+  font-size: 0.62rem !important;
+  font-weight: 700 !important;
+  font-family: 'Rajdhani', sans-serif !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+  transition: color 0.3s ease !important;
+  letter-spacing: 0.5px !important;
+  transform: none !important;
+}
+
+/* 4. สถานะ Active: เปลี่ยนเป็นสีแดง F1 เหมือนแอปออฟฟิเชียล */
+.f1-nav-link.active i,
+.f1-nav-link.active span {
+  color: #ff1801 !important; /* ⬅️ แดงสว่าง */
+}
+
+/* ซ่อนเส้นไฟ LED ขีดล่างและบนของเก่าทิ้งทั้งหมด */
+.f1-nav-link::after,
+.f1-nav-link::before {
+  display: none !important;
+}
+/* 1. ปรับแต่งกล่องเลือกสนามให้พรีเมียมขึ้น */
+#selResultsRace {
+  background: linear-gradient(135deg, rgba(26, 29, 38, 0.9) 0%, rgba(13, 14, 18, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  padding: 12px 16px !important;
+  font-family: 'Rajdhani', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+  transition: all 0.3s ease;
+}
+
+#selResultsRace:focus {
+  border-color: var(--f1-red, #e10600) !important;
+  box-shadow: 0 0 15px rgba(225, 6, 0, 0.3) !important;
+}
+
+/* 2. ปรับแต่งกลุ่มปุ่มเซสชันให้เป็นสไตล์ F1 Broadcast Pill */
+#resultsSessionBtnGroup {
+  background: rgba(10, 12, 16, 0.6);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 6px !important;
+}
+
+#resultsSessionBtnGroup .btn {
+  background: transparent !important;
+  border: none !important;
+  color: #94a3b8 !important;
+  font-family: 'Rajdhani', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.8px !important;
+  padding: 8px 14px !important;
+  border-radius: 8px !important;
+  transition: all 0.25s ease;
+}
+
+#resultsSessionBtnGroup .btn:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* สถานะเมื่อปุ่มถูกเลือก (Active) - เปลี่ยนเป็นแดง F1 เรืองแสง */
+#resultsSessionBtnGroup .btn.active {
+  background: linear-gradient(135deg, #e10600, #b90500) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 15px rgba(225, 6, 0, 0.4) !important;
+}
+
+/* ========================================== */
+/* 🔴 PIT WALL RADIO STYLES                   */
+/* ========================================== */
+/* Overlay พื้นหลังดำโปร่งแสง */
+.pit-wall-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+.pit-wall-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* กล่องแชทหลัก (Glassmorphism) */
+.pit-wall-container {
+  width: 90%;
+  max-width: 450px;
+  height: 80vh;
+  max-height: 600px;
+  background: rgba(15, 18, 25, 0.85); /* Carbon Black */
+  border: 1px solid rgba(255, 40, 0, 0.2); /* Red tint border */
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 40, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Rajdhani', sans-serif;
+  transform: translateY(0);
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.pit-wall-overlay.hidden .pit-wall-container {
+  transform: translateY(20px) scale(0.95);
+}
+
+/* ส่วนหัว Header */
+.pit-wall-header {
+  padding: 15px 20px;
+  background: linear-gradient(90deg, rgba(25, 25, 30, 0.9) 0%, rgba(40, 15, 15, 0.9) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-title {
+  color: #fff;
+  font-family: 'Share Tech Mono', monospace;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* จุดแดงกะพริบ (Pulse) */
+.pulse-dot {
+  width: 10px;
+  height: 10px;
+  background-color: #ff2800; /* Racing Red */
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ff2800;
+  animation: pulse-red 1.5s infinite;
+}
+@keyframes pulse-red {
+  0% { box-shadow: 0 0 0 0 rgba(255, 40, 0, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(255, 40, 0, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 40, 0, 0); }
+}
+.close-btn {
+  background: none; border: none; color: #888; font-size: 18px; cursor: pointer; transition: color 0.2s;
+}
+.close-btn:hover { color: #ff2800; }
+
+/* พื้นที่แชท */
+.pit-wall-chat {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.pit-wall-chat::-webkit-scrollbar { width: 6px; }
+.pit-wall-chat::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+/* ดีไซน์ข้อความ */
+.msg-wrapper {
+  display: flex;
+  width: 100%;
+  animation: slideUpFade 0.3s ease forwards;
+}
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.msg-bubble {
+  max-width: 85%;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ข้อความผู้เล่น (User) */
+.msg-wrapper.user { justify-content: flex-end; }
+.msg-wrapper.user .msg-bubble {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e0e0e0;
+  border-radius: 14px 14px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ข้อความ Race Engineer (AI) */
+.msg-wrapper.ai { justify-content: flex-start; }
+.msg-wrapper.ai .msg-bubble {
+  background: linear-gradient(135deg, rgba(255, 40, 0, 0.05) 0%, rgba(0, 0, 0, 0.2) 100%);
+  color: #fff;
+  border-left: 3px solid #ff2800; /* ขีดแดงสไตล์ Telemetry */
+  border-radius: 0 14px 14px 14px;
+  border-top: 1px solid rgba(255, 40, 0, 0.1);
+  border-right: 1px solid rgba(255, 40, 0, 0.1);
+  border-bottom: 1px solid rgba(255, 40, 0, 0.1);
+}
+
+/* ไฮไลท์ข้อมูล Telemetry (ตัวเลข, P1-P4 จะถูกเปลี่ยนเป็นสีฟ้า Cyan) */
+.telemetry-cyan {
+  color: #00e5ff;
+  font-family: 'Share Tech Mono', monospace;
+  font-weight: 700;
+  text-shadow: 0 0 5px rgba(0, 229, 255, 0.4);
+}
+
+/* แอนิเมชันตอน AI คิด (กราฟคลื่นวิทยุ) */
+.radio-wave {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 15px;
+  padding: 5px 0;
+}
+.wave-bar {
+  width: 3px;
+  background-color: #ff2800;
+  border-radius: 2px;
+  animation: equalize 1s infinite alternate ease-in-out;
+}
+.wave-bar:nth-child(1) { animation-delay: 0.1s; height: 30%; }
+.wave-bar:nth-child(2) { animation-delay: 0.3s; height: 100%; }
+.wave-bar:nth-child(3) { animation-delay: 0.2s; height: 50%; }
+.wave-bar:nth-child(4) { animation-delay: 0.4s; height: 80%; }
+@keyframes equalize { 0% { height: 30%; } 100% { height: 100%; } }
+
+/* พื้นที่พิมพ์ข้อความ Input */
+.pit-wall-input-zone {
+  padding: 15px;
+  background: rgba(10, 12, 16, 0.9);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  gap: 10px;
+}
+#chatInput {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 12px 15px;
+  color: #fff;
+  font-family: 'Rajdhani', sans-serif;
+  transition: all 0.3s;
+}
+#chatInput:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 40, 0, 0.5);
+  box-shadow: 0 0 10px rgba(255, 40, 0, 0.2);
+}
+.send-btn {
+  background: #ff2800;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  width: 45px;
+  height: 45px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.2s;
+}
+.send-btn:hover { background: #e02000; transform: scale(1.05); }
+.send-btn:active { transform: scale(0.95); }
+/* ========================================== */
+/* 📻 FLOATING TEAM RADIO BUTTON STYLES       */
+/* ========================================== */
+.team-radio-fab {
+  position: fixed;
+  bottom: 100px; /* ลอยอยู่เหนือแถบเมนูด้านล่าง */
+  right: 20px;  /* จัดให้อยู่มุมขวาล่าง */
+  width: 40px;
+  height: 40px;
+  background-color: #ff2800; /* สีแดง Racing Red */
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 4px 15px rgba(255, 40, 0, 0.4);
+  cursor: pointer;
+  z-index: 9990;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.team-radio-fab:hover {
+  background-color: #d11d00;
+  transform: scale(1.08);
+}
+
+.team-radio-fab:active {
+  transform: scale(0.95);
+}
+
+/* เอฟเฟกต์วงคลื่นสีแดงด้านหลังปุ่ม (Pulse) */
+.team-radio-fab .radio-pulse {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background-color: #ff2800;
+  border-radius: 50%;
+  z-index: -1;
+  animation: fab-pulse 2s infinite;
+}
+
+@keyframes fab-pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+/* 🏎️ เพิ่มพื้นที่ว่างด้านล่างสุดของหน้าจอ เพื่อไม่ให้เนื้อหาถูกแถบเมนูปิดทับ */
+body {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 20px)) !important;
+}
+.tab-pane-custom {
+  padding-bottom: 7px !important;
+}
+
+/* 📌 ปรับให้ปุ่ม SUBMIT PREDICTION มีพื้นที่หายใจและไม่ชิดติดแถบเมนูป้านเกินไป */
+#btnPred {
+  margin-bottom: 10px !important;
+}
+
+/* =========================================================
+   🖤 PHASE 1: BOXBOX PURE OLED BLACK & FLOATING GLASS DOCK
+   ========================================================= */
+:root {
+  --f1-black: #000000;
+}
+
+html, body {
+  background-color: #000000 !important;
+  color: #f8fafc;
+}
+
+/* ปรับการ์ดรายการย่อยให้ลอยเด่นอย่างนุ่มนวลบนพื้นดำ OLED */
+
+/* Floating Glass Dock สไตล์ BoxBox (Ultra-Clear Glass ใสมาก + เบลอเบาๆ) */
+.f1-nav-tabs {
+  bottom: calc(14px + env(safe-area-inset-bottom, 6px)) !important;
+  width: 92% !important;
+  max-width: 440px !important;
+  background: rgba(255, 255, 255, 0.03) !important; /* 💧 ใสแจ๋วระดับ 4% */
+  backdrop-filter: blur(4px) saturate(135%) !important; /* 🌫️ เบลอบางๆ แค่ 6px */
+  -webkit-backdrop-filter: blur(6px) saturate(135%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.06) !important;
+  padding: 10px 12px !important;
+}
+
+.f1-nav-link i {
+  font-size: 1.12rem !important;
+  color: rgba(255, 255, 255, 0.48) !important;
+  transition: color 0.25s ease, transform 0.25s ease !important;
+}
+.f1-nav-link span {
+  font-size: 0.58rem !important;
+  letter-spacing: 0.6px !important;
+  color: rgba(255, 255, 255, 0.48) !important;
+}
+.f1-nav-link.active i {
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45)) !important;
+}
+.f1-nav-link.active span {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   🛸 ZONE 1: TOP UTILITY FLOATING BAR & PROFILE AVATAR
+   ========================================================= */
+#boxboxHomeSections {
+  position: relative;
+  width: 100%;
+  background-color: #000000;
+}
+
+.bb-top-utility-bar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 8px 18px;
+}
+
+/* ปุ่มโลโก้ F1 มุมซ้ายบนแบบไร้กรอบ (คงพื้นที่แตะกดง่ายสำหรับกดรัว 5 ครั้งเข้า Admin) */
+.bb-f1-logo-btn {
+  background: transparent;
+  border: none;
+  padding: 6px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bb-f1-logo-btn:active {
+  transform: scale(0.92);
+  opacity: 0.85;
+}
+.bb-f1-logo-img {
+  height: 24px; /* ⬅️ ปรับความสูงโลโก้ตรงนี้ได้ตามชอบ เช่น 22px - 32px */
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8));
+}
+
+/* ปุ่มวงกลม Profile Avatar มุมขวาบน */
+.bb-profile-avatar-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(40, 44, 56, 0.95), #0a0c10);
+  border: 1.8px solid var(--avatar-team-color, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--avatar-team-color, #e10600) 40%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bb-profile-avatar-btn:active {
+  transform: scale(0.92);
+}
+.bb-avatar-logo {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+.bb-avatar-helmet {
+  font-size: 1.1rem;
+  color: #ff2800;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 0, 0.6));
+}
+
+/* Quick Profile Bottom Sheet */
+.bb-profile-sheet {
+  background: linear-gradient(180deg, #14161f 0%, #07080c 100%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 26px 26px 0 0 !important;
+}
+.bb-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 10px auto 6px auto;
+}
+.bb-sheet-user-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.bb-sheet-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #000000;
+  border: 1.5px solid var(--qp-team-color, #e10600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.bb-sheet-avatar img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.bb-sheet-name {
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.bb-sheet-meta {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.bb-sheet-pts {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 300;
+  color: #ffffff;
+  line-height: 1;
+}
+.bb-sheet-pts-lbl {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 1px;
+}
+
+.bb-sheet-action-btn {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  color: #ffffff;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.bb-sheet-action-btn:hover,
+.bb-sheet-action-btn:active {
+  background: rgba(255, 255, 255, 0.08);
+  transform: scale(0.99);
+}
+.bb-action-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.bb-action-icon.icon-gold { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.bb-action-icon.icon-cyan { background: rgba(13, 202, 240, 0.15); color: #38bdf8; }
+.bb-action-icon.icon-red  { background: rgba(225, 6, 0, 0.15); color: #ff4d4d; }
+.bb-action-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+.bb-action-sub {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+/* =========================================================
+   🏁 GLOBAL RACE CONTEXT (ชื่อสนามในหัวแต่ละหน้า + เมนูเลือกสนามของเครื่อง)
+   ========================================================= */
+/* select โปร่งใสทับปุ่มทั้งปุ่ม แตะแล้วเปิดเมนูเลือกของ iOS/Android */
+.rcx-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px; /* กัน iOS ซูมหน้าจอ */
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  z-index: 2;
+}
+
+/* ปุ่มข้อความ: ธงวงกลม + ชื่อสนาม + ⌄ (ไม่มีกรอบ ไม่มีพื้นหลัง) */
+.rcx-link {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  max-width: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.rcx-link-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  color: #f8fafc;
+  font-family: 'Titillium Web', 'Kanit', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: opacity 0.15s ease;
+}
+.rcx-link:active .rcx-link-face { opacity: 0.6; }
+.rcx-link-flag {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.rcx-link-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcx-caret { font-size: 0.65rem; color: rgba(255, 255, 255, 0.55); margin-left: 6px; }
+.rcx-sprint {
+  font-size: 0.6rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  margin-left: 6px;
+  letter-spacing: 0.5px;
+  vertical-align: middle;
+}
+
+/* ปุ่มรีเฟรชแบบไอคอน (TELEMETRY) */
+.rcx-icon-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+}
+.rcx-icon-btn:active { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+/* ปุ่มชื่อสนามใต้นาฬิกานับถอยหลัง (PREDICT) */
+
+/* กล่องแจ้งในหน้า PREDICT เมื่อสนามที่เลือกไม่เปิดรับคำทาย */
+.rcx-pred-notice {
+  margin: 16px 8px 4px 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid #64748b;
+}
+.rcx-notice-title { font-family: 'Rajdhani', 'Kanit', sans-serif; font-weight: 800; font-size: 1.1rem; color: #fff; }
+.rcx-notice-msg { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
+.rcx-notice-btn {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #e10600;
+  color: #fff;
+  font-family: 'Rajdhani', 'Kanit', sans-serif;
+  font-weight: 700;
+}

@@ -359,6 +359,8 @@ function pdSetStatus(key) {
 }
 
 function pdSubmitLabel() {
+  const drs = typeof pdDrsIsOn === 'function' && pdDrsIsOn();
+  if (drs) return '<i class="fa-solid fa-paper-plane me-2"></i>' + (pdSavedFound ? 'UPDATE' : 'SUBMIT') + ' · DRS ×2';
   return pdSavedFound
     ? '<i class="fa-solid fa-rotate me-2"></i>UPDATE PREDICTION'
     : '<i class="fa-solid fa-paper-plane me-2"></i>SUBMIT PREDICTION';
@@ -422,6 +424,9 @@ function onRaceChange() {
 
   pdSavedFound = false;
   pdSetSavedTime('');
+  if (typeof pdDrsReset === 'function') pdDrsReset(raceId);
+  const flPts = pdEl('pdFlPts');
+  if (flPts) flPts.textContent = '+' + ((typeof GAP_SCORING !== 'undefined' && Number(APP_SEASON) >= GAP_SCORING.FROM_SEASON) ? GAP_SCORING.main.fl : (typeof SCORING_RULES !== 'undefined' ? SCORING_RULES.FASTEST_LAP : 1));
   PD_ALL_SLOTS.forEach(function(id) {
     const el = pdEl(id);
     if (el) el.value = '';
@@ -463,6 +468,7 @@ function onRaceChange() {
       });
     }
 
+    if (typeof pdDrsSetInfo === 'function') pdDrsSetInfo(raceId, mainRes.drs, mainRes.found);
     pdSavedFound = !!(mainRes.found || spRes.found);
     if (pdSavedFound) {
       pdSetSavedTime(mainRes.submittedAt || spRes.submittedAt || '');
@@ -514,6 +520,7 @@ function startCountdown() {
         submitBtn.innerHTML = '<i class="fa-solid fa-lock me-2"></i>SESSION CLOSED';
       }
       pdSetStatus('closed');
+      if (typeof pdDrsRender === 'function') pdDrsRender();
       clearInterval(countdownInterval);
       return;
     }
@@ -585,7 +592,7 @@ async function handlePrediction(e) {
     // 2. ส่งคำทาย Grand Prix ต่อทันที
     const mainResult = await callGAS("submitPrediction", {
       pin: playerPin,
-      data: { playerName: player, raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, fl: fl }
+      data: { playerName: player, raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, fl: fl, drs: typeof pdDrsPayload === 'function' ? pdDrsPayload() : undefined }
     });
 
     if (mainResult && mainResult.success) {
@@ -593,6 +600,7 @@ async function handlePrediction(e) {
       pdSavedFound = true;
       pdSetSavedTime(mainResult.submittedAt || '');
       pdSetStatus('submitted');
+      if (typeof pdDrsAfterSubmit === 'function') pdDrsAfterSubmit(rSel.value, mainResult.data && mainResult.data.drs);
       forceRefreshData();
     } else {
       showToast((mainResult && mainResult.msg) || 'บันทึก Grand Prix ไม่สำเร็จ', 'error');

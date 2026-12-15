@@ -362,7 +362,7 @@ function openTeamHero(teamName, cardEl, isSwiping) {
       const dPts = (window.f1DriverStandingsMap && window.f1DriverStandingsMap[fullName]) ? window.f1DriverStandingsMap[fullName].points : '';
 
       return '<div class="bb-th-info-row clickable-driver" onclick="openDriverFromTeamModal(\'' + safeName + '\')">' +
-        '<div class="bb-th-row-lead"><span class="bb-th-driver-num">' + escapeHtml(num) + '</span></div>' +
+        '<div class="bb-th-row-lead"><span class="bb-th-driver-num">' + driverNumHtml(num) + '</span></div>' +
         '<div class="bb-th-row-main">' +
           '<div class="bb-th-row-title">' + escapeHtml(code3) + '</div>' +
           '<div class="bb-th-row-sub">' + escapeHtml(fullName) + '</div>' +
@@ -472,7 +472,7 @@ function fillTeamH2H(teamName, teamDrivers, logoSrc, teamPos, teamPts) {
     ['L', 'R'].forEach(function(side, i) {
       const name = pair[i];
       const st = (name && window.f1DriverStandingsMap) ? window.f1DriverStandingsMap[name] : null;
-      $('thH2HNum' + side).textContent = (name && typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[name]) ? DRIVER_NUMBERS[name] : '--';
+      $('thH2HNum' + side).innerHTML = driverNumHtml((name && typeof DRIVER_NUMBERS !== 'undefined' && DRIVER_NUMBERS[name]) ? DRIVER_NUMBERS[name] : '--');
       const ptsTxt = (st && st.points != null) ? pad2(st.points) : '--';
       $('thH2HPts' + side).textContent = ptsTxt;
       $('thH2HPts' + side).classList.toggle('long', ptsTxt.length >= 3);
