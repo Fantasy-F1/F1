@@ -10,6 +10,7 @@
 | `css/*.css` | หน้าตา แยกตามหน้า: `base` (สี ฟอนต์ ปุ่ม ทั้งแอป) · `nav` · `home` · `schedule` · `predict` · `community` · `track` · `standings` · `hero` · `recap` · `admin` · `wide` (iPad/PC) — ลำดับ `<link>` ใน index.html สำคัญ ไฟล์หลังทับไฟล์ก่อน และ `wide.css` ต้องอยู่ท้ายสุด |
 | `css/icons.css` + `assets/fonts/` | ไอคอน Font Awesome ตัดเหลือเฉพาะที่ใช้ (สร้างด้วย `tools/build-icons.py`) |
 | `data-config.js` | ข้อมูลนักแข่ง ทีม เบอร์รถ โลโก้ รูปสนาม (แก้รายชื่อนักแข่งที่นี่) |
+| `data/schedule-<ปี>.json` | ตารางแข่งสำรองของปีนั้น (เวลา Sprint / Qualifying / Race) ใช้เมื่อ Jolpica ยังไม่มีตารางปีนั้น |
 | `api-service.js` | เชื่อมต่อ Google Apps Script, OpenF1, Jolpica |
 | `service-worker.js` | แคชไฟล์ให้แอปเปิดได้เร็ว/ออฟไลน์ |
 
@@ -50,7 +51,8 @@
 
 เปลี่ยนรูป: อัปโหลดไฟล์ใหม่ชื่อเดิมทับในโฟลเดอร์ ถ้าใช้ชื่อใหม่ต้องแก้ลิงก์ใน `data-config.js`
 
-ข้อมูลสนาม (ชื่อ GP, ชื่อสนาม, ระยะทาง, จำนวนรอบ, โค้ง, ความเร็วสูงสุด, ความสูง, สีธีม) อยู่ใน `CIRCUIT_INFO` ใน `data-config.js`
+ข้อมูลสนาม (ชื่อ GP, ชื่อสนาม, ระยะทาง, จำนวนรอบ, โค้ง, ความเร็วสูงสุด, ความสูง, สีธีม) อยู่ใน `CIRCUIT_INFO_BY_CIRCUIT` ใน `data-config.js`
+ข้อมูลและรูปสนามอ้างด้วยชื่อสนาม (เช่น `bahrain`) ไม่ใช่ลำดับรอบ แอปจับคู่กับแถว `R01-MAIN` … ในชีตจากชื่อสนามเอง (`CIRCUIT_KEYWORDS`) จึงใช้ได้ทุกปีแม้ลำดับปฏิทินเปลี่ยน
 ภาพสนาม 3 มิติสร้างจากพิกัดสนามของ [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT License, © Tomislav Bacinger)
 
 ### ข้อควรรู้
@@ -63,7 +65,7 @@
 
 ## ขึ้นฤดูกาลใหม่
 
-เปลี่ยน `APP_SEASON` ใน `data-config.js` แล้วทำตามรายการใน [SEASON_ROLLOVER.md](SEASON_ROLLOVER.md)
+แอดมินกด "ดึงตาราง" ปีใหม่ในหน้าแอดมิน: ปีเก่าถูกเก็บไว้ในชีต `Archive_<ปี>_…` คะแนนปีใหม่เริ่มจาก 0 และแอปเปลี่ยนปีตามชีตเอง · รายละเอียดใน [SEASON_ROLLOVER.md](SEASON_ROLLOVER.md)
 
 ## กติกาลีก
 
@@ -122,4 +124,5 @@ GitHub ไม่ได้ส่งไฟล์นี้ไปที่ Apps Scri
 ## ชุดทดสอบอัตโนมัติ
 
 `tests/smoke.js` เปิดแอปด้วยข้อมูลปลอม แล้วเช็กว่าทุกหน้าแสดงผลได้และไม่มี error
+`tests/gas-scoring.js` และ `tests/gas-season.js` ทดสอบโค้ดหลังบ้าน (คะแนน, DRS BOOST, การขึ้นฤดูกาลใหม่) ด้วย Google Sheet จำลอง
 GitHub รันให้เองทุกครั้งที่เปิด Pull Request (ดูผลได้ในแท็บ Checks ของ PR: ✅ ผ่าน / ❌ ไม่ผ่าน)
