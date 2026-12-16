@@ -100,7 +100,7 @@ function doPost(e) {
         result = saveResultAndCalculate(req.pin, req.resultData);
         break;
       case "adminSetupNewSeasonCalendar":
-        result = adminSetupNewSeasonCalendar(req.pin, req.seasonYear);
+        result = adminSetupNewSeasonCalendar(req.pin, req.seasonYear, req.fallback);
         break;
       case "askRaceEngineer":
         result = askRaceEngineer(req);
@@ -835,6 +835,7 @@ function getInitDataFromSheets() {
   });
 
   return {
+    season: sheetSeasonFromRows_(races.map(r => [r.id, r.name, r.type, r.deadline])) || new Date().getFullYear(),
     players,
     races,
     leaderboard,
@@ -1481,51 +1482,14 @@ function adminSyncOfficialSchedule(pin, seasonYear) {
   const raceSheet = ss.getSheetByName("Races");
   if (!raceSheet) return { success: false, msg: "ไม่พบชีต Races" };
 
-  const season = seasonYear || String(new Date().getFullYear());
-  const apiUrl = `${JOLPICA_BASE_URL}/${season}.json`;
+  const season = String(seasonYear || sheetSeason_(raceSheet) || new Date().getFullYear());
+  const races = fetchApiSchedule_(season);
+  if (!races.length) return { success: false, msg: `API ยังไม่มีตารางปี ${season} (ตารางในชีตยังใช้ข้อมูลเดิม)` };
 
-  try {
-    const resp = UrlFetchApp.fetch(apiUrl, { muteHttpExceptions: true });
-    const json = JSON.parse(resp.getContentText());
-    const races = json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races;
-    if (!races || races.length === 0) return { success: false, msg: `ไม่พบข้อมูลปฏิทินปี ${season}` };
-
-    const rData = raceSheet.getDataRange().getValues();
-    let updatedCount = 0;
-
-    for (let i = 1; i < rData.length; i++) {
-      const rId = String(rData[i][0] || "").trim();
-      const rType = String(rData[i][2] || "").trim().toLowerCase();
-      const match = rId.match(/R0*(\d+)/i);
-      if (match) {
-        const roundNum = parseInt(match[1], 10);
-        const raceApi = races.find(r => parseInt(r.round, 10) === roundNum);
-        if (raceApi) {
-          let qualiDate = null, qualiTime = null;
-          if (rType === "sprint" && raceApi.SprintQualifying) {
-            qualiDate = raceApi.SprintQualifying.date;
-            qualiTime = raceApi.SprintQualifying.time;
-          } else if (raceApi.Qualifying) {
-            qualiDate = raceApi.Qualifying.date;
-            qualiTime = raceApi.Qualifying.time;
-          }
-          if (qualiDate && qualiTime) {
-            const qualiDt = new Date(`${qualiDate}T${qualiTime}`);
-            if (!isNaN(qualiDt.getTime())) {
-              const deadlineStr = Utilities.formatDate(new Date(qualiDt.getTime() - 3600000), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
-              raceSheet.getRange(i + 1, 4).setValue(deadlineStr);
-              updatedCount++;
-            }
-          }
-        }
-      }
-    }
-
-    clearF1ServerCache();
-    return { success: true, msg: `ซิงค์เวลาปิดรับคำทายสำเร็จ ${updatedCount} รายการ!` };
-  } catch (err) {
-    return { success: false, msg: "Error: " + err.toString() };
-  }
+  const res = syncScheduleFromApi_(raceSheet, races, Date.now());
+  if (!res.mismatch) PropertiesService.getScriptProperties().setProperty("SCHEDULE_SOURCE_" + season, "api");
+  clearF1ServerCache();
+  return { success: true, msg: `ซิงค์เวลาปิดรับจาก API สำเร็จ ${res.updated} รายการ` + (res.mismatch ? ` ⚠️ ปฏิทินใน API ต่างจากชีต: ${res.mismatch} (ไม่ได้แก้สนามเหล่านี้ ตรวจในชีต Races เอง)` : "") };
 }
 
 function saveResultAndCalculate(pin, resultData) {
@@ -1668,62 +1632,312 @@ function calculateRace_(resultData) {
   }
 }
 
-function adminSetupNewSeasonCalendar(pin, seasonYear) {
-  { const pinErr = adminPinError_(pin); if (pinErr) return { success: false, msg: pinErr }; }
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const raceSheet = ss.getSheetByName("Races");
-  if (!raceSheet) return { success: false, msg: "ไม่พบชีต Races" };
+// =========================================================
+// 🗓️ ขึ้นฤดูกาลใหม่ + ตารางแข่ง (API ก่อน ถ้ายังไม่มีใช้ไฟล์สำรอง data/schedule-<ปี>.json)
+// ปุ่ม "ดึงตาราง" ในหน้าแอดมิน:
+//   1) ดึงตารางปีใหม่ (Jolpica → ถ้ายังไม่มี ใช้ไฟล์สำรองที่หน้าเว็บส่งมา)
+//   2) ถ้าชีต Races ยังเป็นปีเก่า: เก็บถาวรเป็นชีต Archive_<ปีเก่า>_* แล้วล้างคำทาย/ตารางคะแนนให้ปีใหม่เริ่มจาก 0
+//   3) สร้างแถวสนามปีใหม่ในชีต Races
+// ระบบอัตโนมัติรายชั่วโมงจะเช็ก API ทุก 6 ชม. ถ้าตารางมาจากไฟล์สำรอง พอ API มีข้อมูลก็อัปเดตเวลาปิดรับให้เอง
+// =========================================================
+const ARCHIVE_SHEETS = ["Races", "Predictions", "Leaderboard", "TrackInfo", "TrackMedia"];
+const SCHEDULE_API_CHECK_HOURS = 6;
 
-  const season = seasonYear || String(new Date().getFullYear());
-  const apiUrl = `${JOLPICA_BASE_URL}/${season}.json`;
+// ปีของตารางในชีต Races = ปีที่พบมากที่สุดในเวลาปิดรับ (คอลัมน์ D) / ไม่มีแถว = null
+function sheetSeasonFromRows_(rows) {
+  const count = {};
+  rows.forEach(r => {
+    if (!String(r[0] || "").trim() || !r[3]) return;
+    const d = r[3] instanceof Date ? r[3] : new Date(String(r[3]).replace(" ", "T"));
+    if (!isNaN(d.getTime())) count[d.getFullYear()] = (count[d.getFullYear()] || 0) + 1;
+  });
+  const years = Object.keys(count);
+  if (!years.length) return null;
+  return Number(years.sort((a, b) => count[b] - count[a] || b - a)[0]);
+}
 
+function sheetSeason_(raceSheet) {
+  if (!raceSheet || raceSheet.getLastRow() <= 1) return null;
+  return sheetSeasonFromRows_(raceSheet.getRange(2, 1, raceSheet.getLastRow() - 1, 5).getValues());
+}
+
+// ตารางจาก Jolpica (ไม่มี/ดึงไม่ได้ = [])
+function fetchApiSchedule_(season) {
   try {
-    const resp = UrlFetchApp.fetch(apiUrl, { muteHttpExceptions: true });
+    const resp = UrlFetchApp.fetch(`${JOLPICA_BASE_URL}/${season}.json?limit=100`, { muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) return [];
     const json = JSON.parse(resp.getContentText());
-    const races = json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races;
-    if (!races || races.length === 0) {
-      return { success: false, msg: `ไม่พบข้อมูลปฏิทินแข่งของปี ${season} จาก API` };
+    const races = (json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races) || [];
+    return races.filter(r => String(r.season) === String(season));
+  } catch (e) {
+    return [];
+  }
+}
+
+// ไฟล์สำรอง (รูปแบบ data/schedule-<ปี>.json) → รูปแบบเดียวกับ Jolpica / ข้อมูลไม่ครบ = { error }
+function scheduleFromFallback_(season, fb) {
+  if (!fb || typeof fb !== "object") return { error: "ไม่มีไฟล์ตารางสำรอง" };
+  if (String(fb.season) !== String(season)) return { error: `ไฟล์ตารางสำรองเป็นปี ${fb.season} ไม่ใช่ ${season}` };
+  const list = Array.isArray(fb.races) ? fb.races : [];
+  if (!list.length || list.length > 30) return { error: "ไฟล์ตารางสำรองไม่มีรายการสนาม" };
+  const toSess = function(sess) {
+    const d = sess && sess.utc ? new Date(sess.utc) : null;
+    if (!d || isNaN(d.getTime())) return null;
+    const iso = d.toISOString();
+    return { date: iso.slice(0, 10), time: iso.slice(11, 19) + "Z" };
+  };
+  const races = [];
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i] || {};
+    const round = parseInt(r.round, 10);
+    const s = r.sessions || {};
+    const q = toSess(s.qualifying), race = toSess(s.race), sprint = toSess(s.sprint);
+    if (round !== i + 1) return { error: `ไฟล์ตารางสำรอง: ลำดับสนามต้องเรียง 1, 2, 3 … (แถวที่ ${i + 1})` };
+    if (!r.raceName || !q || !race) return { error: `ไฟล์ตารางสำรอง: สนามที่ ${round} ข้อมูลไม่ครบ` };
+    if (r.isSprintWeekend && !sprint) return { error: `ไฟล์ตารางสำรอง: สนามที่ ${round} ไม่มีเวลา Sprint` };
+    const out = {
+      season: String(season), round: String(round), raceName: String(r.raceName).slice(0, 80),
+      Circuit: { circuitId: String(r.circuitId || ""), circuitName: String(r.circuitName || ""), Location: { country: String(r.country || "") } },
+      date: race.date, time: race.time, Qualifying: q
+    };
+    if (r.isSprintWeekend) out.Sprint = sprint;
+    races.push(out);
+  }
+  return { races: races };
+}
+
+// เวลาปิดรับของสนาม (ใช้ทั้ง Sprint และ Main): 1 ชม. ก่อน Qualifying
+// สุดสัปดาห์ที่มี Sprint: ปิดพร้อมกัน 1 ชม. ก่อน Sprint Race (วันเสาร์ หลังรู้ผล Sprint Qualifying แล้ว)
+function raceDeadlineOf_(r) {
+  const toDl = function(sess) {
+    if (!sess || !sess.date || !sess.time) return "";
+    const dt = new Date(`${sess.date}T${sess.time}`);
+    return isNaN(dt.getTime()) ? "" : Utilities.formatDate(new Date(dt.getTime() - 3600000), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
+  };
+  let dl = toDl(r.Qualifying);
+  if (r.Sprint) {
+    const sprintDl = toDl(r.Sprint);
+    if (sprintDl && (!dl || sprintDl < dl)) dl = sprintDl;
+  }
+  return dl;
+}
+
+function raceRowsFromSchedule_(races) {
+  const rows = [];
+  races.forEach(r => {
+    const id = "R" + String(parseInt(r.round, 10)).padStart(2, "0");
+    const dl = raceDeadlineOf_(r);
+    const status = rows.length === 0 ? "OPEN" : "CLOSED";
+    if (r.Sprint) rows.push([`${id}-SPRINT`, `${r.raceName} (Sprint)`, "Sprint", dl, status, "", "", "", "", "", "", "", ""]);
+    rows.push([`${id}-MAIN`, r.raceName, "Main", dl, status, "", "", "", "", "", "", "", ""]);
+  });
+  return rows;
+}
+
+// ชื่อสนามสำหรับเทียบข้ามปี ("São Paulo Grand Prix (Sprint)" → "sao paulo")
+function raceNameKey_(name) {
+  return normalizeDriverStr(name).replace(/\(sprint\)/g, "").replace(/grand prix|\bgp\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// เทียบตาราง API กับแถวในชีต แล้วอัปเดตชื่อ + เวลาปิดรับ
+// ไม่แตะสนามที่ตัดคะแนนแล้ว หรือปิดรับไปแล้ว / ถ้าโครงปฏิทินต่างกัน (สนาม/Sprint/ชื่อไม่ตรง) จะไม่แก้สนามนั้น และบอกใน mismatch
+function syncScheduleFromApi_(raceSheet, races, now) {
+  ensureRaceColumns_(raceSheet);
+  const last = raceSheet.getLastRow();
+  const rows = last > 1 ? raceSheet.getRange(2, 1, last - 1, 5).getValues() : [];
+  const byRound = {};
+  races.forEach(r => { byRound[parseInt(r.round, 10)] = r; });
+  const sheetRounds = {};
+  rows.forEach(r => {
+    const m = String(r[0] || "").trim().match(/^R0*(\d+)-(MAIN|SPRINT)$/i);
+    if (m) (sheetRounds[+m[1]] = sheetRounds[+m[1]] || {})[m[2].toUpperCase()] = String(r[1] || "");
+  });
+
+  const bad = {};
+  Object.keys(sheetRounds).forEach(n => {
+    const api = byRound[n], sh = sheetRounds[n];
+    if (!api) { bad[n] = "API ไม่มีสนามที่ " + n; return; }
+    if (!!api.Sprint !== !!sh.SPRINT) { bad[n] = "สนามที่ " + n + (api.Sprint ? " API มี Sprint" : " API ไม่มี Sprint"); return; }
+    if (sh.MAIN && raceNameKey_(sh.MAIN) !== raceNameKey_(api.raceName)) bad[n] = "สนามที่ " + n + " API เป็น " + api.raceName;
+  });
+  Object.keys(byRound).forEach(n => { if (!sheetRounds[n]) bad[n] = "API มีสนามที่ " + n + " เพิ่ม"; });
+
+  let updated = 0;
+  rows.forEach((r, i) => {
+    const m = String(r[0] || "").trim().match(/^R0*(\d+)-(MAIN|SPRINT)$/i);
+    if (!m || bad[+m[1]]) return;
+    const status = String(r[4] || "").trim().toUpperCase();
+    const cur = r[3] instanceof Date ? r[3] : (r[3] ? new Date(String(r[3]).replace(" ", "T") + "+07:00") : null);
+    if (status === "CALCULATED" || (cur && !isNaN(cur.getTime()) && cur.getTime() <= now)) return;
+    const api = byRound[+m[1]];
+    const dl = raceDeadlineOf_(api);
+    const name = m[2].toUpperCase() === "SPRINT" ? `${api.raceName} (Sprint)` : api.raceName;
+    const curStr = cur && !isNaN(cur.getTime()) ? Utilities.formatDate(cur, "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss") : "";
+    if (dl && (dl !== curStr || name !== String(r[1] || ""))) {
+      raceSheet.getRange(i + 2, 2).setValue(name);
+      raceSheet.getRange(i + 2, 4).setValue(dl);
+      updated++;
     }
+  });
+  const mismatch = Object.keys(bad).sort((a, b) => a - b).map(n => bad[n]).join(", ");
+  return { updated: updated, mismatch: mismatch };
+}
 
-    if (raceSheet.getLastRow() > 1) {
-      ensureRaceColumns_(raceSheet);
-      raceSheet.getRange(2, 1, raceSheet.getLastRow() - 1, 13).clearContent();
-    }
+// เก็บฤดูกาลเก่าเป็นชีต Archive_<ปี>_* แล้วล้างข้อมูลที่ใช้คิดคะแนน (คำทาย, ตารางคะแนน, คะแนนตั้งต้น)
+function archiveSeason_(ss, oldSeason) {
+  const names = ARCHIVE_SHEETS.concat(["Standings"]).map(n => `Archive_${oldSeason}_${n}`);
+  const exists = names.filter(n => ss.getSheetByName(n));
+  if (exists.length) return { error: `มีชีต ${exists.join(", ")} อยู่แล้ว (เคยเก็บถาวรปี ${oldSeason} ไปแล้ว) ตรวจสอบชีตแล้วลบหรือเปลี่ยนชื่อชีตนั้นก่อน` };
 
-    const newRows = [];
-    races.forEach(r => {
-      const roundPadded = String(parseInt(r.round, 10)).padStart(2, '0');
-
-      // เวลาปิดรับ: 1 ชม. ก่อน Qualifying
-      // สุดสัปดาห์ที่มี Sprint: Sprint และ Main ปิดพร้อมกัน 1 ชม. ก่อน Sprint Race (วันเสาร์)
-      // ทุกคนรู้ผล Sprint Qualifying (วันศุกร์) แล้ว แต่ยังไม่รู้ผล Sprint
-      const toDl = function(sess) {
-        if (!sess || !sess.date || !sess.time) return "";
-        const dt = new Date(`${sess.date}T${sess.time}`);
-        return isNaN(dt.getTime()) ? "" : Utilities.formatDate(new Date(dt.getTime() - 3600000), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
-      };
-      let mainDl = toDl(r.Qualifying);
-      if (r.Sprint) {
-        const sprintDl = toDl(r.Sprint);
-        if (sprintDl && (!mainDl || sprintDl < mainDl)) mainDl = sprintDl;
-      }
-      const initialStatus = newRows.length === 0 ? "OPEN" : "CLOSED";
-
-      if (r.Sprint) {
-        newRows.push([`R${roundPadded}-SPRINT`, `${r.raceName} (Sprint)`, "Sprint", mainDl, initialStatus, "", "", "", "", "", ""]);
-      }
-      newRows.push([`R${roundPadded}-MAIN`, r.raceName, "Main", mainDl, initialStatus, "", "", "", "", "", ""]);
+  // ตารางคะแนนสุดท้ายของปีเก่า (คิดแบบเดียวกับหน้า STANDINGS ในแอป)
+  const finalData = getInitDataFromSheets();
+  const pSheet = ss.getSheetByName("Players");
+  const baseScore = {};
+  if (pSheet && pSheet.getLastRow() > 1) {
+    pSheet.getRange(2, 2, pSheet.getLastRow() - 1, 2).getValues().forEach(r => {
+      const n = String(r[0] || "").trim();
+      if (n) baseScore[n] = Number(r[1]) || 0;
     });
+  }
 
-    if (newRows.length > 0) {
-      raceSheet.getRange(2, 1, newRows.length, 11).setValues(newRows);
+  const copied = [];
+  ARCHIVE_SHEETS.forEach(n => {
+    const src = ss.getSheetByName(n);
+    if (!src) return;
+    const copy = src.copyTo(ss).setName(`Archive_${oldSeason}_${n}`);
+    if (copy.getLastRow() !== src.getLastRow()) throw new Error("คัดลอกชีต " + n + " ไม่ครบ");
+    copied.push(copy.getName());
+  });
+  const st = ss.insertSheet(`Archive_${oldSeason}_Standings`);
+  const stRows = [["อันดับ", "ผู้เล่น", "คะแนนรวม", "คะแนนตั้งต้น (ชีต Players)", "ทีม"]]
+    .concat((finalData.leaderboard || []).map(r => [r[0], r[1], r[2], baseScore[r[1]] || 0, r[4]]));
+  st.getRange(1, 1, stRows.length, 5).setValues(stRows);
+  copied.push(st.getName());
+
+  // ล้างของปีเก่าออกจากชีตที่ใช้งาน (สำเนาอยู่ในชีต Archive แล้ว)
+  const predSheet = ss.getSheetByName("Predictions");
+  const predCount = predSheet ? Math.max(0, predSheet.getLastRow() - 1) : 0;
+  if (predCount) predSheet.getRange(2, 1, predCount, predSheet.getLastColumn()).clearContent();
+  const leaderSheet = ss.getSheetByName("Leaderboard");
+  if (leaderSheet && leaderSheet.getLastRow() > 1) leaderSheet.getRange(2, 1, leaderSheet.getLastRow() - 1, leaderSheet.getLastColumn()).clearContent();
+  if (pSheet && pSheet.getLastRow() > 1) {
+    const col = pSheet.getRange(2, 3, pSheet.getLastRow() - 1, 1);
+    col.setValues(col.getValues().map(r => [String(r[0]) === "" ? "" : 0]));
+  }
+  return { copied: copied, predictions: predCount, players: (finalData.leaderboard || []).length };
+}
+
+// TrackInfo / TrackMedia ผูกกับรหัสสนาม: ย้ายข้อมูลของสนามเดียวกัน (เทียบชื่อ) ไปรหัสใหม่ สนามที่ไม่มีในปีใหม่เอาออก (สำเนาอยู่ใน Archive)
+function remapTrackSheets_(ss, oldRows, newRows) {
+  const oldName = {}, newId = {};
+  oldRows.forEach(r => { const id = String(r[0] || "").trim(); if (id) oldName[id] = raceNameKey_(r[1]) + "|" + (/-SPRINT$/i.test(id) ? "S" : "M"); });
+  newRows.forEach(r => { newId[raceNameKey_(r[1]) + "|" + (/-SPRINT$/i.test(r[0]) ? "S" : "M")] = r[0]; });
+  let moved = 0;
+  ["TrackInfo", "TrackMedia"].forEach(n => {
+    const sh = ss.getSheetByName(n);
+    if (!sh || sh.getLastRow() <= 1) return;
+    const width = sh.getLastColumn();
+    const data = sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues();
+    const kept = [];
+    data.forEach(r => {
+      const id = newId[oldName[String(r[0] || "").trim()]];
+      if (id) { r[0] = id; kept.push(r); }
+    });
+    sh.getRange(2, 1, data.length, width).clearContent();
+    if (kept.length) sh.getRange(2, 1, kept.length, width).setValues(kept);
+    moved += kept.length;
+  });
+  return moved;
+}
+
+function adminSetupNewSeasonCalendar(pin, seasonYear, fallback) {
+  { const pinErr = adminPinError_(pin); if (pinErr) return { success: false, msg: pinErr }; }
+  const season = String(seasonYear || new Date().getFullYear());
+  if (!/^20\d\d$/.test(season)) return { success: false, msg: "ปีไม่ถูกต้อง" };
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const raceSheet = ss.getSheetByName("Races");
+    if (!raceSheet) return { success: false, msg: "ไม่พบชีต Races" };
+    ensureRaceColumns_(raceSheet);
+
+    // 1) ตารางปีใหม่: API ก่อน ถ้ายังไม่มีใช้ไฟล์สำรอง
+    let races = fetchApiSchedule_(season);
+    let source = "api";
+    if (!races.length) {
+      const fb = scheduleFromFallback_(season, fallback);
+      if (fb.error) return { success: false, msg: `API ยังไม่มีตารางปี ${season} และ${fb.error}` };
+      races = fb.races;
+      source = "fallback";
     }
 
+    // 2) ตารางในชีตตอนนี้เป็นปีไหน
+    const last = raceSheet.getLastRow();
+    const oldRows = last > 1 ? raceSheet.getRange(2, 1, last - 1, 13).getValues().filter(r => String(r[0] || "").trim()) : [];
+    const oldSeason = sheetSeasonFromRows_(oldRows);
+    const predSheet = ss.getSheetByName("Predictions");
+    const predCount = predSheet ? Math.max(0, predSheet.getLastRow() - 1) : 0;
+    let archived = null;
+
+    if (oldSeason && oldSeason > Number(season)) {
+      return { success: false, msg: `ตารางในชีตเป็นปี ${oldSeason} ซึ่งใหม่กว่าปี ${season} ที่เลือก` };
+    } else if (oldSeason && oldSeason === Number(season)) {
+      const calculated = oldRows.some(r => String(r[4] || "").trim().toUpperCase() === "CALCULATED");
+      if (predCount || calculated) return { success: false, msg: `ตารางปี ${season} มีคำทายแล้ว สร้างใหม่ไม่ได้ (ถ้าจะอัปเดตเวลาจาก API ให้ใช้การซิงค์เวลาแทน)` };
+    } else if (oldSeason) {
+      archived = archiveSeason_(ss, oldSeason);
+      if (archived.error) return { success: false, msg: archived.error };
+    } else if (predCount) {
+      return { success: false, msg: "ชีต Predictions ยังมีคำทายค้างอยู่ แต่ชีต Races ว่าง ตรวจสอบชีตก่อน" };
+    }
+
+    // 3) เขียนตารางปีใหม่
+    const newRows = raceRowsFromSchedule_(races);
+    if (raceSheet.getLastRow() > 1) raceSheet.getRange(2, 1, raceSheet.getLastRow() - 1, 13).clearContent();
+    raceSheet.getRange(2, 1, newRows.length, 13).setValues(newRows);
+    const moved = archived ? remapTrackSheets_(ss, oldRows, newRows) : 0;
+
+    const props = PropertiesService.getScriptProperties();
+    props.setProperty("SCHEDULE_SOURCE_" + season, source);
+    props.deleteProperty("SCHEDULE_MISMATCH_" + season);
     clearF1ServerCache();
-    return { success: true, msg: `สร้างตารางปี ${season} สำเร็จ (${races.length} สนาม / ${newRows.length} เซสชันทายผล)!` };
+
+    let msg = `สร้างตารางปี ${season} สำเร็จ (${races.length} สนาม / ${newRows.length} เซสชันทายผล) จาก${source === "api" ? " API" : "ไฟล์สำรอง: ระบบจะเปลี่ยนเป็นเวลาจาก API ให้เองเมื่อ API มีข้อมูล"}`;
+    if (archived) msg += ` · เก็บปี ${oldSeason} ไว้ที่ชีต Archive_${oldSeason}_… (คำทาย ${archived.predictions} แถว, ผู้เล่น ${archived.players} คน) ตารางคะแนนปี ${season} เริ่มจาก 0 · ย้ายข้อมูลสนามเดิม ${moved} แถว`;
+    return { success: true, msg: msg, season: Number(season), source: source };
   } catch (err) {
     return { success: false, msg: "Error: " + err.toString() };
+  } finally {
+    lock.releaseLock();
   }
+}
+
+// ระบบอัตโนมัติ: ตารางที่มาจากไฟล์สำรอง → เช็ก API ทุก 6 ชม. พอมีข้อมูลก็อัปเดตเวลาปิดรับ (เฉพาะสนามที่ยังไม่ปิดรับ)
+function autoSyncScheduleFromApi_(sheet, log) {
+  const season = sheetSeason_(sheet);
+  if (!season) return;
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty("SCHEDULE_SOURCE_" + season) !== "fallback") return;
+  const lastCheck = Number(props.getProperty("SCHEDULE_API_CHECK_AT") || 0);
+  if (Date.now() - lastCheck < SCHEDULE_API_CHECK_HOURS * 3600000) return;
+  props.setProperty("SCHEDULE_API_CHECK_AT", String(Date.now()));
+
+  const races = fetchApiSchedule_(season);
+  if (!races.length) return;
+  const res = syncScheduleFromApi_(sheet, races, Date.now());
+  if (res.updated) clearF1ServerCache();
+  if (res.mismatch) {
+    if (props.getProperty("SCHEDULE_MISMATCH_" + season) !== res.mismatch) {
+      props.setProperty("SCHEDULE_MISMATCH_" + season, res.mismatch);
+      log.push([new Date(), "ตาราง " + season, "API ต่างจากตารางสำรอง",
+        "อัปเดตเวลา " + res.updated + " รายการ · สนามที่ไม่ได้แก้ (ตรวจในชีต Races เอง): " + res.mismatch]);
+    }
+    return;
+  }
+  props.setProperty("SCHEDULE_SOURCE_" + season, "api");
+  log.push([new Date(), "ตาราง " + season, "เปลี่ยนเป็นตารางทางการจาก API", "อัปเดตเวลาปิดรับ " + res.updated + " รายการ"]);
 }
 
 // =========================================================
@@ -2134,9 +2348,11 @@ function autoRaceManager() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName("Races");
   if (!sheet || sheet.getLastRow() <= 1) return;
+  const log = [];
+  // 0) ตารางที่มาจากไฟล์สำรอง: เปลี่ยนเป็นเวลาทางการเมื่อ API มีข้อมูล
+  try { autoSyncScheduleFromApi_(sheet, log); } catch (e) { log.push([new Date(), "ตาราง", "เช็ก API ไม่สำเร็จ", String(e)]); }
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
   const now = Date.now();
-  const log = [];
 
   // 1) ดึงผลทางการ + ตัดคะแนน สำหรับสนามที่ปิดรับไปแล้วอย่างน้อย 36 ชม. และยังไม่ได้ตัดคะแนน
   //    (Main ของสุดสัปดาห์ที่มี Sprint รอเพิ่มอีก 12 ชม. ให้ผลทางการนิ่งก่อน)

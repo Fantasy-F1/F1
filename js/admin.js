@@ -41,9 +41,13 @@ function handleAdminDeadline() {
 function handleAdminSetupNewSeason() { 
   const pin = document.getElementById('adminPin').value, year = document.getElementById('adSeasonYear').value; 
   if (!pin || !year) return; 
-  if (!confirm('ยืนยันการดึงตารางแข่ง?')) return; 
+  if (!confirm('ยืนยันสร้างตารางแข่งปี ' + year + '?\n\nถ้าตารางตอนนี้เป็นปีเก่า ระบบจะเก็บผลแข่ง คำทาย และคะแนนของปีเก่าไว้ในชีต Archive_<ปี>_… แล้วเริ่มนับคะแนนปีใหม่จาก 0')) return; 
   showToast('กำลังดึงข้อมูลปฏิทิน...', 'success'); 
-  callGAS("adminSetupNewSeasonCalendar", { pin: pin, seasonYear: year }).then(function(res) { 
+  // ใช้ตาราง API ก่อน ถ้า API ยังไม่มีปีนี้ เซิร์ฟเวอร์จะใช้ไฟล์สำรอง data/schedule-<ปี>.json ที่ส่งไปด้วย
+  const fbLoad = typeof loadScheduleFallbackFile === 'function' ? loadScheduleFallbackFile(year) : Promise.resolve(null);
+  fbLoad.then(function(fallback) {
+    return callGAS("adminSetupNewSeasonCalendar", { pin: pin, seasonYear: year, fallback: fallback });
+  }).then(function(res) { 
     showToast(res.msg, res.success ? 'success' : 'error'); if(res.success) forceRefreshData(); 
   }); 
 }

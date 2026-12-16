@@ -373,9 +373,12 @@ function forceRefreshData() {
 }
 
 function renderUI(data) {
+  // ตารางในชีตเป็นปีใหม่แล้ว (แอดมินกด "ดึงตาราง") → แอปเปลี่ยนปีแล้วโหลดหน้าใหม่ 1 ครั้ง
+  if (data && typeof syncAppSeason === 'function' && syncAppSeason(data.season)) return;
   globalLeaderboard = data.leaderboard || []; 
   globalPlayers = data.players || []; 
   globalRaces = data.races || [];
+  if (typeof applySeasonCircuits === 'function') applySeasonCircuits(globalRaces);
 
   const pGate = document.getElementById('loginPlayerSelect');
   if(pGate) pGate.innerHTML = '<option value="" disabled selected>-- เลือกชื่อ --</option>' + globalPlayers.map(function(p) { return '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>'; }).join('');

@@ -335,6 +335,7 @@
   cursor: pointer;
   overflow: visible;
   -webkit-tap-highlight-color: transparent;
+  container-type: inline-size;
 }
 
 .bb-scurve-svg {
@@ -440,6 +441,35 @@
   font-variant-numeric: tabular-nums;
   margin-bottom: 14px;
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.95);
+}
+
+/* นับถอยหลังแบบ DAYS : HRS : MIN : SEC — ขนาดอิงความกว้างการ์ด (cqw) ให้จบก่อนถึงรถ McLaren ที่ left 53.5% */
+.bb-predict-timer.bb-cd {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6cqw;
+  font-size: min(2.05rem, 7.6cqw);
+}
+.bb-predict-timer.bb-cd.bb-cd-long { font-size: min(1.8rem, 6.6cqw); }
+.bb-cd-u {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bb-cd-n { line-height: 1; }
+.bb-cd-sep {
+  font-size: 0.82em;
+  line-height: 1.15;
+  opacity: 0.4;
+}
+.bb-cd-l {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 4px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
 }
 
 .bb-predict-caption {

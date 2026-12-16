@@ -60,20 +60,58 @@ async function loadJolpica2026FullSchedule() {
         try {
           localStorage.setItem('f1_jolpica_schedule_' + APP_SEASON + '_v1', JSON.stringify({ timestamp: Date.now(), races: races }));
         } catch (e) {}
+        return races;
       }
-      return races;
+      // Jolpica ยังไม่มีตารางปีนี้ → ใช้ไฟล์สำรองในแอป (ไม่จำลงเครื่อง จะได้ลอง API ใหม่ทุกครั้งที่เปิดแอป)
+      const fb = await loadScheduleFallback();
+      if (fb.length) jolpicaSeasonScheduleCache = fb;
+      return fb;
     } catch (e) {
       try {
         const backup = JSON.parse(localStorage.getItem('f1_jolpica_schedule_' + APP_SEASON + '_v1') || 'null');
-        if (backup && Array.isArray(backup.races)) return backup.races;
+        if (backup && Array.isArray(backup.races) && backup.races.length) return backup.races;
       } catch (err) {}
-      return [];
+      return loadScheduleFallback();
     } finally {
       jolpicaSeasonSchedulePromise = null;
     }
   })();
 
   return jolpicaSeasonSchedulePromise;
+}
+
+// ตารางสำรอง data/schedule-<ปี>.json (ใช้ตอน Jolpica ยังไม่ประกาศตารางปีนั้น) แปลงเป็นรูปแบบเดียวกับ Jolpica
+// ไฟล์มีเฉพาะเวลา Sprint / Qualifying / Race (ไม่มีรอบซ้อม)
+function scheduleFallbackToJolpica(fb) {
+  if (!fb || String(fb.season) !== String(APP_SEASON) || !Array.isArray(fb.races)) return [];
+  const sess = function(x) {
+    const d = x && x.utc ? new Date(x.utc) : null;
+    if (!d || isNaN(d.getTime())) return null;
+    const iso = d.toISOString();
+    return { date: iso.slice(0, 10), time: iso.slice(11, 19) + 'Z' };
+  };
+  return fb.races.map(function(r) {
+    const s = r.sessions || {}, race = sess(s.race), out = {
+      season: String(fb.season), round: String(r.round), raceName: r.raceName, fallback: true,
+      Circuit: { circuitId: r.circuitId || '', circuitName: r.circuitName || '', Location: { country: r.country || '', locality: '' } },
+      date: race ? race.date : '', time: race ? race.time : '', Qualifying: sess(s.qualifying)
+    };
+    if (r.isSprintWeekend && sess(s.sprint)) out.Sprint = sess(s.sprint);
+    return out;
+  }).filter(function(r) { return r.date; });
+}
+
+let scheduleFallbackPromise = null;
+function loadScheduleFallbackFile(season) {
+  return fetch('data/schedule-' + season + '.json', { cache: 'no-cache' })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .catch(function() { return null; });
+}
+function loadScheduleFallback() {
+  if (!scheduleFallbackPromise) {
+    scheduleFallbackPromise = loadScheduleFallbackFile(APP_SEASON).then(scheduleFallbackToJolpica);
+  }
+  return scheduleFallbackPromise;
 }
 
 // ดึง OpenF1 Meetings แบบจำถาวรลง localStorage (เผื่อตอนถ่ายทอดสด OpenF1 ติด 401 ก็ยังมี meeting_key ในเครื่องพร้อมใช้งาน!)

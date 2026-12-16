@@ -248,6 +248,48 @@ function ixLaps(key) {
   await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('statsModal')).hide()); await p.waitForTimeout(500);
 
   check(errs.length === 0, 'ไม่มี JavaScript error' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
+
+  // 🗓️ ขึ้นฤดูกาลใหม่: ชีตเป็นปี 2027 แล้ว แต่ Jolpica ยังไม่มีตาราง 2027 → แอปเปลี่ยนเป็น 2027 เอง + ใช้ตารางสำรอง data/schedule-2027.json
+  {
+    const fb27 = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'schedule-2027.json'), 'utf8'));
+    const races27 = [];
+    fb27.races.forEach(r => { const id = 'R' + String(r.round).padStart(2, '0'); const dl = thaiTime(Date.now() + 90 * DAY);
+      if (r.isSprintWeekend) races27.push({ id: id + '-SPRINT', name: r.raceName + ' (Sprint)', type: 'Sprint', status: r.round === 1 ? 'OPEN' : 'CLOSED', deadline: dl, trackInfo: {} });
+      races27.push({ id: id + '-MAIN', name: r.raceName, type: 'Main', status: r.round === 1 ? 'OPEN' : 'CLOSED', deadline: dl, trackInfo: {} }); });
+    const ctx2 = await b.newContext({ viewport: { width: 400, height: 900 } });
+    await ctx2.addInitScript(() => { localStorage.setItem('f1_player_name', 'Alice'); localStorage.setItem('f1_badges_seen_Alice', '{}'); });
+    const p2 = await ctx2.newPage(); const errs2 = []; let loads = 0, jolpica27 = 0;
+    p2.on('pageerror', e => errs2.push(e.message));
+    p2.on('load', () => loads++);
+    await p2.route('**/*', async route => {
+      const url = route.request().url();
+      const J = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o), headers: { 'access-control-allow-origin': '*' } });
+      if (url.startsWith('http://app.test/')) { const f = path.join(ROOT, decodeURIComponent(new URL(url).pathname)); return fs.existsSync(f) ? route.fulfill({ path: f }) : route.fulfill({ status: 404, body: '' }); }
+      if (NM && url.includes('bootstrap') && url.endsWith('.css')) return route.fulfill({ path: NM + '/bootstrap/dist/css/bootstrap.min.css', contentType: 'text/css' });
+      if (NM && url.includes('bootstrap.bundle.min.js')) return route.fulfill({ path: NM + '/bootstrap/dist/js/bootstrap.bundle.min.js' });
+      if (!NM && /cdn\.jsdelivr\.net/.test(url)) return route.continue();
+      if (url.includes('script.google.com')) { let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch (e) {}
+        if (body.action === 'getInitData') return J({ success: true, season: 2027, players: ['Alice', 'Bob'], races: races27, leaderboard: [[1, 'Alice', 0, 0, 'Ferrari'], [1, 'Bob', 0, 0, 'McLaren']] });
+        return J({ success: true, data: [] }); }
+      if (/jolpi\.ca\/ergast\/f1\/2027\.json/.test(url)) { jolpica27++; return J({ MRData: { RaceTable: { Races: [] } } }); }
+      if (/openf1|jolpi/.test(url)) return J(url.includes('jolpi') ? { MRData: {} } : []);
+      return route.fulfill({ status: 404, body: '' });
+    });
+    await p2.goto('http://app.test/index.html'); await p2.waitForTimeout(6000);
+    check(loads === 2 && await p2.evaluate(() => APP_SEASON) === 2027, 'ปีใหม่: แอปเปลี่ยนเป็น 2027 ตามชีต (โหลดหน้าใหม่ 1 ครั้ง ไม่วนซ้ำ)');
+    check(await p2.evaluate(() => [CIRCUIT_INFO['R01-MAIN'].gp, CIRCUIT_INFO['R02-MAIN'].gp, CIRCUIT_INFO['R03-MAIN'].gp, SCHEDULE_COVER_IMAGES['R01-MAIN']].join('|')) === 'Bahrain GP|Saudi Arabian GP|Australian GP|assets/schedule/r16-bahrain.webp', 'ปีใหม่: ข้อมูล/รูปสนามตามชื่อสนาม ไม่ใช่ลำดับปีเก่า (R01 = Bahrain)');
+    const sch = await p2.evaluate(() => loadJolpica2026FullSchedule().then(r => [r.length, !!r[0].Sprint, r[0].fallback, r[0].Qualifying.time]));
+    check(jolpica27 >= 1 && sch.join('|') === '24|true|true|16:00:00Z', 'ปีใหม่: Jolpica ยังไม่มีตาราง 2027 → ใช้ตารางสำรองในแอป (24 สนาม)');
+    await p2.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); });
+    await p2.evaluate(() => openWeekendTimetable('R01-MAIN', 'Bahrain Grand Prix', 'Bahrain Grand Prix', 'bh', '', '', '', '1')); await p2.waitForTimeout(1500);
+    const tl = await p2.locator('#wtTimelineContainer').textContent();
+    check(/SPRINT/i.test(tl) && /QUALIFYING/i.test(tl) && /RACE/i.test(tl) && /13 MAR/.test(tl) && /14 MAR/.test(tl), 'ปีใหม่: ตารางเวลาสุดสัปดาห์ Bahrain จากไฟล์สำรอง (Sprint/Quali 13 มี.ค., Race 14 มี.ค.)');
+    check(/^\d{2,3} DAYS : \d{2} HRS : \d{2} MIN : \d{2} SEC$/.test((await p2.locator('#bbHomeCountdown').innerText()).replace(/\s+/g, ' ').trim()), 'หน้า Home: นับถอยหลังแบบ DAYS : HRS : MIN : SEC');
+    if (process.env.S27_SHOT) { await p2.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); showTab('tab-schedule', document.querySelector('[onclick*="tab-schedule"]')); }); await p2.waitForTimeout(2500); await p2.screenshot({ path: process.env.S27_SHOT, fullPage: false });
+      if (process.env.S27_CARDS) for (const n of process.env.S27_CARDS.split(',')) { const el = p2.locator('.sch2-card').nth(+n - 2); await el.scrollIntoViewIfNeeded(); await p2.waitForTimeout(600); await el.screenshot({ path: process.env.S27_SHOT.replace('.png', '-r' + n + '.png') }); } }
+    check(errs2.length === 0, 'ปีใหม่: ไม่มี JavaScript error' + (errs2.length ? ': ' + errs2.slice(0, 3).join(' | ') : ''));
+    await ctx2.close();
+  }
   await b.close();
   if (fail.length) { console.log('\nไม่ผ่าน ' + fail.length + ' ข้อ'); process.exit(1); }
   console.log('\nผ่านทุกข้อ 🏁');
