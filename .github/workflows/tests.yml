@@ -1,0 +1,28 @@
+# ชุดทดสอบอัตโนมัติ: รันทุกครั้งที่เปิด/อัปเดต Pull Request และเมื่อ push เข้า main
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: "หลังบ้าน: คะแนน + DRS BOOST"
+        run: node tests/gas-scoring.js
+      - name: "หลังบ้าน: ขึ้นฤดูกาลใหม่"
+        run: node tests/gas-season.js
+      - name: "ติดตั้ง Playwright"
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: "Smoke test (เปิดแอปทุกหน้า)"
+        run: node tests/smoke.js
