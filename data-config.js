@@ -136,7 +136,7 @@ const CIRCUIT_INFO_BY_CIRCUIT = {
   "italy": { gp: "Italian GP", circuit: "Autodromo Nazionale Monza", lengthKm: "5.793", laps: 53, turns: 11, topSpeed: "356.4", elevation: "12.48", color: "#2f7a3c", model3d: "assets/tracks/3d/r13-italy.webp" },
   "madrid": { gp: "Spanish GP", circuit: "Madring", lengthKm: "5.416", laps: 57, turns: 22, topSpeed: "340.0", elevation: "26.00", color: "#a3262b", model3d: "assets/tracks/3d/r14-spain-madrid.webp" },
   "azerbaijan": { gp: "Azerbaijan GP", circuit: "Baku City Circuit", lengthKm: "6.003", laps: 51, turns: 20, topSpeed: "351.8", elevation: "26.96", color: "#2f8a4c", model3d: "assets/tracks/3d/r15-azerbaijan.webp" },
-  "bahrain": { gp: "Bahrain GP", circuit: "Bahrain International Circuit", lengthKm: "5.412", laps: 57, turns: 15, topSpeed: null, elevation: null, color: "#a3262b", model3d: "assets/tracks/3d/r16-bahrain.webp" },
+  "bahrain": { gp: "Bahrain GP", circuit: "Bahrain International Circuit", lengthKm: "5.412", laps: 57, turns: 15, topSpeed: "344", elevation: "18", color: "#a3262b", model3d: "assets/tracks/3d/r16-bahrain.webp" },
   "singapore": { gp: "Singapore GP", circuit: "Marina Bay Street Circuit", lengthKm: "4.927", laps: 62, turns: 19, topSpeed: "317.3", elevation: "5.30", color: "#a3262b", model3d: "assets/tracks/3d/r17-singapore.webp" },
   "usa": { gp: "United States GP", circuit: "Circuit of the Americas", lengthKm: "5.513", laps: 56, turns: 20, topSpeed: "344.7", elevation: "30.90", color: "#2c4fa3", model3d: "assets/tracks/3d/r18-united-states-austin.webp" },
   "mexico": { gp: "Mexico City GP", circuit: "Autódromo Hermanos Rodríguez", lengthKm: "4.304", laps: 71, turns: 17, topSpeed: "356.9", elevation: "2.67", color: "#2a6b48", model3d: "assets/tracks/3d/r19-mexico.webp" },
@@ -145,9 +145,9 @@ const CIRCUIT_INFO_BY_CIRCUIT = {
   "qatar": { gp: "Qatar GP", circuit: "Lusail International Circuit", lengthKm: "5.419", laps: 57, turns: 16, topSpeed: "322.0", elevation: "4.18", color: "#7c2238", model3d: "assets/tracks/3d/r22-qatar.webp" },
   "abudhabi": { gp: "Abu Dhabi GP", circuit: "Yas Marina Circuit", lengthKm: "5.281", laps: 58, turns: 16, topSpeed: "334.3", elevation: "10.70", color: "#2f8a45", model3d: "assets/tracks/3d/r23-abu-dhabi.webp" },
   // สนามใหม่ในปฏิทิน 2027 (ยังไม่มีความเร็วสูงสุด / ความสูง)
-  "saudi": { gp: "Saudi Arabian GP", circuit: "Jeddah Corniche Circuit", lengthKm: "6.174", laps: 50, turns: 27, topSpeed: null, elevation: null, color: "#1f7a4d", model3d: "assets/tracks/3d/saudi-jeddah.webp" },
-  "portugal": { gp: "Portuguese GP", circuit: "Autódromo Internacional do Algarve", lengthKm: "4.653", laps: 66, turns: 15, topSpeed: null, elevation: null, color: "#b3261e", model3d: "assets/tracks/3d/portugal-portimao.webp" },
-  "turkey": { gp: "Turkish GP", circuit: "Istanbul Park", lengthKm: "5.338", laps: 58, turns: 14, topSpeed: null, elevation: null, color: "#c8102e", model3d: "assets/tracks/3d/turkey-istanbul.webp" }
+  "saudi": { gp: "Saudi Arabian GP", circuit: "Jeddah Corniche Circuit", lengthKm: "6.174", laps: 50, turns: 27, topSpeed: "341", elevation: "4.80", color: "#1f7a4d", model3d: "assets/tracks/3d/saudi-jeddah.webp" },
+  "portugal": { gp: "Portuguese GP", circuit: "Autódromo Internacional do Algarve", lengthKm: "4.653", laps: 66, turns: 15, topSpeed: "325", elevation: "27", color: "#b3261e", model3d: "assets/tracks/3d/portugal-portimao.webp" },
+  "turkey": { gp: "Turkish GP", circuit: "Istanbul Park", lengthKm: "5.338", laps: 58, turns: 14, topSpeed: "330", elevation: "40", color: "#c8102e", model3d: "assets/tracks/3d/turkey-istanbul.webp" }
 };
 
 // ==========================================
