@@ -22,7 +22,10 @@ const COUNTRY_FLAGS = {
   "united states": "us", "austin": "us", "las vegas": "us",
   "mexico": "mx", "mexican": "mx", "mexico city": "mx",
   "brazil": "br", "brazilian": "br", "sao paulo": "br", "são paulo": "br",
-  "qatar": "qa", "abu dhabi": "ae"
+  "qatar": "qa", "abu dhabi": "ae",
+  "saudi": "sa", "jeddah": "sa",
+  "portugal": "pt", "portuguese": "pt", "portimao": "pt", "portimão": "pt", "algarve": "pt",
+  "turkey": "tr", "turkish": "tr", "türkiye": "tr", "turkiye": "tr", "istanbul": "tr"
 };
 
 // =========================================================
