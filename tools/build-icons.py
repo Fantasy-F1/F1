@@ -9,7 +9,7 @@
     pip install fonttools brotli
     python3 tools/build-icons.py <โฟลเดอร์ package ที่แตกไฟล์ออกมา>
 """
-import glob, os, re, sys
+import glob, hashlib, os, re, sys
 from fontTools import subset
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,8 +56,11 @@ def main():
         opts = subset.Options(); opts.flavor = 'woff2'; opts.layout_features = []; opts.name_IDs = ['*']; opts.notdef_outline = True
         font = subset.load_font(os.path.join(FA, 'webfonts', name + '.ttf'), opts)
         sub = subset.Subsetter(opts); sub.populate(unicodes=sorted(codes)); sub.subset(font)
-        subset.save_font(font, os.path.join(fonts_dir, name + '.woff2'), opts)
-        head.append("@font-face{font-family:'Font Awesome 6 Free';font-style:normal;font-weight:%d;font-display:block;src:url(\"../assets/fonts/%s.woff2\") format(\"woff2\")}" % (weight, name))
+        out_path = os.path.join(fonts_dir, name + '.woff2')
+        subset.save_font(font, out_path, opts)
+        # ?v=<แฮชไฟล์> กันมือถือใช้ไฟล์ฟอนต์เก่าที่ค้างในแคช (ไอคอนใหม่จะว่างเปล่า)
+        ver = hashlib.md5(open(out_path, 'rb').read()).hexdigest()[:8]
+        head.append("@font-face{font-family:'Font Awesome 6 Free';font-style:normal;font-weight:%d;font-display:block;src:url(\"../assets/fonts/%s.woff2?v=%s\") format(\"woff2\")}" % (weight, name, ver))
     head.append('.fas,.fa-solid{font-weight:900}.far,.fa-regular{font-weight:400}')
     banner = '/* Font Awesome Free 6.5.0 (ตัดเหลือเฉพาะไอคอนที่ใช้) by @fontawesome - https://fontawesome.com\n * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)\n * สร้างโดย tools/build-icons.py ห้ามแก้ไฟล์นี้ด้วยมือ */\n'
     os.makedirs(os.path.join(ROOT, 'css'), exist_ok=True)

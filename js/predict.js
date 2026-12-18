@@ -114,8 +114,7 @@ function buildDriverGrid() {
     byTeam[info.team].push(name);
   });
 
-  let html = '<div class="pd-search-wrap"><i class="fa-solid fa-magnifying-glass"></i>' +
-    '<input type="search" id="driverSearchInput" class="pd-search" placeholder="ค้นหานักแข่ง / ทีม" autocomplete="off" oninput="filterDriverGrid(this.value)"></div>';
+  let html = '';
 
   groups.forEach(function(team) {
     const color = (DRIVER_INFO[byTeam[team][0]] || {}).color || '#888';
@@ -126,7 +125,7 @@ function buildDriverGrid() {
       const logoUrl = TEAM_LOGOS[info.team] ? getDriveDirectLink(TEAM_LOGOS[info.team]) : '';
       const logoHtml = logoUrl ? '<img src="' + logoUrl + '" class="driver-pick-team-logo" alt="">' : '';
 
-      html += '<div class="driver-pick-btn" data-drivername="' + name.replace(/"/g, '&quot;') + '" data-search="' + escapeHtml((name + ' ' + info.team).toLowerCase()) + '" data-team="' + escapeHtml(info.team.toLowerCase()) + '" style="--team-color: ' + info.color + '" onclick="previewDriverBeforeSelect(\'' + safeName + '\')">' +
+      html += '<div class="driver-pick-btn" data-drivername="' + name.replace(/"/g, '&quot;') + '" data-team="' + escapeHtml(info.team.toLowerCase()) + '" style="--team-color: ' + info.color + '" onclick="previewDriverBeforeSelect(\'' + safeName + '\')">' +
                 '<div class="driver-pick-badges"></div>' +
                 '<div class="driver-pick-name">' + escapeHtml(name) + '</div>' +
                 '<div class="driver-pick-team">' + escapeHtml(info.team) + logoHtml + '</div>' +
@@ -135,20 +134,6 @@ function buildDriverGrid() {
     });
   });
   container.innerHTML = html;
-}
-
-// ค้นหานักแข่ง: ซ่อนการ์ดที่ไม่ตรง และซ่อนหัวทีมที่ไม่มีการ์ดเหลือ
-function filterDriverGrid(query) {
-  const q = String(query || '').trim().toLowerCase();
-  const visibleTeams = {};
-  document.querySelectorAll('#driverGridContainer .driver-pick-btn').forEach(function(btn) {
-    const show = !q || (btn.dataset.search || '').indexOf(q) !== -1;
-    btn.style.display = show ? '' : 'none';
-    if (show) visibleTeams[btn.dataset.team] = true;
-  });
-  document.querySelectorAll('#driverGridContainer .pd-team-hd').forEach(function(hd) {
-    hd.style.display = visibleTeams[hd.dataset.team] ? '' : 'none';
-  });
 }
 
 // ---------- แท็บ Sprint / Grand Prix ----------
@@ -246,10 +231,6 @@ function openDriverSelector(slotId) {
 
   const radioBtn = pdEl('btnTeamRadio');
   if (radioBtn) radioBtn.style.setProperty('display', 'none', 'important');
-
-  // เปิดใหม่ทุกครั้งให้เห็นรายชื่อครบ
-  const search = pdEl('driverSearchInput');
-  if (search && search.value) { search.value = ''; filterDriverGrid(''); }
 
   updateSelectorHeaderTitle(slotId);
   refreshDriverGridBadges();
@@ -420,7 +401,11 @@ function onRaceChange() {
   // สุดสัปดาห์ Sprint เริ่มที่แท็บ Sprint (แข่งก่อน) / สนามปกติใช้ช่องเดียว
   switchPredictTab(pairedSprintRaceId ? 'sprint' : 'main', true);
 
-  currentDeadline = parseThaiDeadline((opt.dataset.dl || "").trim());
+  // สุดสัปดาห์ Sprint (ทั้งคู่ยังเปิด): ส่งโพยพร้อมกัน จึงนับถอยหลังถึงเวลาปิดของ Sprint ที่ปิดก่อน
+  // พอ Sprint ปิด แอปจะแยก Main ออกมาทายต่อได้จนถึงเวลาปิดของ Main (pdOnSprintClosed_)
+  const mainDl = parseThaiDeadline((opt.dataset.dl || "").trim());
+  const spDl = pairedSprintRaceId ? parseThaiDeadline((opt.dataset.sprintDl || "").trim()) : null;
+  currentDeadline = (spDl && !isNaN(spDl.getTime()) && (!mainDl || isNaN(mainDl.getTime()) || spDl < mainDl)) ? spDl : mainDl;
 
   pdSavedFound = false;
   pdSetSavedTime('');
@@ -512,6 +497,10 @@ function startCountdown() {
   function updateTimer() {
     const diff = currentDeadline.getTime() - Date.now();
 
+    if (diff <= 0 && pairedSprintRaceId && pdOnSprintClosed_()) {
+      clearInterval(countdownInterval);
+      return;
+    }
     if (diff <= 0) {
       box.className = 'pd-countdown status-closed';
       box.innerHTML = '<div class="pd-cd-msg"><i class="fa-solid fa-lock me-1"></i>หมดเวลาทายผล (PARC FERMÉ)</div>';
@@ -545,6 +534,29 @@ function startCountdown() {
 
   updateTimer();
   countdownInterval = setInterval(updateTimer, 1000);
+}
+
+// Sprint หมดเวลาแต่ Main ยังเปิด: สร้างตัวเลือกสนามใหม่ (เหลือ Main อย่างเดียว) แล้วเปิดฟอร์ม Main ต่อ
+// เก็บโพย GP ที่เลือกค้างไว้ให้ ไม่ต้องเลือกใหม่ · คืน true ถ้าสลับไป Main ได้
+function pdOnSprintClosed_() {
+  const rSel = pdEl('selRace');
+  const mainId = rSel ? rSel.value : '';
+  if (typeof buildPredictRaceSelect !== 'function' || !mainId) return false;
+  const keep = {};
+  PD_MAIN_SLOTS.concat(['posFL']).forEach(function(id) { keep[id] = pdVal(id); });
+  buildPredictRaceSelect();
+  const opt = Array.from(rSel.options).find(function(o) { return o.value === mainId; });
+  if (!opt) return false; // Main ก็ปิดแล้ว
+  rSel.value = mainId;
+  if (typeof updateRaceContextChips === 'function') updateRaceContextChips();
+  if (typeof raceCtxApplied !== 'undefined') raceCtxApplied.pred = mainId;
+  onRaceChange();
+  Object.keys(keep).forEach(function(id) {
+    if (keep[id] && !pdVal(id)) { pdEl(id).value = keep[id]; updateCardUI(id, keep[id]); }
+  });
+  if (typeof pdUpdateCounts === 'function') pdUpdateCounts();
+  showToast('Sprint ปิดรับแล้ว · ยังทาย Grand Prix ต่อได้', 'success');
+  return true;
 }
 
 // ---------- ส่งโพย ----------

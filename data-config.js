@@ -419,8 +419,8 @@ const TEAM_DETAILS_2026 = {
     powerUnit: "Mercedes",
     principal: "Toto Wolff",
     firstEntry: "1954 French Grand Prix",
-    wccTitles: "08",
-    wdcTitles: "09",
+    wccTitles: "09",
+    wdcTitles: "08",
     base: "Brackley, UK",
     flag: "gb"
   },

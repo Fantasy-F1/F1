@@ -85,7 +85,7 @@ function matchDriverOption(selectId, apiName) {
     if (select.options[i].value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim() === cleanApi) { 
       select.selectedIndex = i; 
       if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
-      return; 
+      return true; 
     } 
   }
   const lastName = cleanApi.split(" ").pop(); 
@@ -93,9 +93,27 @@ function matchDriverOption(selectId, apiName) {
     if (select.options[i].value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().includes(lastName)) { 
       select.selectedIndex = i; 
       if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
-      return; 
+      return true; 
     } 
   }
+  return false;
+}
+
+// P5 จาก Jolpica โดยตรง (ใช้เมื่อเซิร์ฟเวอร์ไม่ส่ง P5 มา เช่น Code.gs รุ่นเก่า)
+// นับเฉพาะคนที่ได้รับการจัดอันดับ (positionText เป็นตัวเลข) เหมือนฝั่งเซิร์ฟเวอร์
+async function fetchOfficialP5_(raceId, isSprint) {
+  const m = String(raceId || '').match(/R0*(\d+)/i);
+  if (!m) return '';
+  const race = (typeof globalRaces !== 'undefined' ? globalRaces : []).find(function(r) { return r.id === raceId; });
+  const dl = race && typeof parseThaiDeadline === 'function' ? parseThaiDeadline(race.deadline) : null;
+  const season = (dl && !isNaN(dl.getTime())) ? dl.getFullYear() : APP_SEASON;
+  const url = 'https://api.jolpi.ca/ergast/f1/' + season + '/' + parseInt(m[1], 10) + '/' + (isSprint ? 'sprint' : 'results') + '.json';
+  const json = await fetchJolpicaCached(url, true).catch(function() { return null; });
+  const item = json && json.MRData && json.MRData.RaceTable && json.MRData.RaceTable.Races && json.MRData.RaceTable.Races[0];
+  const list = item ? (isSprint ? item.SprintResults : item.Results) : null;
+  const p5 = list && list[4];
+  if (!p5 || !p5.Driver || !/^\d+$/.test(String(p5.positionText || p5.position || ''))) return '';
+  return p5.Driver.givenName + ' ' + p5.Driver.familyName;
 }
 
 async function handleFetchOfficialResults() { 
@@ -120,12 +138,15 @@ async function handleFetchOfficialResults() {
       matchDriverOption('adP2', d.p2); 
       matchDriverOption('adP3', d.p3); 
       matchDriverOption('adP4', d.p4); 
-      ['adP5', 'adP6'].forEach(function(id) { const el = document.getElementById(id); if (el) el.selectedIndex = 0; });
-      if (d.p5) matchDriverOption('adP5', d.p5);
-      if (d.p6) matchDriverOption('adP6', d.p6);
+      const p5El = document.getElementById('adP5'); if (p5El) p5El.selectedIndex = 0;
+      const rSel = document.getElementById('adminRace');
+      const sprintSel = rSel.options[rSel.selectedIndex] && rSel.options[rSel.selectedIndex].dataset.type === 'Sprint';
+      const p5Name = d.p5 || await fetchOfficialP5_(raceId, sprintSel);
+      const p5Ok = p5Name ? matchDriverOption('adP5', p5Name) : false;
+      if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
       if (d.fl) matchDriverOption('adFL', d.fl);
       if (d.url) document.getElementById('adLink').value = d.url;
-      showToast(officialRes.msg, 'success');
+      showToast(officialRes.msg + (p5Ok ? '' : (p5Name ? ' (หา P5 "' + p5Name + '" ในรายชื่อไม่เจอ กรุณาเลือกเอง)' : ' (ยังไม่มีผล P5 กรุณาเลือกเอง)')), p5Ok ? 'success' : 'error');
       return;
     }
 
@@ -140,19 +161,23 @@ async function handleFetchOfficialResults() {
       latestPositions[p.driver_number] = p.position;
     });
 
-    let results = { p1: '', p2: '', p3: '', p4: '' };
+    let results = { p1: '', p2: '', p3: '', p4: '', p5: '' };
     (Array.isArray(drivers) ? drivers : []).forEach(d => {
       const pos = latestPositions[d.driver_number];
       if (pos === 1) results.p1 = d.full_name;
       if (pos === 2) results.p2 = d.full_name;
       if (pos === 3) results.p3 = d.full_name;
       if (pos === 4) results.p4 = d.full_name;
+      if (pos === 5) results.p5 = d.full_name;
     });
 
     matchDriverOption('adP1', results.p1); 
     matchDriverOption('adP2', results.p2); 
     matchDriverOption('adP3', results.p3); 
     matchDriverOption('adP4', results.p4); 
+    const p5Fb = document.getElementById('adP5'); if (p5Fb) p5Fb.selectedIndex = 0;
+    matchDriverOption('adP5', results.p5);
+    if (typeof syncAdminDriverSelects === 'function') syncAdminDriverSelects();
 
     const raceSelect = document.getElementById('adminRace');
     const isSprint = raceSelect.options[raceSelect.selectedIndex].dataset.type === 'Sprint';
@@ -234,11 +259,11 @@ function handleAdminSubmit(e) {
     return;
   }
 
-  const p5 = (document.getElementById('adP5') || {}).value || '',
-        p6 = (document.getElementById('adP6') || {}).value || '';
-  const filled = [p1, p2, p3, p4, p5, p6].filter(Boolean);
+  // กติกาใหม่ใช้แค่ P5 (คลาด 1 อันดับของ P4) จึงไม่ต้องกรอก P6 แล้ว
+  const p5 = (document.getElementById('adP5') || {}).value || '';
+  const filled = [p1, p2, p3, p4, p5].filter(Boolean);
   if (new Set(filled).size < filled.length) {
-    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน P1 - P6 กรุณาตรวจสอบก่อนตัดคะแนน!', 'error');
+    showToast('⚠️ พบชื่อนักแข่งซ้ำกันใน P1 - P5 กรุณาตรวจสอบก่อนตัดคะแนน!', 'error');
     return;
   }
 
@@ -249,7 +274,7 @@ function handleAdminSubmit(e) {
   btn.disabled = true; 
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>กำลังบันทึกและตัดคะแนน...';
 
-  callGAS("saveResultAndCalculate", { pin: pinVal, resultData: { raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, p5: p5, p6: p6, fl: document.getElementById('adFL').value, link: document.getElementById('adLink').value } })
+  callGAS("saveResultAndCalculate", { pin: pinVal, resultData: { raceId: rSel.value, type: rSel.options[rSel.selectedIndex].dataset.type, p1: p1, p2: p2, p3: p3, p4: p4, p5: p5, p6: '', fl: document.getElementById('adFL').value, link: document.getElementById('adLink').value } })
     .then(function(res) { 
       showToast(res.msg, res.success ? 'success' : 'error'); 
       if (res.success) { 
@@ -282,23 +307,75 @@ function switchAdminTab(paneId, btnEl) {
   if (btnEl) btnEl.classList.add('active');
 }
 
-function updateAdminPinStatus() {
-  const pinInput = document.getElementById('adminPin');
-  const bar = document.getElementById('adminPinWrapper');
-  const icon = document.getElementById('adminPinIcon');
-  const statusTxt = document.getElementById('adminPinStatusText');
-  if (!pinInput || !bar) return;
-
-  if (pinInput.value.trim().length >= 4) {
-    bar.classList.add('unlocked');
-    if (icon) icon.className = 'fa-solid fa-unlock-keyhole text-success';
-    if (statusTxt) statusTxt.innerText = 'READY';
-  } else {
-    bar.classList.remove('unlocked');
-    if (icon) icon.className = 'fa-solid fa-lock text-secondary';
-    if (statusTxt) statusTxt.innerText = 'LOCKED';
+// ประตู Admin PIN: ล็อกอยู่ = เห็นแค่ช่องใส่ PIN · ปลดล็อกแล้ว = เห็นแผงทำงาน
+function setAdminGateLocked_(locked) {
+  const modal = document.getElementById('adminModal');
+  if (modal) modal.classList.toggle('is-unlocked', !locked);
+  if (locked) {
+    const pinInput = document.getElementById('adminPin');
+    if (pinInput) pinInput.value = '';
   }
 }
+
+// ล้าง PIN (เช่น หลังบันทึกผลสำเร็จ) = ล็อกประตูอีกครั้ง
+function updateAdminPinStatus() {
+  const pinInput = document.getElementById('adminPin');
+  if (pinInput && !pinInput.value) setAdminGateLocked_(true);
+}
+
+function lockAdminGate() {
+  triggerHaptic();
+  setAdminGateLocked_(true);
+  const pinInput = document.getElementById('adminPin');
+  if (pinInput) setTimeout(function() { pinInput.focus(); }, 50);
+}
+
+function unlockAdminGate() {
+  triggerHaptic();
+  const pinInput = document.getElementById('adminPin');
+  const btn = document.getElementById('adminGateBtn');
+  const pin = pinInput ? pinInput.value.trim() : '';
+  if (pin.length < 4) { showToast('กรุณาใส่ Admin PIN ก่อนครับ', 'error'); return; }
+  const oldHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+  callGAS('adminVerifyPin', { pin: pin }).then(function(res) {
+    // Code.gs รุ่นเก่ายังไม่มีคำสั่งนี้ → ให้เข้าได้ แล้วเซิร์ฟเวอร์จะตรวจ PIN ตอนกดบันทึกแทน
+    const oldServer = res && !res.success && /ไม่พบคำสั่ง API/.test(String(res.msg || ''));
+    if (res && (res.success || oldServer)) {
+      setAdminGateLocked_(false);
+    } else {
+      showToast((res && res.msg) || 'Admin PIN ไม่ถูกต้อง', 'error');
+      pinInput.value = '';
+      pinInput.focus();
+    }
+  }).catch(function(err) {
+    showToast('ตรวจ PIN ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+  }).finally(function() {
+    btn.disabled = false;
+    btn.innerHTML = oldHtml;
+  });
+}
+
+(function initAdminGate_() {
+  const modal = document.getElementById('adminModal');
+  if (!modal || modal.dataset.gateInit) return;
+  modal.dataset.gateInit = '1';
+  // ปิดแผงแล้วล้าง PIN ทุกครั้ง เปิดใหม่ต้องใส่ใหม่
+  modal.addEventListener('hidden.bs.modal', function() {
+    setAdminGateLocked_(true);
+    const pinInput = document.getElementById('adminPin');
+    const eye = document.getElementById('adminPinEyeIcon');
+    if (pinInput) pinInput.type = 'password';
+    if (eye) eye.className = 'fa-regular fa-eye';
+  });
+  modal.addEventListener('shown.bs.modal', function() {
+    if (!modal.classList.contains('is-unlocked')) {
+      const pinInput = document.getElementById('adminPin');
+      if (pinInput) pinInput.focus();
+    }
+  });
+})();
 
 function toggleAdminPinVisibility() {
   const pinInput = document.getElementById('adminPin');
@@ -314,7 +391,7 @@ function toggleAdminPinVisibility() {
 }
 
 function syncAdminDriverSelects() {
-  const ids = ['adP1', 'adP2', 'adP3', 'adP4', 'adP5', 'adP6', 'adFL'];
+  const ids = ['adP1', 'adP2', 'adP3', 'adP4', 'adP5', 'adFL'];
   const top4Vals = [];
   ids.forEach(function(id, idx) {
     const sel = document.getElementById(id);
@@ -324,10 +401,10 @@ function syncAdminDriverSelects() {
     const color = (val && typeof DRIVER_INFO !== 'undefined' && DRIVER_INFO[val]) ? DRIVER_INFO[val].color : 'transparent';
     wrap.style.setProperty('--sel-team-color', color);
     wrap.classList.remove('dup-error');
-    if (idx < 6 && val) top4Vals.push({ id: id, val: val });
+    if (idx < 5 && val) top4Vals.push({ id: id, val: val });
   });
 
-  // ตรวจจับชื่อนักแข่งซ้ำในช่อง P1 - P6
+  // ตรวจจับชื่อนักแข่งซ้ำในช่อง P1 - P5
   let hasDup = false;
   top4Vals.forEach(function(item, i) {
     const isDup = top4Vals.some(function(other, j) { return i !== j && other.val === item.val; });

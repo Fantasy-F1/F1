@@ -262,8 +262,8 @@ async function openBreakdownModal(raceId) {
     if (pred && calc.details.grandSlam) {
       html += '<div class="p-2 mb-2 rounded bg-black border border-success text-center"><span class="score-pill-exact">' + calc.details.grandSlam.label + '</span></div>';
     }
-    if (gapMode && (act.p5 || act.p6)) {
-      html += '<div class="small text-secondary text-center mt-1">ผลจริง P5: ' + escapeHtml(act.p5 || '-') + ' · P6: ' + escapeHtml(act.p6 || '-') + '</div>';
+    if (gapMode && act.p5) {
+      html += '<div class="small text-secondary text-center mt-1">ผลจริง P5: ' + escapeHtml(act.p5) + '</div>';
     }
 
     body.innerHTML = html;

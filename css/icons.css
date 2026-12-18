@@ -2,8 +2,8 @@
  * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
  * สร้างโดย tools/build-icons.py ห้ามแก้ไฟล์นี้ด้วยมือ */
 :root,:host{--fa-style-family-classic:'Font Awesome 6 Free';--fa-font-solid:normal 900 1em/1 'Font Awesome 6 Free';--fa-font-regular:normal 400 1em/1 'Font Awesome 6 Free'}
-@font-face{font-family:'Font Awesome 6 Free';font-style:normal;font-weight:900;font-display:block;src:url("../assets/fonts/fa-solid-900.woff2") format("woff2")}
-@font-face{font-family:'Font Awesome 6 Free';font-style:normal;font-weight:400;font-display:block;src:url("../assets/fonts/fa-regular-400.woff2") format("woff2")}
+@font-face{font-family:'Font Awesome 6 Free';font-style:normal;font-weight:900;font-display:block;src:url("../assets/fonts/fa-solid-900.woff2?v=5a1a17a9") format("woff2")}
+@font-face{font-family:'Font Awesome 6 Free';font-style:normal;font-weight:400;font-display:block;src:url("../assets/fonts/fa-regular-400.woff2?v=e06a9244") format("woff2")}
 .fas,.fa-solid{font-weight:900}.far,.fa-regular{font-weight:400}
 .fa{font-family: var(--fa-style-family, "Font Awesome 6 Free"); font-weight: var(--fa-style, 900);}
 .fa, .fa-classic, .fa-sharp, .fas, .fa-solid, .far, .fa-regular, .fab, .fa-brands{-moz-osx-font-smoothing: grayscale; -webkit-font-smoothing: antialiased; display: var(--fa-display, inline-block); font-style: normal; font-variant: normal; line-height: 1; text-rendering: auto;}
@@ -70,7 +70,6 @@
 .fa-inverse{color: var(--fa-inverse, #fff);}
 .fa-calendar-days::before{content: "\f073";}
 .fa-flag-checkered::before{content: "\f11e";}
-.fa-unlock-keyhole::before{content: "\f13e";}
 .fa-circle-dot::before{content: "\f192";}
 .fa-lock::before{content: "\f023";}
 .fa-car-side::before{content: "\f5e4";}
@@ -86,7 +85,6 @@
 .fa-chart-area::before{content: "\f1fe";}
 .fa-ban::before{content: "\f05e";}
 .fa-repeat::before{content: "\f363";}
-.fa-right-to-bracket::before{content: "\f2f6";}
 .fa-crown::before{content: "\f521";}
 .fa-headset::before{content: "\f590";}
 .fa-square-poll-vertical::before{content: "\f681";}
@@ -112,13 +110,13 @@
 .fa-arrow-left::before{content: "\f060";}
 .fa-users-viewfinder::before{content: "\e595";}
 .fa-calendar-check::before{content: "\f274";}
-.fa-crosshairs::before{content: "\f05b";}
 .fa-calendar-plus::before{content: "\f271";}
 .fa-clock::before{content: "\f017";}
 .fa-images::before{content: "\f302";}
 .fa-calculator::before{content: "\f1ec";}
 .fa-download::before{content: "\f019";}
 .fa-id-card::before{content: "\f2c2";}
+.fa-house::before{content: "\f015";}
 .fa-bolt::before{content: "\f0e7";}
 .fa-car::before{content: "\f1b9";}
 .fa-link::before{content: "\f0c1";}
@@ -138,7 +136,6 @@
 .fa-check::before{content: "\f00c";}
 .fa-triangle-exclamation::before{content: "\f071";}
 .fa-paper-plane::before{content: "\f1d8";}
-.fa-id-card-clip::before{content: "\f47f";}
 .fa-magnifying-glass-plus::before{content: "\f00e";}
 .sr-only, .fa-sr-only{position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;}
 .sr-only-focusable:not(:focus), .fa-sr-only-focusable:not(:focus){position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;}

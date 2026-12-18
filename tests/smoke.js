@@ -22,7 +22,7 @@ names.forEach((n, i) => {
 });
 const D = { ANT: ['Andrea Kimi', 'Antonelli', 'mercedes'], RUS: ['George', 'Russell', 'mercedes'], PIA: ['Oscar', 'Piastri', 'mclaren'], NOR: ['Lando', 'Norris', 'mclaren'], VER: ['Max', 'Verstappen', 'red_bull'], LEC: ['Charles', 'Leclerc', 'ferrari'], HAM: ['Lewis', 'Hamilton', 'ferrari'] };
 const pods = [['ANT', 'RUS', 'PIA'], ['VER', 'NOR', 'LEC'], ['LEC', 'HAM', 'NOR']];
-const res = pos => ({ MRData: { total: '22', RaceTable: { Races: names.slice(0, 22).map((n, i) => { const c = pods[i % 3][pos - 1]; return { round: String(i + 1), raceName: n + ' Grand Prix', Results: [{ position: String(pos), Driver: { code: c, givenName: D[c][0], familyName: D[c][1] }, Constructor: { constructorId: D[c][2], name: D[c][2] } }] }; }) } } });
+const res = pos => ({ MRData: { total: '22', RaceTable: { Races: names.slice(0, 22).map((n, i) => { const c = pods[i % 3][pos - 1]; return { round: String(i + 1), raceName: n + ' Grand Prix', Circuit: { circuitName: n }, Results: [{ position: String(pos), Driver: { code: c, givenName: D[c][0], familyName: D[c][1] }, Constructor: { constructorId: D[c][2], name: D[c][2] } }] }; }) } } });
 // ข้อมูลรอบซ้อมจำลองสำหรับ RACE INTEL (FP1 จบ, FP2 จบ, FP3/QUALI ยังไม่ถึง) อิงเวลาปัจจุบัน
 const NOW = Date.now(), H = 3600e3;
 const ixSessions = [['Practice 1', 9001, -30], ['Practice 2', 9002, -26], ['Practice 3', 9003, 20], ['Qualifying', 9004, 24], ['Race', 9005, 48]]
@@ -76,6 +76,8 @@ function ixLaps(key) {
           .map(([id, n, picks]) => ({ id, name: n, type: 'Main', p1: A[0], p2: A[1], p3: A[2], p4: A[3], fl: A[0], gap: false, picks })) }); }
       if (body.action === 'getPlayerStats') return J({ success: true, playerName: body.playerName, rank: 2, totalScore: 83, exactHits: 7, flHits: 3, history: [{ race: 'Mexico', score: 12 }, { race: 'Brazil', score: 5 }, { race: 'Las Vegas', score: 3 }] });
       if (body.action === 'setDrsBoost') return J({ success: true, msg: body.on ? 'เปิด DRS BOOST แล้ว!' : 'ยกเลิก DRS BOOST แล้ว', drs: { allowed: true, half: 1, from: 1, to: 12, active: !!body.on, usedOn: '', available: true, cardsLeft: body.on ? 1 : 2, usedHalves: { 1: body.on ? body.raceId : '', 2: '' } } });
+      if (body.action === 'adminFetchOfficialResults') return J({ success: true, msg: 'ดึงผลสำเร็จ', data: { raceId: body.raceId, type: 'Main', p1: 'Max Verstappen', p2: 'Lando Norris', p3: 'Charles Leclerc', p4: 'Oscar Piastri', fl: 'Max Verstappen' } });
+      if (body.action === 'adminVerifyPin') return J(body.pin === '2468' ? { success: true } : { success: false, msg: 'Admin PIN ไม่ถูกต้อง (ลองได้อีก 4 ครั้งก่อนระบบล็อก)' });
       if (body.action === 'getUserSavedPrediction') return J(global.__saved ? { found: true, submittedAt: '10/12/2026 20:15:00', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: '', p4: '', fl: '' } : { found: false });
       return J({ success: true, data: [] }); }
     if (url.includes('/2025.json')) return J({ MRData: { RaceTable: { Races: [{ round: '2', raceName: 'Chinese Grand Prix', Circuit: { circuitId: 'shanghai' } }, { round: '6', raceName: 'Miami Grand Prix', Circuit: { circuitId: 'miami' } }] } } });
@@ -104,7 +106,10 @@ function ixLaps(key) {
     if (/drivers\/max_verstappen\/(qualifying|results)\/\d\.json/.test(url)) return J({ MRData: { total: url.includes('/2026/') ? '2' : '40', RaceTable: { Races: [{ season: '2016', raceName: 'Spanish Grand Prix' }] } } });
     if (/drivers\/max_verstappen\/results\.json/.test(url)) return J({ MRData: { total: '230', RaceTable: { Races: [{ season: '2015', raceName: 'Australian Grand Prix' }] } } });
     if (/drivers\/max_verstappen\/driverStandings/.test(url)) return J({ MRData: { StandingsTable: { StandingsLists: [{ season: '2023', DriverStandings: [{ position: '1', points: '575' }] }, { season: '2024', DriverStandings: [{ position: '1', points: '437' }] }] } } });
+    if (/2026\/3\/results\.json/.test(url)) return J({ MRData: { RaceTable: { Races: [{ round: '3', Results: [['Max','Verstappen'],['Lando','Norris'],['Charles','Leclerc'],['Oscar','Piastri'],['George','Russell']].map(([g, f], i) => ({ position: String(i + 1), positionText: String(i + 1), Driver: { givenName: g, familyName: f } })) }] } } });
     let m = url.match(/2026\/results\/(\d)\.json/); if (m) return J(res(+m[1]));
+    m = url.match(/(2025|2024|2023)\/results\/1\.json/); if (m) { const W = { 2025: [['albert_park', 'Lando', 'Norris'], ['bahrain', 'Oscar', 'Piastri']], 2024: [['bahrain', 'Max', 'Verstappen']], 2023: [['albert_park', 'Max', 'Verstappen']] }[m[1]];
+      return J({ MRData: { RaceTable: { Races: W.map(([id, g, f]) => ({ Circuit: { circuitId: id, circuitName: id }, Results: [{ Driver: { givenName: g, familyName: f } }] })) } } }); }
     if (/2026\.json/.test(url)) return J({ MRData: { RaceTable: { Races: names.map((n, i) => ({ round: String(i + 1), raceName: n + ' Grand Prix', date: '2026-0' + (3 + Math.floor(i / 4)) + '-1' + (i % 9), Circuit: { Location: { locality: n, country: n } } })) } } });
     if (/openf1|jolpi/.test(url)) return J([]);
     return route.fulfill({ status: 404, body: '' });
@@ -134,19 +139,66 @@ function ixLaps(key) {
   check(missingIcons.length === 0, 'ไอคอน: มีครบทุกตัวที่ใช้' + (missingIcons.length ? ' (ขาด ' + missingIcons.join(', ') + ' → รัน tools/build-icons.py)' : ''));
   check(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('900 16px "Font Awesome 6 Free"'))), 'ไอคอน: โหลดฟอนต์ไอคอนจากในแอปได้');
   check(await p.evaluate(() => typeof Chart === 'undefined' && typeof handleAdminSubmit === 'undefined'), 'โหลดช้า: Chart.js และ admin.js ยังไม่โหลดตอนเปิดแอป');
+  // หน้าเข้าสู่ระบบแบบใหม่ (D1): เลือกชื่อแล้วชื่อขึ้นในช่อง, พิมพ์ PIN แล้วจุดเติมตามจำนวนหลัก (กรองตัวที่ไม่ใช่เลข)
+  await p.evaluate(() => openLoginGateModal()); await p.waitForTimeout(600);
+  await p.selectOption('#loginPlayerSelect', 'Alice');
+  await p.locator('#loginPin').fill('1a2');
+  const lg = await p.evaluate(() => [document.getElementById('loginPlayerLabel').textContent, document.querySelectorAll('#loginPinDots i.on').length, document.getElementById('loginPin').value, getComputedStyle(document.querySelector('#loginGateModal .lg-screen')).backgroundColor].join('|'));
+  check(lg === 'Alice|2|12|rgb(0, 0, 0)', 'LOGIN: หน้าเข้าสู่ระบบใหม่ เลือกชื่อ + จุด PIN ทำงาน [' + lg + ']');
+  if (process.env.LOGIN_SHOT) await p.screenshot({ path: process.env.LOGIN_SHOT });
+  await p.locator('#loginPin').fill(''); await p.evaluate(() => { updateLoginGateUI(); loginGateModalInstance.hide(); }); await p.waitForTimeout(600);
   await p.evaluate(() => openAdminModal()); await p.waitForTimeout(1200);
   check(await p.evaluate(() => typeof handleAdminSubmit === 'function' && document.getElementById('adminModal').classList.contains('show')), 'แอดมิน: กดเปิดแผงแล้วโหลด admin.js และแสดงแผงได้');
+  // แผงแอดมินแบบใหม่: เปิดมาเจอประตู PIN ก่อน · PIN ผิดไม่เข้า · PIN ถูกเห็นแผง · ไม่มีช่อง P6 แล้ว · ปิดแล้วล็อกใหม่
+  const gateVis = () => p.evaluate(() => [getComputedStyle(document.getElementById('adminGate')).display !== 'none', getComputedStyle(document.querySelector('#adminModal .admin-rc-header')).visibility].join('|'));
+  check(await gateVis() === 'true|hidden', 'แอดมิน: เปิดแผงแล้วเจอประตู Admin PIN ก่อน');
+  if (process.env.ADMIN_GATE_SHOT) await p.screenshot({ path: process.env.ADMIN_GATE_SHOT });
+  await p.locator('#adminPin').fill('1111'); await p.locator('#adminGateBtn').click(); await p.waitForTimeout(700);
+  check(await gateVis() === 'true|hidden' && await p.locator('#adminPin').inputValue() === '', 'แอดมิน: PIN ผิด ยังเข้าไม่ได้ และล้างช่อง PIN');
+  await p.locator('#adminPin').fill('2468'); await p.locator('#adminPin').press('Enter'); await p.waitForTimeout(700);
+  check(await gateVis() === 'false|visible', 'แอดมิน: PIN ถูก ปลดล็อกเห็นแผงทำงาน');
+  await p.evaluate(() => { document.getElementById('adminRace').value = 'R03-MAIN'; }); await p.evaluate(() => handleFetchOfficialResults()); await p.waitForTimeout(500);
+  const fetched = await p.evaluate(() => ['adP1', 'adP4', 'adP5'].map(id => document.getElementById(id).value).join('|'));
+  check(/Verstappen\|.*Piastri\|.*Russell/.test(fetched), 'แอดมิน: ปุ่มดึงผล API เติม P5 ได้ แม้เซิร์ฟเวอร์ไม่ส่ง P5 มา [' + fetched + ']');
+  check(await p.locator('#adP6').count() === 0 && await p.locator('#adP5').count() === 1, 'แอดมิน: ตัดช่อง P6 ออกแล้ว (เหลือ P1-P5)');
+  if (process.env.ADMIN_SHOT) await p.screenshot({ path: process.env.ADMIN_SHOT });
   await p.evaluate(() => bootstrap.Modal.getInstance(document.getElementById('adminModal')).hide()); await p.waitForTimeout(600);
+  check(await p.evaluate(() => !document.getElementById('adminModal').classList.contains('is-unlocked') && document.getElementById('adminPin').value === ''), 'แอดมิน: ปิดแผงแล้วล็อกและล้าง PIN');
   check(await p.evaluate(() => ensureChartJs().then(() => typeof Chart === 'function')), 'กราฟ: โหลด Chart.js เมื่อต้องใช้ได้');
 
   await p.evaluate(() => showTab('tab-pred', document.querySelectorAll('.f1-nav-link')[1])); await p.waitForTimeout(2000);
   check(await p.locator('#tab-pred .pd-slot').count() >= 4, 'PREDICT: มีช่อง P1-P4');
+  // Sprint (R22) หมดเวลาแล้วแต่ GP ยังเปิด: ตัวเลือกสนามมีแค่สนามที่เปิดรับ · ไม่แสดง CLOSED · ทาย GP ต่อได้
+  const pdOpen = await p.evaluate(() => ({
+    sel: Array.from(document.getElementById('selRace').options).filter(o => o.value).map(o => o.value + ':' + (o.dataset.sprintId || '')).join(','),
+    pick: Array.from(document.querySelectorAll('.rcx-pred-open select option')).filter(o => o.value).map(o => o.value).join(','),
+    tabs: getComputedStyle(document.getElementById('pdTabs')).display, closed: isPredictDeadlinePassed(), btn: document.getElementById('btnPred').disabled }));
+  check(pdOpen.sel === 'R22-MAIN:' && pdOpen.pick === 'R22-MAIN' && pdOpen.tabs === 'none' && !pdOpen.closed && !pdOpen.btn, 'PREDICT: Sprint ปิดแล้ว GP ยังเปิด → เหลือ GP ให้ทายต่อ ตัวเลือกสนามมีเฉพาะสนามที่เปิดรับ [' + JSON.stringify(pdOpen) + ']');
+  check((await p.locator('.f1-nav-link').first().innerText()).trim() === 'HOME', 'เมนูแรกชื่อ HOME');
+  // Sprint หมดเวลาระหว่างเปิดหน้าอยู่: สลับเป็น GP อย่างเดียว โพย GP ที่เลือกค้างไว้ยังอยู่
+  const spSwitch = await p.evaluate(async () => {
+    const sp = globalRaces.find(r => r.id === 'R22-SPRINT'), old = sp.deadline;
+    const t = new Date(Date.now() + 2500 + 7 * 3600e3); sp.deadline = t.toISOString().slice(0, 19).replace('T', ' ');
+    buildPredictRaceSelect(); document.getElementById('selRace').value = 'R22-MAIN'; onRaceChange();
+    const before = pairedSprintRaceId;
+    document.getElementById('pos1').value = 'Max Verstappen'; updateCardUI('pos1', 'Max Verstappen');
+    await new Promise(r => setTimeout(r, 4500));
+    const res = [before, pairedSprintRaceId, document.getElementById('pos1').value, isPredictDeadlinePassed()].join('|');
+    sp.deadline = old; buildPredictRaceSelect(); document.getElementById('selRace').value = 'R22-MAIN'; onRaceChange();
+    return res;
+  });
+  check(spSwitch === 'R22-SPRINT||Max Verstappen|false', 'PREDICT: Sprint หมดเวลาระหว่างเปิดหน้า → สลับเป็น GP เก็บโพยไว้ [' + spSwitch + ']');
 
   await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(2500);
   check(await p.locator('#ixPredPill .ix-pill:not(.off)').count() === 1, 'PREDICT: มีปุ่ม "ข้อมูลช่วยทาย" (FP2 จบแล้ว)');
 
   await p.evaluate(() => showTab('tab-center', document.querySelectorAll('.f1-nav-link')[2])); await p.waitForTimeout(2500);
   check(await p.locator('#tab-center').isVisible(), 'TRACK: เปิดได้');
+  const rcPrev = await p.evaluate(() => document.getElementById('selCenterRace').value);
+  await p.evaluate(() => { const s = document.getElementById('selCenterRace'); s.value = 'R01-MAIN'; onCenterRaceChange(); }); await p.waitForTimeout(1200);
+  const winTxt = (await p.locator('#rcPrevWinners').innerText()).replace(/\s+/g, ' ').trim();
+  check(/^2026 \S+ · 2025 Norris · 2024 —$/.test(winTxt), 'TRACK: ผู้ชนะ 3 ปีย้อนหลังจาก Jolpica (2026/2025/2024)' + ' [' + winTxt + ']');
+  await p.evaluate(v => { document.getElementById('selCenterRace').value = v; onCenterRaceChange(); }, rcPrev); await p.waitForTimeout(1500);
   check(await p.locator('.lt-hud').count() === 0, 'TRACK: ไม่มี LAP TELEMETRY แล้ว');
   check(await p.locator('#ixTrackSec .ix-slot').count() === 4, 'TRACK: RACE INTEL แสดงการ์ดนักแข่ง 4 คน');
   check((await p.locator('#ixTrackSec .ix-slot .pd-name').first().textContent()).trim() === 'Verstappen', 'TRACK: อันดับ 1 Race Pace ถูกต้อง (VER)');
@@ -285,6 +337,7 @@ function ixLaps(key) {
     const tl = await p2.locator('#wtTimelineContainer').textContent();
     check(/SPRINT/i.test(tl) && /QUALIFYING/i.test(tl) && /RACE/i.test(tl) && /13 MAR/.test(tl) && /14 MAR/.test(tl), 'ปีใหม่: ตารางเวลาสุดสัปดาห์ Bahrain จากไฟล์สำรอง (Sprint/Quali 13 มี.ค., Race 14 มี.ค.)');
     check(/^\d{2,3} DAYS : \d{2} HRS : \d{2} MIN : \d{2} SEC$/.test((await p2.locator('#bbHomeCountdown').innerText()).replace(/\s+/g, ' ').trim()), 'หน้า Home: นับถอยหลังแบบ DAYS : HRS : MIN : SEC');
+    check(await p2.evaluate(() => ['Saudi Arabian Grand Prix', 'Portuguese Grand Prix', 'Turkish Grand Prix'].map(n => getRaceFlagCode({ name: n })).join(',')) === 'sa,pt,tr', 'ปีใหม่: ธงชาติ Saudi / Portugal / Turkey');
     if (process.env.S27_SHOT) { await p2.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); showTab('tab-schedule', document.querySelector('[onclick*="tab-schedule"]')); }); await p2.waitForTimeout(2500); await p2.screenshot({ path: process.env.S27_SHOT, fullPage: false });
       if (process.env.S27_CARDS) for (const n of process.env.S27_CARDS.split(',')) { const el = p2.locator('.sch2-card').nth(+n - 2); await el.scrollIntoViewIfNeeded(); await p2.waitForTimeout(600); await el.screenshot({ path: process.env.S27_SHOT.replace('.png', '-r' + n + '.png') }); } }
     check(errs2.length === 0, 'ปีใหม่: ไม่มี JavaScript error' + (errs2.length ? ': ' + errs2.slice(0, 3).join(' | ') : ''));

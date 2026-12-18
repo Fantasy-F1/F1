@@ -356,6 +356,19 @@ function buildWeekendOptionsHtml(selectedId) {
   }).join('');
 }
 
+// ตัวเลือกสนามของหน้า PREDICT: เฉพาะสนามที่เปิดรับคำทาย (ตาม selRace ที่ buildPredictRaceSelect สร้าง)
+function buildPredictOpenOptionsHtml() {
+  const sel = document.getElementById('selRace');
+  const values = sel ? Array.from(sel.options).map(function(o) { return o.value; }).filter(Boolean) : [];
+  if (!values.length) return { values: [], html: '<option value="" disabled selected>ยังไม่มีสนามที่เปิดรับคำทาย</option>' };
+  const html = values.map(function(v) {
+    const r = getRaceById(v);
+    const label = r ? (getRaceFlagEmoji(r) + ' ' + getRaceGpLabel(r)) : v;
+    return '<option value="' + escapeHtml(v) + '">' + escapeHtml(label) + '</option>';
+  }).join('');
+  return { values: values, html: html };
+}
+
 function updateRaceContextChips() {
   const r = getRaceById(currentRaceContextId);
   const sprintTag = (r && isSprintRace(r)) ? '<span class="rcx-sprint">SPRINT</span>' : '';
@@ -384,11 +397,17 @@ function updateRaceContextChips() {
       '<i class="fa-solid fa-chevron-down rcx-caret"></i>'
     : linkHtml;
   const weekendOpts = buildWeekendOptionsHtml(mainId);
+  const predOpen = buildPredictOpenOptionsHtml();
   document.querySelectorAll('.rcx-link.rcx-weekend').forEach(function(box) {
     const face = box.querySelector('.rcx-link-face');
     const sel = box.querySelector('select.rcx-native');
     if (face) face.innerHTML = weekendFace;
-    if (sel) { sel.innerHTML = weekendOpts; if (mainId) sel.value = mainId; }
+    if (!sel) return;
+    if (box.classList.contains('rcx-pred-open')) {
+      // หน้า PREDICT: เลือกได้เฉพาะสนามที่ยังเปิดรับคำทาย
+      sel.innerHTML = predOpen.html;
+      sel.value = predOpen.values.indexOf(findPredictOptionValue(currentRaceContextId)) >= 0 ? findPredictOptionValue(currentRaceContextId) : '';
+    } else { sel.innerHTML = weekendOpts; if (mainId) sel.value = mainId; }
   });
 }
 

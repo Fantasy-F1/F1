@@ -527,31 +527,7 @@
 /* ปุ่มส่งอยู่ท้ายฟอร์มตามปกติ ไม่ลอยทับเนื้อหา */
 .pd-submit-bar { margin-top: 18px; }
 
-/* หน้าเลือกนักแข่ง: ช่องค้นหา + หัวทีม */
-.pd-search-wrap {
-  grid-column: 1 / -1;
-  position: sticky;
-  top: -8px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  margin: -8px -8px 4px;
-  background: #0b0b0f;
-}
-.pd-search-wrap i { color: rgba(255, 255, 255, 0.45); font-size: 0.85rem; }
-.pd-search {
-  flex: 1;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  color: #fff;
-  font-size: 16px;
-  padding: 8px 12px;
-  outline: none;
-}
-.pd-search:focus { border-color: rgba(255, 255, 255, 0.35); }
+/* หน้าเลือกนักแข่ง: หัวทีม */
 .pd-team-hd {
   grid-column: 1 / -1;
   display: flex;
@@ -608,3 +584,44 @@
 #btnPred.is-drs { background: linear-gradient(90deg, #00e676, #00a152) !important; color: #00170a !important; border-color: #00e676 !important; }
 .drs-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: #00e676; color: #002a10; font: italic 900 0.62rem/1.4 'Titillium Web', sans-serif; letter-spacing: 0.5px; vertical-align: middle; box-shadow: 0 0 10px rgba(0, 230, 118, 0.45); }
 .cm-chip.is-drs { border-color: rgba(0, 230, 118, 0.6) !important; }
+
+/* =========================================================
+   🔴 หน้าต่างเลือกนักแข่ง: กระจกแดง F1 (แบบ B)
+   โปร่งใสเห็นหน้า Predict ด้านหลัง · โค้งมนด้านบน · แสงแดงเรืองที่ขอบ
+   การ์ดโปร่งใส ไม่มีกรอบ ไม่มีช่องค้นหา · ขีดสะท้อนแสงสีทีมด้านล่างแบบเดิม
+   ========================================================= */
+.modal-backdrop:has(~ #driverSelectorModal.show),
+body:has(#driverSelectorModal.show) .modal-backdrop.show { opacity: .1; }
+#driverSelectorModal .modal-content {
+  border-radius: 32px 32px 0 0;
+  background: linear-gradient(180deg, rgba(120, 8, 8, .18), rgba(10, 10, 14, .28)) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  border: none !important;
+  border-top: 1px solid rgba(255, 80, 60, .55) !important;
+  box-shadow: 0 -2px 30px rgba(225, 6, 0, .35);
+  overflow: hidden;
+}
+#driverSelectorModal .modal-header { border-bottom: none !important; padding: 18px 18px 6px !important; }
+#driverSelectorModal .modal-header::before {
+  content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  width: 42px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .35);
+}
+#driverSelectorModal .btn-close {
+  width: 34px; height: 34px; padding: 0; margin: 0 0 0 auto; border-radius: 50%; opacity: 1;
+  background: #e10600 url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/%3e%3c/svg%3e") center / 12px no-repeat;
+  filter: none; box-shadow: 0 0 14px rgba(225, 6, 0, .5);
+}
+#driverSelectorModal .driver-pick-btn {
+  border: none;
+  border-radius: 20px;
+  background: transparent;
+  transition: background .15s ease;
+}
+#driverSelectorModal .driver-pick-btn:hover,
+#driverSelectorModal .driver-pick-btn:active { background: rgba(255, 255, 255, .08); transform: none; }
+#driverSelectorModal .driver-pick-btn.already-selected {
+  border: none;
+  background: rgba(255, 255, 255, .10);
+  box-shadow: 0 8px 15px rgba(0, 0, 0, .6), 0 0 16px color-mix(in srgb, var(--team-color, #fff) 55%, transparent);
+}

@@ -410,3 +410,162 @@
 .reg-team-option.selected .reg-team-check {
   opacity: 1;
 }
+
+/* =========================================================
+   🔴 แผงแอดมินแบบกระจกเต็มหน้า (แบบ A ประตู PIN + แบบ C กระจกเต็มหน้า)
+   แสงพาด (.lg-beam / .lg-dark) และปุ่มกลม (.lg-go) ใช้ร่วมกับหน้า Login ใน base.css
+   ========================================================= */
+.ad-glass .admin-rc-modal {
+  position: relative; overflow: hidden;
+  background: #000 !important; border: 0 !important; border-radius: 0 !important;
+}
+.ad-glass .ad-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ad-glass .admin-rc-header,
+.ad-glass .modal-body { position: relative; z-index: 1; }
+
+/* ---------- ประตู PIN ---------- */
+.ad-glass .ad-gate {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
+}
+.ad-glass.is-unlocked .ad-gate { display: none; }
+.ad-glass:not(.is-unlocked) .admin-rc-header,
+.ad-glass:not(.is-unlocked) .modal-body { visibility: hidden; }
+.ad-glass .ad-x {
+  width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; padding: 0;
+  background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15);
+  color: rgba(255, 255, 255, .75); font-size: 16px;
+}
+.ad-glass .ad-gate > .ad-x { position: absolute; right: 18px; top: max(18px, env(safe-area-inset-top)); }
+.ad-glass .ad-door {
+  position: relative; width: 100%; max-width: 340px; border-radius: 44px; padding: 36px 24px 26px; text-align: center;
+  background:
+    radial-gradient(90% 38% at 50% 0%, rgba(255, 106, 92, .75), transparent 70%),
+    radial-gradient(90% 40% at 50% 110%, rgba(225, 6, 0, .45), transparent 70%),
+    linear-gradient(180deg, #3e0605, #05060a 45%, #33060a);
+  box-shadow: inset 0 1px 0 #ffa79e, inset 0 0 0 1px rgba(255, 255, 255, .08), 0 30px 80px rgba(0, 0, 0, .8);
+}
+.ad-glass .ad-shield {
+  width: 64px; height: 64px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; font-size: 26px; color: #fff;
+  background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 0 30px rgba(225, 6, 0, .6);
+}
+.ad-glass .ad-door-title { font: 900 26px/1 'Titillium Web', sans-serif; letter-spacing: 2px; margin: 16px 0 0; color: #fff; }
+.ad-glass .ad-door-title span { color: #ff4b3e; }
+.ad-glass .ad-door-sub { font: 300 13px 'Kanit', sans-serif; color: rgba(255, 255, 255, .6); margin-top: 8px; }
+.ad-glass .ad-pin-pill {
+  position: relative; height: 58px; border-radius: 29px; margin-top: 24px; text-align: left;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 14px rgba(0, 0, 0, .5);
+  transition: box-shadow .2s;
+}
+.ad-glass .ad-pin-pill:focus-within {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1.5px rgba(255, 106, 92, .7), 0 6px 14px rgba(0, 0, 0, .5);
+}
+.ad-glass .ad-pin-area { position: absolute; inset: 0 96px 0 0; padding: 8px 0 0 24px; margin: 0; cursor: text; }
+.ad-glass .ad-pin-l { display: block; font: 300 12px/1.3 'Kanit', sans-serif; color: rgba(255, 255, 255, .6); }
+.ad-glass .ad-pin-input {
+  width: 100%; border: 0; outline: 0; background: transparent; color: #fff; padding: 0;
+  font: 400 16px/1.5 'Kanit', sans-serif; letter-spacing: 4px;
+}
+.ad-glass .ad-pin-input::placeholder { color: rgba(255, 255, 255, .3); }
+.ad-glass .ad-pin-eye {
+  position: absolute; right: 60px; top: 9px; width: 36px; height: 40px; border: 0; background: transparent;
+  color: rgba(255, 255, 255, .55); font-size: 15px; padding: 0;
+}
+.ad-glass .ad-door-note { font: 300 12px 'Kanit', sans-serif; color: rgba(255, 255, 255, .4); margin-top: 20px; }
+
+/* ---------- ส่วนหัว + แท็บ ---------- */
+.ad-glass .admin-rc-header {
+  background: none; border: 0;
+  padding: max(16px, env(safe-area-inset-top)) 16px 10px;
+}
+.ad-glass .ad-head { display: flex; align-items: center; gap: 10px; }
+.ad-glass .ad-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 10px #2ecc71; flex: none; }
+.ad-glass .ad-head-title { font: 900 17px 'Titillium Web', sans-serif; letter-spacing: 2px; color: #fff; }
+.ad-glass .ad-unlocked {
+  margin-left: auto; border: 0; padding: 4px 11px; border-radius: 13px;
+  font: 600 10px 'Kanit', sans-serif; letter-spacing: 1px; color: #2ecc71;
+  background: rgba(46, 204, 113, .12); box-shadow: inset 0 0 0 1px rgba(46, 204, 113, .4);
+}
+.ad-glass .admin-seg-nav {
+  display: flex; gap: 4px; padding: 4px; border-radius: 26px; border: 0;
+  background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.ad-glass .admin-seg-btn {
+  flex: 1; flex-direction: row; justify-content: center; gap: 5px; height: 42px; padding: 0 4px; border-radius: 21px; border: 0;
+  font: 600 11px 'Kanit', sans-serif; letter-spacing: .4px; color: rgba(255, 255, 255, .55);
+}
+.ad-glass .admin-seg-btn i { font-size: 12px; }
+.ad-glass .admin-seg-btn.active {
+  color: #fff; border: 0;
+  background: linear-gradient(180deg, #ff3b2f, #b30500);
+  box-shadow: 0 0 16px rgba(225, 6, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.ad-glass .admin-seg-btn.active i { color: #fff; }
+@media (max-width: 360px) { .ad-glass .admin-seg-btn i { display: none; } }
+
+/* ---------- การ์ดและช่องกรอกแบบกระจก ---------- */
+.ad-glass .modal-body { padding: 6px 16px max(24px, env(safe-area-inset-bottom)) !important; }
+.ad-glass .admin-panel-card {
+  border-radius: 26px; padding: 18px 16px; border: 0;
+  background: rgba(20, 4, 6, .55);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .07), 0 20px 50px rgba(0, 0, 0, .55);
+}
+.ad-glass .admin-panel-card::before { display: none; }
+.ad-glass .admin-card-title { font: 700 15px 'Titillium Web', sans-serif; letter-spacing: 1px; }
+.ad-glass .admin-card-sub { font: 300 11.5px 'Kanit', sans-serif; color: rgba(255, 255, 255, .5); }
+.ad-glass .admin-field-label {
+  font: 600 10.5px 'Kanit', sans-serif; letter-spacing: 1px; color: rgba(255, 255, 255, .5);
+  display: flex; align-items: center; gap: 6px; margin: 4px 0 6px 6px;
+}
+.ad-glass .admin-select,
+.ad-glass .admin-input {
+  min-height: 52px; border-radius: 26px !important; border: 0 !important;
+  padding: 12px 20px !important; font: 400 15px 'Kanit', sans-serif !important; color: #fff !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 14px rgba(0, 0, 0, .45) !important;
+}
+.ad-glass .admin-select {
+  padding-right: 44px !important;
+  background-image:
+    url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff99' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"),
+    linear-gradient(90deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)) !important;
+  background-repeat: no-repeat !important; background-position: right 20px center, 0 0 !important; background-size: 13px 10px, auto !important;
+}
+.ad-glass .admin-select option { background: #14070a; color: #fff; }
+.ad-glass .admin-input::placeholder { color: rgba(255, 255, 255, .35); }
+.ad-glass .admin-input[type="datetime-local"] { color-scheme: dark; }
+.ad-glass .admin-select:focus,
+.ad-glass .admin-input:focus {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1.5px rgba(255, 106, 92, .7), 0 6px 14px rgba(0, 0, 0, .45) !important;
+}
+/* แถบสีทีมของนักแข่งที่เลือก: เป็นขีดสั้นในช่อง ไม่ใช่ขอบซ้าย */
+.ad-glass .admin-driver-select-wrap { border-left: 0; border-radius: 26px; }
+.ad-glass .admin-driver-select-wrap::before {
+  content: ''; position: absolute; left: 12px; top: 50%; width: 4px; height: 20px; margin-top: -10px; border-radius: 2px;
+  background: var(--sel-team-color, transparent); z-index: 1; pointer-events: none;
+}
+.ad-glass .admin-driver-select-wrap .admin-select { padding-left: 26px !important; }
+.ad-glass .admin-driver-select-wrap.dup-error .admin-select {
+  box-shadow: inset 0 0 0 1.5px #ef4444, 0 0 14px rgba(239, 68, 68, .35) !important;
+}
+.ad-glass .admin-dup-alert, .ad-glass .admin-progress-box, .ad-glass .admin-sub-box { border-radius: 18px; }
+.ad-glass .admin-progress-box, .ad-glass .admin-sub-box { background: rgba(0, 0, 0, .35); }
+.ad-glass .admin-media-thumb { width: 46px; height: 46px; border-radius: 14px; }
+.ad-glass .admin-danger-zone { border-top: 0; padding-top: 6px; }
+
+/* ---------- ปุ่ม ---------- */
+.ad-glass .btn-rc-pill { border-radius: 18px; padding: 7px 13px; font: 400 11.5px 'Kanit', sans-serif; }
+.ad-glass .btn-rc-block { min-height: 48px; border-radius: 24px; font: 600 13.5px 'Kanit', sans-serif; }
+.ad-glass #btnAdmin {
+  min-height: 54px; border-radius: 27px; border: 0; clip-path: none; transform: none;
+  font: 600 15px 'Kanit', sans-serif; letter-spacing: 0; color: #fff;
+  background: linear-gradient(180deg, #ff3b2f, #c00500);
+  box-shadow: 0 0 24px rgba(225, 6, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.ad-glass #btnAdmin::before, .ad-glass #btnAdmin::after { display: none; }
+/* ช่องสถานะสนามแคบ (คอลัมน์ 5/12): ลดขอบในให้อ่านคำว่า OPEN/CLOSED ได้ครบ */
+.ad-glass #adNewStatus { padding: 12px 30px 12px 14px !important; background-position: right 12px center, 0 0 !important; font-size: 14px !important; }
+.ad-glass #adNewDead { padding: 12px 14px !important; font-size: 14px !important; }

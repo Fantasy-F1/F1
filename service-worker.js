@@ -2,9 +2,9 @@
 // 🏎️ F1 PREDICTOR 2026 - SERVICE WORKER (PWA ENGINE v5)
 // ====================================================================
 
-const APP_CACHE_NAME = 'f1-app-shell-v92';
-const IMG_CACHE_NAME = 'f1-media-cache-v92';
-const CDN_CACHE_NAME = 'f1-cdn-assets-v92';
+const APP_CACHE_NAME = 'f1-app-shell-v103';
+const IMG_CACHE_NAME = 'f1-media-cache-v103';
+const CDN_CACHE_NAME = 'f1-cdn-assets-v103';
 const ACTIVE_CACHES = [APP_CACHE_NAME, IMG_CACHE_NAME, CDN_CACHE_NAME];
 const MAX_IMAGE_CACHE_ITEMS = 120;
 
@@ -95,7 +95,8 @@ self.addEventListener('install', event => {
       .then(cache => {
         // ใช้ Promise.allSettled ป้องกันกรณีไฟล์บางตัวโหลดไม่ทันแล้วทำให้ SW พังทั้งระบบ
         return Promise.allSettled(
-          APP_SHELL_FILES.map(fileUrl => cache.add(fileUrl))
+          // cache: 'reload' = ดึงจากเซิร์ฟเวอร์จริงทุกครั้งที่อัปเดตเวอร์ชัน ไม่ใช้ไฟล์เก่าที่ค้างในแคชของเบราว์เซอร์
+          APP_SHELL_FILES.map(fileUrl => cache.add(new Request(fileUrl, { cache: 'reload' })))
         );
       })
       .then(() => self.skipWaiting())
@@ -201,7 +202,8 @@ self.addEventListener('fetch', event => {
         return networkRes;
       })
       .catch(async () => {
-        const cachedRes = await caches.match(req);
+        // ไฟล์ที่มี ?v=... (เช่น ฟอนต์ไอคอน) ใช้ตัวที่เก็บไว้ตอนติดตั้งได้
+        const cachedRes = await caches.match(req) || await caches.match(req, { ignoreSearch: true });
         if (cachedRes) return cachedRes;
 
         // กรณีผู้เล่นกดเข้าหน้าเว็บตอนออฟไลน์ ให้ส่งหน้าหลัก index.html กลับไปแทนหน้า Error
