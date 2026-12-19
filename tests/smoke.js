@@ -138,6 +138,10 @@ function ixLaps(key) {
     check(cssLinks.length >= 12 && !bad.length && !unlinked.length && cssLinks[cssLinks.length - 1] === 'css/wide.css', 'หน้าตา: ไฟล์ css ครบ ลิงก์ครบ อยู่ในแคชออฟไลน์ และ wide.css โหลดท้ายสุด' + (bad.length ? ' (มีปัญหา: ' + bad.join(', ') + ')' : '') + (unlinked.length ? ' (ไม่ได้ลิงก์: ' + unlinked.join(', ') + ')' : '')); }
   check(missingIcons.length === 0, 'ไอคอน: มีครบทุกตัวที่ใช้' + (missingIcons.length ? ' (ขาด ' + missingIcons.join(', ') + ' → รัน tools/build-icons.py)' : ''));
   check(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check('900 16px "Font Awesome 6 Free"'))), 'ไอคอน: โหลดฟอนต์ไอคอนจากในแอปได้');
+  // ไอคอน: ไฟล์ฟอนต์ต้องเป็นชุดเดียวกับ css/icons.css (?v= คือ md5 ของฟอนต์) กันอัปโหลด icons.css ใหม่แต่ลืมอัปโหลดฟอนต์ (ไอคอนจะไม่ขึ้น)
+  { const stale = [...iconCss.matchAll(/assets\/fonts\/([\w-]+\.woff2)\?v=([a-f0-9]+)/g)]
+      .filter(([, f, v]) => require('crypto').createHash('md5').update(fs.readFileSync(path.join(ROOT, 'assets/fonts', f))).digest('hex').slice(0, 8) !== v).map(m => m[1]);
+    check(!stale.length, 'ไอคอน: ไฟล์ฟอนต์ตรงกับ css/icons.css' + (stale.length ? ' (ไม่ตรง: ' + stale.join(', ') + ' → อัปโหลด assets/fonts/ ที่สร้างพร้อม icons.css หรือรัน tools/build-icons.py)' : '')); }
   check(await p.evaluate(() => typeof Chart === 'undefined' && typeof handleAdminSubmit === 'undefined'), 'โหลดช้า: Chart.js และ admin.js ยังไม่โหลดตอนเปิดแอป');
   // หน้าเข้าสู่ระบบแบบใหม่ (D1): เลือกชื่อแล้วชื่อขึ้นในช่อง, พิมพ์ PIN แล้วจุดเติมตามจำนวนหลัก (กรองตัวที่ไม่ใช่เลข)
   await p.evaluate(() => openLoginGateModal()); await p.waitForTimeout(600);
