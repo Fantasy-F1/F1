@@ -42,6 +42,7 @@ function makeSS(sheets) {
   ss.getSheetByName = n => ss.sheets.find(s => s.name === n) || null;
   ss.insertSheet = n => { const s = makeSheet(ss, n, []); ss.sheets.push(s); return s; };
   ss.deleteSheet = s => { ss.sheets = ss.sheets.filter(x => x !== s); };
+  ss.getSheets = () => ss.sheets.slice();
   return ss;
 }
 
@@ -51,7 +52,7 @@ let SS, PROPS, API_RACES, NOW = Date.parse('2026-12-20T00:00:00Z');
 const pad = n => String(n).padStart(2, '0');
 const env = {
   SpreadsheetApp: { getActiveSpreadsheet: () => SS },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in PROPS ? PROPS[k] : null), setProperty: (k, v) => { PROPS[k] = String(v); }, deleteProperty: k => { delete PROPS[k]; } }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in PROPS ? PROPS[k] : null), setProperty: (k, v) => { PROPS[k] = String(v); }, deleteProperty: k => { delete PROPS[k]; }, getProperties: () => Object.assign({}, PROPS) }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {}, removeAll() {} }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   UrlFetchApp: { fetch: (u, o) => { if (FETCH_HOOK) { const h = FETCH_HOOK(u); if (h !== undefined) return { getResponseCode: () => h === null ? 404 : 200, getContentText: () => JSON.stringify(h) }; } if (/onesignal/.test(u)) { PUSHES.push({ u, o, body: JSON.parse(o.payload) }); return { getResponseCode: () => PUSH_FAIL ? 400 : 200, getContentText: () => PUSH_FAIL ? '{"errors":["bad key"]}' : '{"id":"n1"}' }; } return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ MRData: { RaceTable: { Races: API_RACES } } }) }; } },
@@ -60,7 +61,7 @@ const env = {
 };
 const RealDate = Date;
 class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
-const G = new Function(...Object.keys(env), 'Date', src + '; return { autoQuickResults, autoFrequentTasks, saveResultAndCalculate, autoDeadlineReminders, adminSetupNewSeasonCalendar, adminSyncOfficialSchedule, autoRaceManager, getInitDataFromSheets, scheduleFromFallback_, raceDeadlineOf_ };')(...Object.values(env), FakeDate);
+const G = new Function(...Object.keys(env), 'Date', src + '; return { resetTestCopy, getCachedInitData, autoQuickResults, autoFrequentTasks, saveResultAndCalculate, autoDeadlineReminders, adminSetupNewSeasonCalendar, adminSyncOfficialSchedule, autoRaceManager, getInitDataFromSheets, scheduleFromFallback_, raceDeadlineOf_ };')(...Object.values(env), FakeDate);
 
 // ---------- ข้อมูลปี 2026 ----------
 function sheets2026() {
@@ -281,4 +282,45 @@ t('ซิงค์: สำเร็จ ไม่มีต่าง', [r.success,
   G.saveResultAndCalculate('9999', { raceId: 'R07-MAIN', type: 'Main', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: 'Max Verstappen', p4: 'Charles Leclerc', p5: '', fl: '' });
   t('แอดมินกรอกเอง: ระบบไม่แก้ทับ', ['AUTOCALC_R07-MAIN' in PROPS, row('R07-MAIN')[6]], [false, 'Oscar Piastri']);
   FETCH_HOOK = null;
+}
+
+// 🧪 ระบบทดสอบแยก (ชีตสำเนา): IS_TEST_COPY = yes → ไม่ส่งแจ้งเตือน · resetTestCopy ล้างผลทดสอบกลับเป็นต้นฤดูกาล
+{
+  const fmt = ms => new RealDate(ms);
+  const DL = NOW + 20 * 3600000;
+  const fresh = () => makeSS({
+    Races: [['RaceID', 'Name', 'Type', 'Deadline', 'Status', 'Link', 'P1', 'P2', 'P3', 'P4', 'FL', 'P5', 'P6'],
+      ['R01-SPRINT', 'Bahrain Grand Prix (Sprint)', 'Sprint', fmt(DL), 'OPEN', '', '', '', '', '', '', '', ''],
+      ['R01-MAIN', 'Bahrain Grand Prix', 'Main', fmt(DL), 'OPEN', '', '', '', '', '', '', '', ''],
+      ['R02-MAIN', 'Saudi Arabian Grand Prix', 'Main', fmt(DL + 7 * 86400000), 'CLOSED', '', '', '', '', '', '', '', '']],
+    Players: [['Time', 'Name', 'Score', 'Team', 'PIN'], ['', 'Alice', 0, 'Ferrari', "'1111"], ['', 'Bob', 0, 'McLaren', "'2222"]],
+    Predictions: [['Time', 'Player', 'RaceID', 'P1', 'P2', 'P3', 'P4', 'FL', 'Score', 'DRS'],
+      [fmt(NOW), 'Alice', 'R01-MAIN', 'Oscar Piastri', 'Lando Norris', 'Max Verstappen', 'George Russell', 'Oscar Piastri', '', '']],
+    Leaderboard: [['Rank', 'Name', 'Score', 'Team']]
+  });
+
+  // ชีตจริง (ไม่ได้ตั้ง IS_TEST_COPY): ไม่มี testCopy, resetTestCopy ไม่ยอมรัน, แจ้งเตือนส่งตามปกติ
+  SS = fresh(); PROPS = { AdminPIN: '9999', ONESIGNAL_REST_API_KEY: 'os_v2_app_test' }; PUSHES = [];
+  t('ชีตจริง: ไม่บอกว่าเป็นชีตทดสอบ', G.getCachedInitData().testCopy, undefined);
+  let err = ''; try { G.resetTestCopy(); } catch (e) { err = e.message; }
+  t('ชีตจริง: resetTestCopy ไม่ยอมรัน ข้อมูลอยู่ครบ', [/IS_TEST_COPY/.test(err), SS.getSheetByName('Predictions').getLastRow()], [true, 2]);
+  G.autoDeadlineReminders();
+  t('ชีตจริง: แจ้งเตือนส่งตามปกติ', PUSHES.length, 1);
+
+  // ชีตสำเนา: เทส ส่งโพย → กรอกผล → ล้าง
+  SS = fresh(); PROPS = { AdminPIN: '9999', ONESIGNAL_REST_API_KEY: 'os_v2_app_test', IS_TEST_COPY: 'yes' }; PUSHES = [];
+  t('ชีตทดสอบ: แอปรู้ว่าเป็นชีตทดสอบ', G.getCachedInitData().testCopy, true);
+  G.autoDeadlineReminders();
+  t('ชีตทดสอบ: ไม่ส่งแจ้งเตือนถึงผู้เล่นจริง', [PUSHES.length, SS.getSheetByName('AutoLog').data.slice(1).some(r => /ไม่ส่งแจ้งเตือน/.test(r.join(' ')))], [0, true]);
+  G.saveResultAndCalculate('9999', { raceId: 'R01-MAIN', type: 'Main', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: 'Max Verstappen', p4: 'George Russell', p5: 'Charles Leclerc', fl: 'Oscar Piastri' });
+  t('ชีตทดสอบ: ตัดคะแนนได้ (Grand Slam 16+5+2)', [SS.getSheetByName('Races').data[2][4], SS.getSheetByName('Leaderboard').data[1].slice(1, 3)], ['CALCULATED', ['Alice', 23]]);
+  t('ชีตทดสอบ: มีชีตสำรอง BK_', SS.getSheetByName('Races') && SS.getSheets().some(sh => /^BK_R01-MAIN/.test(sh.getName())), true);
+  PROPS['REMIND_R01_24h'] = '1'; PROPS['AUTOCALC_R02-MAIN'] = '{}';
+  const out = G.resetTestCopy();
+  const rs = SS.getSheetByName('Races').data.slice(1);
+  t('reset: สนามแรก OPEN ที่เหลือ CLOSED ผลถูกลบ เวลาปิดรับเดิม', rs.map(r => [r[0], r[4], r.slice(5, 13).join(''), +r[3]]),
+    [['R01-SPRINT', 'OPEN', '', DL], ['R01-MAIN', 'OPEN', '', DL], ['R02-MAIN', 'CLOSED', '', DL + 7 * 86400000]]);
+  t('reset: คำทาย/ตารางคะแนนว่าง คะแนนตั้งต้น 0 PIN อยู่ครบ', [SS.getSheetByName('Predictions').getLastRow(), SS.getSheetByName('Leaderboard').getLastRow(), SS.getSheetByName('Players').data.slice(1).map(r => r[2] + r[4])], [1, 1, ["0'1111", "0'2222"]]);
+  t('reset: ลบชีต BK_ และสถานะแจ้งเตือน/ตัดอัตโนมัติ', [SS.getSheets().some(sh => /^BK_/.test(sh.getName())), Object.keys(PROPS).sort()], [false, ['AdminPIN', 'IS_TEST_COPY', 'ONESIGNAL_REST_API_KEY']]);
+  t('reset: คืนข้อความสรุป', [out.success, /คำทาย 1 แถว/.test(out.msg)], [true, true]);
 }

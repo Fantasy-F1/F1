@@ -360,6 +360,50 @@ function ixLaps(key) {
     check(errs2.length === 0, 'ปีใหม่: ไม่มี JavaScript error' + (errs2.length ? ': ' + errs2.slice(0, 3).join(' | ') : ''));
     await ctx2.close();
   }
+  // 🧪 ระบบทดสอบแยก: ?test=1 ใช้ชีตทดสอบ (URL ในโค้ดเท่านั้น) · ?test=0 กลับระบบจริง · สลับแล้วล้างข้อมูลลีกในเครื่อง
+  {
+    const TEST_URL = 'https://script.google.com/macros/s/TEST_COPY/exec';
+    const runMode = async (opts) => {
+      const ctx3 = await b.newContext({ viewport: { width: 400, height: 900 } });
+      const p3 = await ctx3.newPage(); const hits = [];
+      await p3.route('**/*', async route => {
+        const url = route.request().url();
+        const J = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o), headers: { 'access-control-allow-origin': '*' } });
+        if (url.startsWith('http://app.test/')) {
+          const f = path.join(ROOT, decodeURIComponent(new URL(url).pathname));
+          if (f.endsWith('api-service.js') && opts.url) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(f, 'utf8').replace('const GAS_API_URL_TEST = "";', 'const GAS_API_URL_TEST = "' + TEST_URL + '";') });
+          return fs.existsSync(f) ? route.fulfill({ path: f }) : route.fulfill({ status: 404, body: '' });
+        }
+        if (NM && url.includes('bootstrap') && url.endsWith('.css')) return route.fulfill({ path: NM + '/bootstrap/dist/css/bootstrap.min.css', contentType: 'text/css' });
+        if (NM && url.includes('bootstrap.bundle.min.js')) return route.fulfill({ path: NM + '/bootstrap/dist/js/bootstrap.bundle.min.js' });
+        if (!NM && /cdn\.jsdelivr\.net/.test(url)) return route.continue();
+        if (url.includes('script.google.com')) { const isTest = url.includes('TEST_COPY'); hits.push(isTest ? 'test' : 'live');
+          let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch (e) {}
+          if (body.action === 'getInitData') return J(Object.assign({ success: true, players: ['Alice'], races, leaderboard: [] }, isTest && opts.serverTest ? { testCopy: true } : {}));
+          return J({ success: true, data: [] }); }
+        if (/openf1|jolpi/.test(url)) return J(url.includes('jolpi') ? { MRData: {} } : []);
+        return route.fulfill({ status: 404, body: '' });
+      });
+      const out = [];
+      for (const q of opts.steps) {
+        if (q === 'seed') { await p3.evaluate(() => { localStorage.setItem('f1_cached_data', '{"live":1}'); localStorage.setItem('f1_badges_seen_Alice', '{}'); }); continue; }
+        hits.length = 0; await p3.goto('http://app.test/index.html' + q); await p3.waitForTimeout(2500);
+        out.push(await p3.evaluate(() => { const bn = document.getElementById('f1TestBanner'); return { banner: bn ? bn.textContent : '', warn: bn ? bn.style.background.indexOf('180') > -1 || bn.style.background === 'rgb(180, 35, 24)' : false, url: GAS_API_URL, cached: localStorage.getItem('f1_cached_data'), seen: localStorage.getItem('f1_badges_seen_Alice') }; }));
+        out[out.length - 1].hits = [...new Set(hits)].join(',');
+      }
+      await ctx3.close(); return out;
+    };
+    let r3 = await runMode({ url: false, steps: ['?test=1'] });
+    check(/ยังไม่ได้ใส่ GAS_API_URL_TEST/.test(r3[0].banner) && r3[0].warn && r3[0].hits === 'live', 'TEST MODE: ยังไม่ได้ตั้ง URL ชีตทดสอบ → เตือนแดง และยังใช้ระบบจริง');
+    r3 = await runMode({ url: true, serverTest: true, steps: ['', 'seed', '?test=1', '', '?test=0'] });
+    check(r3[0].banner === '' && r3[0].hits === 'live', 'TEST MODE: เปิดปกติ ไม่มีแถบ ใช้ระบบจริง');
+    check(/TEST MODE/.test(r3[1].banner) && !r3[1].warn && r3[1].hits === 'test' && r3[1].seen === null && r3[1].cached !== '{"live":1}', 'TEST MODE: ?test=1 ใช้ชีตทดสอบ ขึ้นแถบม่วง ล้างข้อมูลลีกของระบบจริงในเครื่อง');
+    check(/TEST MODE/.test(r3[2].banner) && r3[2].hits === 'test', 'TEST MODE: เปิดใหม่ไม่มี ?test ยังจำโหมดทดสอบไว้');
+    check(r3[3].banner === '' && r3[3].hits === 'live' && !/"testCopy"/.test(r3[3].cached || ''), 'TEST MODE: ?test=0 กลับระบบจริง ไม่มีแถบ');
+    r3 = await runMode({ url: true, serverTest: false, steps: ['?test=1'] });
+    check(/ไม่ใช่ชีตทดสอบ/.test(r3[0].banner) && r3[0].warn, 'TEST MODE: URL ชี้ไปเซิร์ฟเวอร์ที่ไม่ได้ตั้ง IS_TEST_COPY → เตือนแดง');
+  }
+
   await b.close();
   if (fail.length) { console.log('\nไม่ผ่าน ' + fail.length + ' ข้อ'); process.exit(1); }
   console.log('\nผ่านทุกข้อ 🏁');
