@@ -146,7 +146,8 @@ function safeParse(str) {
 // =========================================================
 // 🏁 SCORING ENGINE
 // ฤดูกาล 2027 ขึ้นไป = Gap System (ทายใกล้ได้คะแนน) + DRS BOOST / ฤดูกาลก่อนหน้า = ระบบเดิม (เป๊ะ 2, FL 1)
-// ดูฤดูกาลจากปีของเวลาปิดรับคำทาย (คอลัมน์ D ชีต Races)
+// ดูฤดูกาลจากชีต Races ที่ใช้งานอยู่ (ปีที่เจอมากที่สุดในเวลาปิดรับ คอลัมน์ D) ไม่ใช่เวลาปิดรับของสนามเดียว
+// (แอดมินเลื่อนเวลาปิดรับสนามหนึ่งไปปีก่อน เช่น ตอนเทส ก็ยังคิดคะแนนตามฤดูกาลของชีต)
 // =========================================================
 const GAP_SCORING_FROM_SEASON = 2027;
 const GAP_RULES = {
@@ -159,8 +160,9 @@ function raceSeasonOf_(deadlineVal) {
   return (d && !isNaN(d.getTime())) ? d.getFullYear() : new Date().getFullYear();
 }
 
-function usesGapScoring_(deadlineVal) {
-  return raceSeasonOf_(deadlineVal) >= GAP_SCORING_FROM_SEASON;
+// sheetSeason = ฤดูกาลของชีต Races (sheetSeasonFromRows_) · ไม่มี = ใช้ปีของเวลาปิดรับสนามนั้นแทน
+function usesGapScoring_(deadlineVal, sheetSeason) {
+  return (Number(sheetSeason) || raceSeasonOf_(deadlineVal)) >= GAP_SCORING_FROM_SEASON;
 }
 
 // ชีต Races ต้องมีอย่างน้อย 13 คอลัมน์ (L-M เก็บผล P5-P6 สำหรับ Gap System)
@@ -251,25 +253,25 @@ function drsInfo_(rData, pData, raceId, player) {
   for (let i = 1; i < rData.length; i++) if (String(rData[i][0] || "").trim() === target) { race = rData[i]; break; }
   if (!race) return { allowed: false, reason: "ไม่พบสนาม" };
   const isSprint = String(race[2] || "").trim().toLowerCase() === "sprint";
-  if (isSprint || !usesGapScoring_(race[3])) return { allowed: false, reason: isSprint ? "ใช้ได้เฉพาะ Main Race" : "เริ่มใช้ฤดูกาล " + GAP_SCORING_FROM_SEASON };
+  if (isSprint || !usesGapScoring_(race[3], sheetSeasonFromRows_(rData))) return { allowed: false, reason: isSprint ? "ใช้ได้เฉพาะ Main Race" : "เริ่มใช้ฤดูกาล " + GAP_SCORING_FROM_SEASON };
 
-  const season = raceSeasonOf_(race[3]);
+  // ทุกสนาม Main ในชีต Races คือฤดูกาลนี้ (ปีเก่าอยู่ในชีต Archive) · เรียงตามรอบ R01, R02, … (เลื่อนเวลาปิดรับไม่ทำให้ครึ่งฤดูกาลเพี้ยน)
+  const roundNo = id => { const m = String(id).match(/^R(\d+)/i); return m ? Number(m[1]) : null; };
   const mains = [];
   for (let i = 1; i < rData.length; i++) {
     const r = rData[i];
     const id = String(r[0] || "").trim();
-    if (!id || String(r[2] || "").trim().toLowerCase() === "sprint" || raceSeasonOf_(r[3]) !== season) continue;
+    if (!id || String(r[2] || "").trim().toLowerCase() === "sprint") continue;
     const t = r[3] ? new Date(r[3]).getTime() : 0;
-    mains.push({ id: id, t: isNaN(t) ? 0 : t });
+    mains.push({ id: id, n: roundNo(id), t: isNaN(t) ? 0 : t });
   }
-  mains.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  mains.sort((a, b) => (a.n !== null && b.n !== null && a.n !== b.n) ? a.n - b.n : (a.t - b.t || (a.id < b.id ? -1 : 1)));
   const idx = mains.findIndex(m => m.id === target);
   const cut = Math.ceil(mains.length / 2);
   const half = idx < cut ? 1 : 2;
   const halfIds = half === 1 ? mains.slice(0, cut) : mains.slice(cut);
   const inHalf = {};
   halfIds.forEach(m => { inHalf[m.id] = true; });
-  const roundNo = id => { const m = String(id).match(/^R(\d+)/i); return m ? Number(m[1]) : null; };
   const first = halfIds.length ? (roundNo(halfIds[0].id) || (half === 1 ? 1 : cut + 1)) : null;
   const last = halfIds.length ? (roundNo(halfIds[halfIds.length - 1].id) || (half === 1 ? cut : mains.length)) : null;
 
@@ -519,7 +521,7 @@ function getRaceLockInfo_(ss, raceId) {
       const dl = rData[i][3] ? new Date(rData[i][3]) : null;
       const st = String(rData[i][4] || "").trim().toUpperCase();
       const locked = (st !== "OPEN") || (dl && !isNaN(dl.getTime()) && new Date() > dl);
-      return { found: true, locked: !!locked, row: rData[i] };
+      return { found: true, locked: !!locked, row: rData[i], season: sheetSeasonFromRows_(rData) };
     }
   }
   return { found: false, locked: true };
@@ -736,6 +738,7 @@ function getInitDataFromSheets() {
   if (rSheet && rSheet.getLastRow() > 1) {
     ensureRaceColumns_(rSheet);
     const rData = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 13).getValues();
+    const sheetSeason = sheetSeasonFromRows_(rData);
     rData.forEach(r => {
       const rId = String(r[0] || "").trim();
       if (!rId) return;
@@ -773,7 +776,7 @@ function getInitDataFromSheets() {
         resFL: String(r[10] || ""),
         resP5: String(r[11] || ""),
         resP6: String(r[12] || ""),
-        scoring: usesGapScoring_(r[3]) ? "gap" : "classic",
+        scoring: usesGapScoring_(r[3], sheetSeason) ? "gap" : "classic",
         trackInfo: trackInfoMap[rId] || trackInfoMap[fallbackMainId] || null,
         media: mediaMap[rId] || mediaMap[fallbackMainId] || null
       });
@@ -1144,7 +1147,7 @@ function getRaceBreakdown(raceId, playerName) {
       fl: String(r[10] || ""),
       p5: String(r[11] || ""),
       p6: String(r[12] || ""),
-      scoring: usesGapScoring_(r[3]) ? "gap" : "classic"
+      scoring: usesGapScoring_(r[3], lockInfo.season) ? "gap" : "classic"
     };
   }
 
@@ -1250,6 +1253,7 @@ function getSeasonRecap() {
   const calcIds = {};
   if (rSheet && rSheet.getLastRow() > 1) {
     const rData = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 13).getValues();
+    const sheetSeason = sheetSeasonFromRows_(rData);
     rData.forEach(r => {
       const id = String(r[0] || "").trim();
       if (!id || String(r[4] || "").trim().toUpperCase() !== "CALCULATED") return;
@@ -1257,7 +1261,7 @@ function getSeasonRecap() {
       races.push({
         id: id, name: String(r[1] || id), type: String(r[2] || "Main"),
         p1: String(r[6] || ""), p2: String(r[7] || ""), p3: String(r[8] || ""), p4: String(r[9] || ""),
-        fl: String(r[10] || ""), gap: usesGapScoring_(r[3])
+        fl: String(r[10] || ""), gap: usesGapScoring_(r[3], sheetSeason)
       });
     });
   }
@@ -1542,7 +1546,7 @@ function calculateRace_(resultData) {
     if (raceRow === -1) return { success: false, msg: "ไม่พบสนามที่ต้องการตัดผล" };
 
     const isSprint = String(resultData.type || "").toLowerCase() === 'sprint';
-    const gapMode = usesGapScoring_(raceDeadline);
+    const gapMode = usesGapScoring_(raceDeadline, sheetSeasonFromRows_(rData));
 
     const numPredRows = (predSheet && predSheet.getLastRow() > 1) ? predSheet.getLastRow() - 1 : 0;
     const pData = numPredRows ? readPredRows_(predSheet) : [];
@@ -1662,7 +1666,9 @@ function sheetSeasonFromRows_(rows) {
   const count = {};
   rows.forEach(r => {
     if (!String(r[0] || "").trim() || !r[3]) return;
-    const d = r[3] instanceof Date ? r[3] : new Date(String(r[3]).replace(" ", "T"));
+    // วันที่จากชีต (Date) หรือข้อความ "YYYY-MM-DD HH:mm:ss" ที่ระบบเขียนลงตอนสร้างตาราง
+    const isDate = Object.prototype.toString.call(r[3]) === "[object Date]";
+    const d = isDate ? new Date(r[3].getTime()) : new Date(String(r[3]).replace(" ", "T"));
     if (!isNaN(d.getTime())) count[d.getFullYear()] = (count[d.getFullYear()] || 0) + 1;
   });
   const years = Object.keys(count);

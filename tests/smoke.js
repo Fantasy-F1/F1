@@ -371,7 +371,10 @@ function ixLaps(key) {
         const J = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o), headers: { 'access-control-allow-origin': '*' } });
         if (url.startsWith('http://app.test/')) {
           const f = path.join(ROOT, decodeURIComponent(new URL(url).pathname));
-          if (f.endsWith('api-service.js') && opts.url) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(f, 'utf8').replace('const GAS_API_URL_TEST = "";', 'const GAS_API_URL_TEST = "' + TEST_URL + '";') });
+          // ตั้ง GAS_API_URL_TEST เองในชุดทดสอบ (ว่าง หรือ URL ปลอม) ไม่ขึ้นกับ URL จริงที่ใส่ไว้ในไฟล์
+          if (f.endsWith('api-service.js')) { const src = fs.readFileSync(f, 'utf8'), re = /const GAS_API_URL_TEST = "[^"]*";/;
+            if (!re.test(src)) throw new Error('ไม่เจอบรรทัด GAS_API_URL_TEST ใน api-service.js');
+            return route.fulfill({ contentType: 'text/javascript', body: src.replace(re, 'const GAS_API_URL_TEST = "' + (opts.url ? TEST_URL : '') + '";') }); }
           return fs.existsSync(f) ? route.fulfill({ path: f }) : route.fulfill({ status: 404, body: '' });
         }
         if (NM && url.includes('bootstrap') && url.endsWith('.css')) return route.fulfill({ path: NM + '/bootstrap/dist/css/bootstrap.min.css', contentType: 'text/css' });
