@@ -7,7 +7,7 @@ const GAS_API_URL_LIVE = "https://script.google.com/macros/s/AKfycbwZ_VB9I7ClOgD
 // 🧪 ระบบทดสอบแยก: URL Web App ของชีตสำเนา (ว่าง = ยังไม่ได้ตั้ง) · วิธีตั้งค่าดูที่ TESTING.md
 // เปิดแอปด้วย ?test=1 = ใช้ชีตทดสอบ (จำไว้ในเครื่องนี้) · ?test=0 = กลับไปใช้ระบบจริง
 // ใส่ URL ไว้ในโค้ดเท่านั้น ไม่รับ URL จากลิงก์ (กันคนส่งลิงก์หลอกให้แอปส่ง PIN ไปเซิร์ฟเวอร์อื่น)
-const GAS_API_URL_TEST = "";
+const GAS_API_URL_TEST = "https://script.google.com/macros/s/AKfycbwayMQWVHokAEL2C_0m53XzEHPNco6VrQswatMNq8LN4GvJAfNRjEJK7VzuFxFJO7p1/exec";
 
 const F1_TEST_MODE = (function() {
   let on = false;
