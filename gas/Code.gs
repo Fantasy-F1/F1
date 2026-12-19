@@ -1959,14 +1959,15 @@ function autoSyncScheduleFromApi_(sheet, log) {
 // =========================================================
 function getCachedInitData() {
   const cache = CacheService.getScriptCache();
-  const cached = safeParse(cache.get(CACHE_KEY));
-  if (cached) return cached;
-
-  const freshData = getInitDataFromSheets();
-  try {
-    cache.put(CACHE_KEY, JSON.stringify(freshData), 120);
-  } catch (e) {}
-  return freshData;
+  let data = safeParse(cache.get(CACHE_KEY));
+  if (!data) {
+    data = getInitDataFromSheets();
+    try {
+      cache.put(CACHE_KEY, JSON.stringify(data), 120);
+    } catch (e) {}
+  }
+  if (isTestCopy_()) data.testCopy = true; // แอปในโหมดทดสอบเช็กว่าคุยกับชีตทดสอบจริง
+  return data;
 }
 
 function clearF1ServerCache() {
@@ -2666,6 +2667,8 @@ function autoDeadlineReminders() {
 }
 
 function sendOneSignalPush_(apiKey, names, title, message) {
+  // ชีตทดสอบใช้ OneSignal ตัวเดียวกับระบบจริง: ห้ามส่งแจ้งเตือนถึงผู้เล่นจริงเด็ดขาด
+  if (isTestCopy_()) return { ok: false, msg: "ชีตทดสอบ (IS_TEST_COPY) ไม่ส่งแจ้งเตือน" };
   const props = PropertiesService.getScriptProperties();
   const body = {
     app_id: String(props.getProperty("ONESIGNAL_APP_ID") || ONESIGNAL_APP_ID_DEFAULT).trim(),
@@ -2690,5 +2693,75 @@ function sendOneSignalPush_(apiKey, names, title, message) {
     return { ok: false, msg: "HTTP " + code + " " + String(resp.getContentText() || "").slice(0, 150) };
   } catch (e) {
     return { ok: false, msg: String(e).slice(0, 150) };
+  }
+}
+
+
+// =========================================================
+// 🧪 ระบบทดสอบแยก (ชีตสำเนา) · ขั้นตอนตั้งค่าดูที่ TESTING.md
+// =========================================================
+// ตั้ง Script Property IS_TEST_COPY = yes ในชีตสำเนาเท่านั้น (ห้ามตั้งในชีตจริง)
+// ผล: แอปในโหมดทดสอบขึ้นว่าเชื่อมชีตทดสอบแล้ว · ไม่ส่งแจ้งเตือน OneSignal · ใช้ resetTestCopy ได้
+function isTestCopy_() {
+  try {
+    return String(PropertiesService.getScriptProperties().getProperty("IS_TEST_COPY") || "").trim().toLowerCase() === "yes";
+  } catch (e) {
+    return false;
+  }
+}
+
+// ล้างผลทดสอบให้ชีตสำเนากลับเป็นต้นฤดูกาล: รันเองใน Apps Script Editor หลังเทสเสร็จแต่ละรอบ
+// ล้างคำทาย + ตารางคะแนน + คะแนนตั้งต้น · สนามแรกกลับเป็น OPEN ที่เหลือ CLOSED (ลบผลที่กรอกไว้) · ลบชีตสำรอง BK_*
+// ไม่ทำงานถ้าไม่ได้ตั้ง IS_TEST_COPY = yes (กันเผลอรันในชีตจริง)
+function resetTestCopy() {
+  if (!isTestCopy_()) {
+    throw new Error("ไม่ได้รัน: ชีตนี้ไม่ใช่ชีตทดสอบ (ต้องตั้ง Script Property IS_TEST_COPY = yes ก่อน · ห้ามตั้งในชีตจริง)");
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const predSheet = ss.getSheetByName("Predictions");
+    const predCount = predSheet ? Math.max(0, predSheet.getLastRow() - 1) : 0;
+    if (predCount) predSheet.getRange(2, 1, predCount, predSheet.getLastColumn()).clearContent();
+
+    const leaderSheet = ss.getSheetByName("Leaderboard");
+    if (leaderSheet && leaderSheet.getLastRow() > 1) leaderSheet.getRange(2, 1, leaderSheet.getLastRow() - 1, leaderSheet.getLastColumn()).clearContent();
+
+    const pSheet = ss.getSheetByName("Players");
+    if (pSheet && pSheet.getLastRow() > 1) {
+      const col = pSheet.getRange(2, 3, pSheet.getLastRow() - 1, 1);
+      col.setValues(col.getValues().map(r => [String(r[0]) === "" ? "" : 0]));
+    }
+
+    let racesReset = 0;
+    const raceSheet = ss.getSheetByName("Races");
+    if (raceSheet && raceSheet.getLastRow() > 1) {
+      ensureRaceColumns_(raceSheet);
+      const n = raceSheet.getLastRow() - 1;
+      const ids = raceSheet.getRange(2, 1, n, 1).getValues().map(r => String(r[0] || "").trim());
+      const firstRound = (ids.find(id => id) || "").split("-")[0];
+      raceSheet.getRange(2, 5, n, 1).setValues(ids.map(id => [id ? (id.split("-")[0] === firstRound ? "OPEN" : "CLOSED") : ""]));
+      raceSheet.getRange(2, 6, n, 8).clearContent(); // F-M: ลิงก์ + ผล P1-P4, FL, P5-P6
+      racesReset = ids.filter(id => id).length;
+    }
+
+    const removedSheets = [];
+    ss.getSheets().forEach(sh => {
+      if (/^BK_/.test(sh.getName())) { removedSheets.push(sh.getName()); ss.deleteSheet(sh); }
+    });
+
+    const props = PropertiesService.getScriptProperties();
+    Object.keys(props.getProperties()).forEach(k => {
+      if (/^(AUTOCALC_|REMIND_)/.test(k)) props.deleteProperty(k);
+    });
+
+    clearF1ServerCache();
+    const msg = `ล้างชีตทดสอบแล้ว: คำทาย ${predCount} แถว · สนาม ${racesReset} แถว (สนามแรก OPEN) · ลบชีตสำรอง ${removedSheets.length} ชีต`;
+    Logger.log(msg);
+    return { success: true, msg: msg };
+  } finally {
+    lock.releaseLock();
   }
 }

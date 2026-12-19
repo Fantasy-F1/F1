@@ -2,7 +2,56 @@
 // 2. API SERVICE & CACHING (การเชื่อมต่อฐานข้อมูลและ F1 API v3.0 - Anti-429 & Failover)
 // =========================================================
 
-const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwZ_VB9I7ClOgDpd8bDkaY09CzipETJMeQPDK6Qk6JYVNPdgfXA6ZrmXDG8gYsJ9I6u/exec";
+const GAS_API_URL_LIVE = "https://script.google.com/macros/s/AKfycbwZ_VB9I7ClOgDpd8bDkaY09CzipETJMeQPDK6Qk6JYVNPdgfXA6ZrmXDG8gYsJ9I6u/exec";
+
+// 🧪 ระบบทดสอบแยก: URL Web App ของชีตสำเนา (ว่าง = ยังไม่ได้ตั้ง) · วิธีตั้งค่าดูที่ TESTING.md
+// เปิดแอปด้วย ?test=1 = ใช้ชีตทดสอบ (จำไว้ในเครื่องนี้) · ?test=0 = กลับไปใช้ระบบจริง
+// ใส่ URL ไว้ในโค้ดเท่านั้น ไม่รับ URL จากลิงก์ (กันคนส่งลิงก์หลอกให้แอปส่ง PIN ไปเซิร์ฟเวอร์อื่น)
+const GAS_API_URL_TEST = "";
+
+const F1_TEST_MODE = (function() {
+  let on = false;
+  try {
+    const q = new URLSearchParams(location.search).get('test');
+    if (q === '1') localStorage.setItem('f1_test_mode', '1');
+    else if (q === '0') localStorage.removeItem('f1_test_mode');
+    on = !!GAS_API_URL_TEST && localStorage.getItem('f1_test_mode') === '1';
+    // สลับระหว่างชีตจริง/ชีตทดสอบ: ล้างข้อมูลลีกที่จำไว้ในเครื่อง ไม่ให้ข้อมูลสองชีตปนกัน
+    const src = on ? 'test' : 'live';
+    if ((localStorage.getItem('f1_data_source') || 'live') !== src) {
+      Object.keys(localStorage).forEach(function(k) {
+        if (k === 'f1_cached_data' || k.indexOf('f1_badges_seen_') === 0) localStorage.removeItem(k);
+      });
+      localStorage.setItem('f1_data_source', src);
+    }
+  } catch (e) {}
+  return on;
+})();
+
+const GAS_API_URL = F1_TEST_MODE ? GAS_API_URL_TEST : GAS_API_URL_LIVE;
+
+// แถบสีบนสุดของจอ บอกว่ากำลังใช้ชีตทดสอบ (หรือขอโหมดทดสอบแต่ยังไม่ได้ตั้ง URL)
+function f1ShowTestBanner(text, warn) {
+  let bar = document.getElementById('f1TestBanner');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'f1TestBanner';
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;padding:calc(env(safe-area-inset-top) + 4px) 10px 4px;font:700 12px/1.4 Kanit,sans-serif;text-align:center;color:#fff;pointer-events:none';
+    document.body.appendChild(bar);
+  }
+  bar.style.background = warn ? '#b42318' : '#7a2ec2';
+  bar.innerHTML = text + ' · <a href="?test=0" style="color:#fff;text-decoration:underline;pointer-events:auto">กลับระบบจริง</a>';
+}
+(function() {
+  let asked = false;
+  try { asked = localStorage.getItem('f1_test_mode') === '1'; } catch (e) {}
+  if (!asked) return;
+  const show = function() {
+    if (F1_TEST_MODE) f1ShowTestBanner('🧪 TEST MODE · กำลังใช้ชีตทดสอบ', false);
+    else f1ShowTestBanner('⚠️ ยังไม่ได้ใส่ GAS_API_URL_TEST ใน api-service.js · ตอนนี้ใช้ระบบจริงอยู่', true);
+  };
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+})();
 
 const apiCache = new Map();
 const pendingRequests = new Map();
@@ -147,6 +196,11 @@ async function callGAS(action, payload = {}, options = { useCache: false, ttl: 3
 
       if (!response.ok) throw new Error(`GAS HTTP ${response.status}`);
       const result = await response.json();
+
+      // โหมดทดสอบ: เซิร์ฟเวอร์ต้องยืนยันว่าเป็นชีตทดสอบ (IS_TEST_COPY) ไม่งั้นเตือนแดง
+      if (F1_TEST_MODE && action === "getInitData" && result && !result.testCopy) {
+        f1ShowTestBanner('⚠️ GAS_API_URL_TEST ไม่ใช่ชีตทดสอบ (ไม่ได้ตั้ง IS_TEST_COPY = yes) ระวัง: อาจเป็นชีตจริง', true);
+      }
 
       if (["submitPrediction", "setDrsBoost", "registerPlayer", "saveResultAndCalculate", "adminUpdateRaceSettings", "adminSaveTrackMediaLinks"].includes(action)) {
         apiCache.clear();
