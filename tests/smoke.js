@@ -323,7 +323,16 @@ function ixLaps(key) {
       if (url.startsWith('http://app.test/')) { const f = path.join(ROOT, decodeURIComponent(new URL(url).pathname)); return fs.existsSync(f) ? route.fulfill({ path: f }) : route.fulfill({ status: 404, body: '' }); }
       if (NM && url.includes('bootstrap') && url.endsWith('.css')) return route.fulfill({ path: NM + '/bootstrap/dist/css/bootstrap.min.css', contentType: 'text/css' });
       if (NM && url.includes('bootstrap.bundle.min.js')) return route.fulfill({ path: NM + '/bootstrap/dist/js/bootstrap.bundle.min.js' });
+      if (NM && url.includes('chart.js')) return route.fulfill({ path: NM + '/chart.js/dist/chart.umd.js' });
       if (!NM && /cdn\.jsdelivr\.net/.test(url)) return route.continue();
+      // ผลแข่ง 2026 ครบกริด (24 สนาม × 22 คัน) สำหรับกราฟฟอร์ม 7 สนามล่าสุด: Verstappen จบ P(round-19) ใน 5 สนามท้าย
+      { const m26 = url.match(/ergast\/f1\/2026\/(?:(\d+)\/)?results\.json\?limit=(\d+)(?:&offset=(\d+))?/);
+        if (m26) { const race = r => ({ round: String(r), raceName: names[(r - 1) % names.length] + ' Grand Prix', Circuit: { Location: { locality: names[(r - 1) % names.length] } },
+            Results: Array.from({ length: 22 }, (_, i) => { const pos = i === 0 ? Math.max(1, r - 19) : (i < Math.max(1, r - 19) ? i : i + 1); return { position: String(pos), positionText: String(pos), status: 'Finished', Driver: i === 0 ? { givenName: 'Max', familyName: 'Verstappen', code: 'VER' } : { givenName: 'Test', familyName: 'Driver' + i, code: 'T' + i } }; }) });
+          if (m26[1]) return J({ MRData: { RaceTable: { Races: [race(+m26[1])] } } });
+          const rows = []; for (let r = 1; r <= 24; r++) race(r).Results.forEach(x => rows.push([r, x]));
+          const by = {}; rows.slice(+(m26[3] || 0), +(m26[3] || 0) + +m26[2]).forEach(([r, x]) => { (by[r] = by[r] || Object.assign(race(r), { Results: [] })).Results.push(x); });
+          return J({ MRData: { total: String(rows.length), RaceTable: { Races: Object.values(by) } } }); } }
       if (url.includes('script.google.com')) { let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch (e) {}
         if (body.action === 'getInitData') return J({ success: true, season: 2027, players: ['Alice', 'Bob'], races: races27, leaderboard: [[1, 'Alice', 0, 0, 'Ferrari'], [1, 'Bob', 0, 0, 'McLaren']] });
         return J({ success: true, data: [] }); }
@@ -344,6 +353,10 @@ function ixLaps(key) {
     check(await p2.evaluate(() => ['Saudi Arabian Grand Prix', 'Portuguese Grand Prix', 'Turkish Grand Prix'].map(n => getRaceFlagCode({ name: n })).join(',')) === 'sa,pt,tr', 'ปีใหม่: ธงชาติ Saudi / Portugal / Turkey');
     if (process.env.S27_SHOT) { await p2.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); showTab('tab-schedule', document.querySelector('[onclick*="tab-schedule"]')); }); await p2.waitForTimeout(2500); await p2.screenshot({ path: process.env.S27_SHOT, fullPage: false });
       if (process.env.S27_CARDS) for (const n of process.env.S27_CARDS.split(',')) { const el = p2.locator('.sch2-card').nth(+n - 2); await el.scrollIntoViewIfNeeded(); await p2.waitForTimeout(600); await el.screenshot({ path: process.env.S27_SHOT.replace('.png', '-r' + n + '.png') }); } }
+    // กราฟฟอร์ม 7 สนามล่าสุด: ฤดูกาลใหม่ยังไม่มีผลแข่ง → ใช้ 7 สนามท้ายฤดูกาลก่อน (ไม่ใช่กราฟว่าง NO DATA)
+    await p2.evaluate(() => { document.querySelectorAll('.modal.show').forEach(m => bootstrap.Modal.getInstance(m)?.hide()); localStorage.removeItem('f1_last7_form_v4'); previewDriverBeforeSelect('Max Verstappen', true); }); await p2.waitForTimeout(3500);
+    const form = await p2.evaluate(() => [document.getElementById('driverTop4Summary')?.textContent, JSON.stringify(heroRadarChartInstance?.data.datasets[0].data), (recent7RacesCache?.seasons || []).join(',')]);
+    check(form[0] === 'TOP 4: 6/7' && form[1] === '[1,1,1,2,3,4,5]' && form[2] === '2026,2026,2026,2026,2026,2026,2026', 'ปีใหม่: กราฟฟอร์ม 7 สนามใช้ผลท้ายฤดูกาลก่อน มีเส้นและอันดับ [' + form.join(' | ') + ']');
     check(errs2.length === 0, 'ปีใหม่: ไม่มี JavaScript error' + (errs2.length ? ': ' + errs2.slice(0, 3).join(' | ') : ''));
     await ctx2.close();
   }
