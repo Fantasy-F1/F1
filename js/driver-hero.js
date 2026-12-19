@@ -153,7 +153,7 @@ async function loadRecent7RacesHistory() {
   // 1. เช็กแคชสดใน localStorage ก่อน (อายุแคช 30 นาที เปิดปุ๊บติดปั๊บ 0ms!)
   let staleBackup = null;
   try {
-    const raw = localStorage.getItem("f1_last7_form_v3");
+    const raw = localStorage.getItem("f1_last7_form_v4");
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.labels) && parsed.labels.length > 0 && parsed.driverMap) {
@@ -168,6 +168,7 @@ async function loadRecent7RacesHistory() {
 
   recent7RacesPromise = (async () => {
     const labels = [];
+    const seasons = []; // ฤดูกาลของแต่ละสนามในกราฟ (อาจข้ามปีเมื่อฤดูกาลนี้ยังแข่งไม่ถึง 7 สนาม)
     const driverMap = {};
     Object.keys(typeof DRIVER_INFO !== "undefined" ? DRIVER_INFO : {}).forEach(name => {
       driverMap[name] = [];
@@ -188,99 +189,100 @@ async function loadRecent7RacesHistory() {
       }
       return null;
     };
-    try {
-      const headJson = await jolGet(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=1`, 2);
-      if (headJson) {
-        const totalRows = parseInt(headJson?.MRData?.total || "0", 10);
+    // ดึงผลจบ Main GP ไม่เกิน `count` สนามล่าสุดของฤดูกาล `season` (เรียงจากเก่าไปใหม่)
+    const jolpicaLastRounds = async (season, count) => {
+      const headJson = await jolGet(`https://api.jolpi.ca/ergast/f1/${season}/results.json?limit=1`, 2);
+      if (!headJson) return [];
+      const totalRows = parseInt(headJson?.MRData?.total || "0", 10);
+      if (!(totalRows > 0)) return [];
 
-        if (totalRows > 0) {
-          // ดึงช่วงท้ายฤดูกาล (~9 สนามล่าสุด = ~200 แถว) ทีละหน้า
-          const startOffset = Math.max(0, totalRows - 200);
-          const offsets = [startOffset];
-          if (startOffset + 100 < totalRows) offsets.push(startOffset + 100);
+      // ดึงช่วงท้ายฤดูกาล (~9 สนามล่าสุด = ~200 แถว) ทีละหน้า
+      const startOffset = Math.max(0, totalRows - 200);
+      const offsets = [startOffset];
+      if (startOffset + 100 < totalRows) offsets.push(startOffset + 100);
 
-          const pages = [];
-          for (const off of offsets) {
-            pages.push(await jolGet(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/results.json?limit=100&offset=${off}`, 3));
+      const pages = [];
+      for (const off of offsets) {
+        pages.push(await jolGet(`https://api.jolpi.ca/ergast/f1/${season}/results.json?limit=100&offset=${off}`, 3));
+      }
+
+      const roundsMap = {};
+      pages.forEach(p => {
+        (p?.MRData?.RaceTable?.Races || []).forEach(r => {
+          const rk = Number(r.round);
+          if (!roundsMap[rk]) {
+            roundsMap[rk] = { season, round: rk, raceName: r.raceName || "", locality: r.Circuit?.Location?.locality || "", Results: [] };
           }
+          if (Array.isArray(r.Results)) roundsMap[rk].Results.push(...r.Results);
+        });
+      });
 
-          const roundsMap = {};
-          const addRaces = p => {
-            const rList = p?.MRData?.RaceTable?.Races || [];
-            rList.forEach(r => {
-              const rk = Number(r.round);
-              if (!roundsMap[rk]) {
-                roundsMap[rk] = { round: rk, raceName: r.raceName || "", locality: r.Circuit?.Location?.locality || "", Results: [] };
-              }
-              if (Array.isArray(r.Results)) {
-                roundsMap[rk].Results.push(...r.Results);
-              }
-            });
-          };
-          pages.forEach(addRaces);
-
-          // หน้าล่าสุดต้องได้ (ไม่งั้นไม่รู้ว่าสนามล่าสุดคือสนามไหน) แล้วเติมสนามที่ขาด/ไม่ครบทีละสนาม
-          const lastRound = pages[pages.length - 1] ? Math.max(0, ...Object.keys(roundsMap).map(Number)) : 0;
-          if (lastRound > 0) {
-            const wanted = [];
-            for (let rk = Math.max(1, lastRound - 6); rk <= lastRound; rk++) wanted.push(rk);
-            expectedRounds = wanted.length;
-            for (const rk of wanted) {
-              if (roundsMap[rk] && roundsMap[rk].Results.length >= 15) continue;
-              const one = await jolGet(`https://api.jolpi.ca/ergast/f1/${APP_SEASON}/${rk}/results.json?limit=40`, 2);
-              const race = one?.MRData?.RaceTable?.Races?.[0];
-              if (race && Array.isArray(race.Results)) {
-                roundsMap[rk] = { round: rk, raceName: race.raceName || "", locality: race.Circuit?.Location?.locality || "", Results: race.Results.slice() };
-              }
-            }
-          }
-
-          // คัดเฉพาะสนามที่มีผลนักแข่งครบอย่างน้อย 15 คัน แล้วเอา 7 สนามล่าสุด
-          const sortedRounds = lastRound > 0 ? Object.values(roundsMap)
-            .filter(r => r.round > lastRound - 7 && r.Results.length >= 15)
-            .sort((a, b) => a.round - b.round)
-            .slice(-7) : [];
-
-          if (sortedRounds.length > 0) {
-            sortedRounds.forEach((race, idx) => {
-              labels.push(getShortRaceCode(race.raceName + " " + race.locality, idx + 1));
-              const recorded = new Set();
-
-              race.Results.forEach(res => {
-                const appName = (typeof mapErgastDriverToApp === "function")
-                  ? mapErgastDriverToApp(res.Driver)
-                  : (((res.Driver?.givenName || "") + " " + (res.Driver?.familyName || "")).trim());
-
-                if (!appName || !driverMap[appName] || recorded.has(appName)) return;
-                recorded.add(appName);
-
-                const pos = parseInt(res.position, 10);
-                const statusStr = String(res.status || "");
-                const posText = String(res.positionText || "");
-                const isClassified = statusStr === "Finished" || statusStr.startsWith("+") || (!isNaN(pos) && !["R", "D", "E", "W", "F", "N"].includes(posText));
-
-                let statusTag = null;
-                if (!isClassified) {
-                  statusTag = posText === "D" ? "DSQ" : ((posText === "W" || posText === "N") ? "DNS" : "DNF");
-                }
-
-                const posNum = (isClassified && !isNaN(pos)) ? pos : 22;
-                driverMap[appName].push({
-                  pos: posNum,
-                  status: statusTag || ("P" + posNum),
-                  isDnf: !isClassified
-                });
-              });
-
-              Object.keys(driverMap).forEach(name => {
-                if (!recorded.has(name)) {
-                  driverMap[name].push({ pos: null, status: "-", isDnf: false });
-                }
-              });
-            });
-          }
+      // หน้าล่าสุดต้องได้ (ไม่งั้นไม่รู้ว่าสนามล่าสุดคือสนามไหน) แล้วเติมสนามที่ขาด/ไม่ครบทีละสนาม
+      const lastRound = pages[pages.length - 1] ? Math.max(0, ...Object.keys(roundsMap).map(Number)) : 0;
+      if (!(lastRound > 0)) return [];
+      const firstRound = Math.max(1, lastRound - count + 1);
+      expectedRounds += lastRound - firstRound + 1;
+      for (let rk = firstRound; rk <= lastRound; rk++) {
+        if (roundsMap[rk] && roundsMap[rk].Results.length >= 15) continue;
+        const one = await jolGet(`https://api.jolpi.ca/ergast/f1/${season}/${rk}/results.json?limit=40`, 2);
+        const race = one?.MRData?.RaceTable?.Races?.[0];
+        if (race && Array.isArray(race.Results)) {
+          roundsMap[rk] = { season, round: rk, raceName: race.raceName || "", locality: race.Circuit?.Location?.locality || "", Results: race.Results.slice() };
         }
       }
+
+      // คัดเฉพาะสนามที่มีผลนักแข่งครบอย่างน้อย 15 คัน
+      return Object.values(roundsMap)
+        .filter(r => r.round >= firstRound && r.Results.length >= 15)
+        .sort((a, b) => a.round - b.round)
+        .slice(-count);
+    };
+
+    try {
+      // ฤดูกาลนี้ยังแข่งไม่ถึง 7 สนาม (เช่น ช่วงต้นปี หรือเพิ่งขึ้นฤดูกาลใหม่): เติมสนามท้ายฤดูกาลก่อนหน้าให้ครบ 7
+      let sortedRounds = await jolpicaLastRounds(APP_SEASON, 7);
+      if (sortedRounds.length < 7) {
+        const prev = await jolpicaLastRounds(APP_SEASON - 1, 7 - sortedRounds.length);
+        sortedRounds = prev.concat(sortedRounds);
+      }
+
+      sortedRounds.forEach((race, idx) => {
+        labels.push(getShortRaceCode(race.raceName + " " + race.locality, idx + 1));
+        seasons.push(race.season);
+        const recorded = new Set();
+
+        race.Results.forEach(res => {
+          const appName = (typeof mapErgastDriverToApp === "function")
+            ? mapErgastDriverToApp(res.Driver)
+            : (((res.Driver?.givenName || "") + " " + (res.Driver?.familyName || "")).trim());
+
+          if (!appName || !driverMap[appName] || recorded.has(appName)) return;
+          recorded.add(appName);
+
+          const pos = parseInt(res.position, 10);
+          const statusStr = String(res.status || "");
+          const posText = String(res.positionText || "");
+          const isClassified = statusStr === "Finished" || statusStr.startsWith("+") || (!isNaN(pos) && !["R", "D", "E", "W", "F", "N"].includes(posText));
+
+          let statusTag = null;
+          if (!isClassified) {
+            statusTag = posText === "D" ? "DSQ" : ((posText === "W" || posText === "N") ? "DNS" : "DNF");
+          }
+
+          const posNum = (isClassified && !isNaN(pos)) ? pos : 22;
+          driverMap[appName].push({
+            pos: posNum,
+            status: statusTag || ("P" + posNum),
+            isDnf: !isClassified
+          });
+        });
+
+        Object.keys(driverMap).forEach(name => {
+          if (!recorded.has(name)) {
+            driverMap[name].push({ pos: null, status: "-", isDnf: false });
+          }
+        });
+      });
     } catch (jolErr) {
       console.warn("Jolpica 7-race trend fallback:", jolErr);
     }
@@ -288,10 +290,16 @@ async function loadRecent7RacesHistory() {
     // ⚡ ชั้นที่ 2 (Fallback กรณี Jolpica ตอบช้า และ OpenF1 ไม่ได้ล็อกถ่ายทอดสด): ดึงแบบ Bulk รวดเดียวไม่ต้องวนลูป 17 ครั้ง!
     if (labels.length === 0) {
       try {
-        const [meetings, sessions] = await Promise.all([
-          fetchOpenF1Cached(`https://api.openf1.org/v1/meetings?year=${APP_SEASON}`, 1800000).catch(() => []),
-          fetchOpenF1Cached(`https://api.openf1.org/v1/sessions?year=${APP_SEASON}&session_name=Race`, 900000)
-        ]);
+        // ฤดูกาลนี้ยังไม่มีสนามที่แข่งจบ: ใช้ฤดูกาลก่อนหน้าแทน
+        let of1Year = APP_SEASON, meetings = [], sessions = [];
+        for (const yr of [APP_SEASON, APP_SEASON - 1]) {
+          [meetings, sessions] = await Promise.all([
+            fetchOpenF1Cached(`https://api.openf1.org/v1/meetings?year=${yr}`, 1800000).catch(() => []),
+            fetchOpenF1Cached(`https://api.openf1.org/v1/sessions?year=${yr}&session_name=Race`, 900000).catch(() => [])
+          ]);
+          of1Year = yr;
+          if ((Array.isArray(sessions) ? sessions : []).some(x => x && x.date_start && new Date(x.date_start) <= new Date())) break;
+        }
 
         const meetingMap = {};
         (Array.isArray(meetings) ? meetings : []).forEach(m => {
@@ -318,6 +326,7 @@ async function loadRecent7RacesHistory() {
           mainRaces.forEach((s, idx) => {
             const mName = meetingMap[s.meeting_key] || s.country_name || s.location || "";
             labels.push(getShortRaceCode(mName, idx + 1));
+            seasons.push(of1Year);
 
             const sItems = (Array.isArray(bulkRes) ? bulkRes : []).filter(it => it.session_key === s.session_key);
             const recorded = new Set();
@@ -354,9 +363,9 @@ async function loadRecent7RacesHistory() {
     if (labels.length > 0) {
       // ได้ไม่ครบ 7 สนาม (บางคำขอล้ม): ใช้ไปก่อน แต่ไม่จำไว้ยาว ให้ลองดึงใหม่ในอีก ~2 นาที
       const complete = !expectedRounds || labels.length >= expectedRounds;
-      const payload = { labels, driverMap, timestamp: complete ? Date.now() : Date.now() - 1800000 + 120000 };
+      const payload = { labels, seasons, driverMap, timestamp: complete ? Date.now() : Date.now() - 1800000 + 120000 };
       if (complete) recent7RacesCache = payload;
-      try { localStorage.setItem("f1_last7_form_v3", JSON.stringify(payload)); } catch (e) {}
+      try { localStorage.setItem("f1_last7_form_v4", JSON.stringify(payload)); } catch (e) {}
       return payload;
     }
 
@@ -426,6 +435,18 @@ const f1TrendBroadcastPlugin = {
     const rawMeta = chart.data.datasets[0]?.rawRecords || [];
     if (!meta || !meta.data) return;
 
+    // ไม่มีผลแข่งใน 7 สนามล่าสุด (เช่น นักแข่งหน้าใหม่): เขียนบอกกลางกราฟแทนพื้นที่ว่าง
+    if (!rawMeta.some(r => r && r.pos !== null) && chart.chartArea) {
+      const a = chart.chartArea;
+      ctx.save();
+      ctx.font = "700 12px 'Rajdhani', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+      ctx.fillText("NO RACE RESULTS IN LAST " + (chart.data.labels.length || 7) + " GPs", (a.left + a.right) / 2, (a.top + a.bottom) / 2);
+      ctx.restore();
+      return;
+    }
+
     ctx.save();
     ctx.font = "700 11px 'Share Tech Mono', 'Rajdhani', sans-serif";
     ctx.textAlign = "center";
@@ -463,8 +484,10 @@ async function renderDriverRadar(fullName, teamColor) {
   const records = (trendData.driverMap && trendData.driverMap[fullName]) ? trendData.driverMap[fullName] : [];
 
   const top4Count = records.filter(r => r && !r.isDnf && r.pos !== null && r.pos <= 4).length;
-    if (badgeEl) {
-    badgeEl.textContent = labels.length > 0 ? `TOP 4: ${top4Count}/${labels.length}` : "NO DATA";
+  const raced = records.filter(r => r && r.pos !== null).length;
+  if (badgeEl) {
+    // ไม่มีผลแข่งเลยใน 7 สนามล่าสุด (เช่น นักแข่งหน้าใหม่): บอกตรง ๆ แทน "TOP 4: 0/7"
+    badgeEl.textContent = (labels.length > 0 && raced > 0) ? `TOP 4: ${top4Count}/${labels.length}` : "NO DATA";
   }
 
   const validPositions = records.filter(r => r && r.pos !== null).map(r => r.pos);
@@ -572,7 +595,8 @@ async function renderDriverRadar(fullName, teamColor) {
           displayColors: false,
           callbacks: {
             title: function(items) {
-              return "GP: " + items[0].label;
+              const yr = (trendData.seasons || [])[items[0].dataIndex];
+              return "GP: " + items[0].label + (yr ? " " + yr : "");
             },
             label: function(context) {
               const rec = context.dataset.rawRecords?.[context.dataIndex];
