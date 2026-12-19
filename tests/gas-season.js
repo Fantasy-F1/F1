@@ -324,3 +324,33 @@ t('ซิงค์: สำเร็จ ไม่มีต่าง', [r.success,
   t('reset: ลบชีต BK_ และสถานะแจ้งเตือน/ตัดอัตโนมัติ', [SS.getSheets().some(sh => /^BK_/.test(sh.getName())), Object.keys(PROPS).sort()], [false, ['AdminPIN', 'IS_TEST_COPY', 'ONESIGNAL_REST_API_KEY']]);
   t('reset: คืนข้อความสรุป', [out.success, /คำทาย 1 แถว/.test(out.msg)], [true, true]);
 }
+
+// 🏁 กติกาคิดตามฤดูกาลของชีต Races ไม่ใช่เวลาปิดรับของสนามเดียว (แอดมินเลื่อนเวลาปิดรับสนามหนึ่งไปปี 2026 ตอนเทส ก็ยังเป็นกติกา 2027)
+{
+  const fmt = iso => new RealDate(iso);
+  const sheetFor = (r01Deadline, otherYear) => makeSS({
+    Races: [['RaceID', 'Name', 'Type', 'Deadline', 'Status', 'Link', 'P1', 'P2', 'P3', 'P4', 'FL', 'P5', 'P6'],
+      ['R01-MAIN', 'Bahrain Grand Prix', 'Main', fmt(r01Deadline), 'OPEN', '', '', '', '', '', '', '', ''],
+      ['R02-MAIN', 'Saudi Arabian Grand Prix', 'Main', fmt(otherYear + '-03-21T13:00:00Z'), 'CLOSED', '', '', '', '', '', '', '', ''],
+      ['R03-MAIN', 'Australian Grand Prix', 'Main', fmt(otherYear + '-04-04T05:00:00Z'), 'CLOSED', '', '', '', '', '', '', '', ''],
+      ['R04-MAIN', 'Japanese Grand Prix', 'Main', fmt(otherYear + '-04-11T05:00:00Z'), 'CLOSED', '', '', '', '', '', '', '', '']],
+    Players: [['Time', 'Name', 'Score', 'Team', 'PIN'], ['', 'Alice', 0, 'Ferrari', "'1111"], ['', 'Bob', 0, 'McLaren', "'2222"]],
+    Predictions: [['Time', 'Player', 'RaceID', 'P1', 'P2', 'P3', 'P4', 'FL', 'Score', 'DRS'],
+      ['', 'Alice', 'R01-MAIN', 'Oscar Piastri', 'Lando Norris', 'Max Verstappen', 'George Russell', 'Oscar Piastri', '', ''],
+      ['', 'Bob', 'R01-MAIN', 'Lando Norris', 'Max Verstappen', 'George Russell', 'Charles Leclerc', '', '', '']],
+    Leaderboard: [['Rank', 'Name', 'Score', 'Team']]
+  });
+  const result = { raceId: 'R01-MAIN', type: 'Main', p1: 'Oscar Piastri', p2: 'Lando Norris', p3: 'Max Verstappen', p4: 'George Russell', p5: 'Charles Leclerc', fl: 'Oscar Piastri' };
+  const board = () => SS.getSheetByName('Leaderboard').data.slice(1).map(r => r[1] + ':' + r[2]).join(',');
+
+  // ชีต 2027 แต่ R01 ถูกเลื่อนเวลาปิดรับเป็น 19 ธ.ค. 2026 (เทส) → ยังเป็นกติกา 2027
+  SS = sheetFor('2026-12-19T12:00:00Z', 2027); PROPS = { AdminPIN: '9999' };
+  let out = G.saveResultAndCalculate('9999', result);
+  t('กติกา: ชีต 2027 สนามที่เลื่อนเวลาปิดรับไปปี 2026 ยังใช้กติกาใหม่ (ข้อความ + คะแนน)', [/กติกาใหม่/.test(out.msg), board()], [true, 'Alice:23,Bob:8']);
+  t('กติกา: แอปได้ scoring = gap ของสนามนั้น', G.getInitDataFromSheets().races.find(r => r.id === 'R01-MAIN').scoring, 'gap');
+
+  // ชีต 2026 ทั้งชีต → กติกาเดิม (เป๊ะ 2, FL 1)
+  SS = sheetFor('2026-03-07T05:00:00Z', 2026); PROPS = { AdminPIN: '9999' };
+  out = G.saveResultAndCalculate('9999', result);
+  t('กติกา: ชีตปี 2026 ยังใช้กติกาเดิม', [/กติกาใหม่/.test(out.msg), G.getInitDataFromSheets().races.find(r => r.id === 'R01-MAIN').scoring], [false, 'classic']);
+}
