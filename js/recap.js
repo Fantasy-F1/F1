@@ -643,7 +643,7 @@ async function rcDrawCard(sum) {
       x: L[0], y: L[1], w: L[2], h: 1950 - L[1], k: 24, style: drvStyle(sInfo[i]), num: s[0], numSize: 78, numX: 14, numY: 14,
       img: sImgs[i], imgScale: p1 ? 1.72 : 1.5, imgCx: p1 ? 0.56 : 0.6, imgBottom: p1 ? 0 : 10, barH: 36
     });
-    if (s[0] === 'FL') rcFastestLapTag(ctx, L[0] + 8, by - 34, L[2] - 30);
+    if (s[0] === 'FL') rcFastestLapTag(ctx, L[0] + 8, by - 24, Math.round(L[2] * 0.58));
     if (s[1]) {
       ctx.font = D(24); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
       ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 4;
