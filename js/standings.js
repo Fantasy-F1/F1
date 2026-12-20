@@ -276,17 +276,28 @@ async function openBreakdownModal(raceId) {
 // =========================================================
 // PLAYER CAREER STATS (SUPER LICENSE + RACE-BY-RACE CHART)
 // =========================================================
+// สีทีมของผู้เล่น (ใช้กับแสงพาด/กราฟ/แท็บของหน้า PLAYER CAREER STATS)
+function playerTeamOf(playerName) {
+  const match = (Array.isArray(globalLeaderboard) ? globalLeaderboard : []).find(r => String(r[1]).toLowerCase() === String(playerName).toLowerCase());
+  return (match && match[4]) || "F1";
+}
+
 function showPlayerStats(playerName) {
   triggerHaptic(); 
+  // ตั้งสีทีมก่อนเปิด ให้แสงพาดเป็นสีของผู้เล่นคนนี้ตั้งแต่ตอนโหลด (ไม่ค้างสีของคนก่อนหน้า)
+  const psModal = document.getElementById('statsModal');
+  const psColor = TEAM_COLORS[playerTeamOf(playerName)] || '#e10600';
+  psModal.style.setProperty('--team-color', psColor);
+  // สีทีมสว่าง (เช่น Haas ขาว, Cadillac ทอง): ตัวหนังสือบนแท็บที่เลือกเป็นสีดำ
+  const psRgb = String(psColor).replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  psModal.classList.toggle('ps-light-team', !!psRgb && (0.299 * parseInt(psRgb[1], 16) + 0.587 * parseInt(psRgb[2], 16) + 0.114 * parseInt(psRgb[3], 16)) > 170);
   statsModalInstance.show(); 
   const body = document.getElementById('statsBody');
   body.innerHTML = '<div class="text-center py-5"><i class="fa-solid fa-spinner fa-spin text-danger fs-1 mb-3"></i><div class="text-secondary small f1-font" style="letter-spacing:1px;">GATHERING TELEMETRY...</div></div>';
 
   ensureChartJs().catch(function() {}); // เริ่มโหลด Chart.js คู่กับข้อมูล
   callGAS("getPlayerStats", { playerName: playerName }).then(async function(res) {
-    let pTeam = "F1";
-    const match = globalLeaderboard.find(r => String(r[1]).toLowerCase() === playerName.toLowerCase());
-    if (match) pTeam = match[4] || "F1";
+    const pTeam = playerTeamOf(playerName);
 
     const teamColor = TEAM_COLORS[pTeam] || "#555555";
     const logoUrl = TEAM_LOGOS[pTeam] ? getDriveDirectLink(TEAM_LOGOS[pTeam]) : "";
@@ -319,13 +330,11 @@ function showPlayerStats(playerName) {
         </div>
 
         <!-- 2. Telemetry Line Chart -->
-        <div class="d-flex align-items-center mb-2">
-          <i class="fa-solid fa-chart-area text-danger me-2"></i>
-          <span class="f1-font fw-bold text-white" style="letter-spacing: 0.5px; font-size: 0.9rem;">RACE-BY-RACE TELEMETRY</span>
-        </div>
-        
-        <div class="chart-container" style="position: relative; height: 220px; width: 100%; background: #0a0a0e; border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 5px;">
-          <canvas id="playerTelemetryChart"></canvas>
+        <div class="ps-card ps-chart-card">
+          <div class="ps-card-title"><i class="fa-solid fa-chart-area"></i>RACE-BY-RACE TELEMETRY</div>
+          <div class="chart-container" style="position: relative; height: 200px; width: 100%;">
+            <canvas id="playerTelemetryChart"></canvas>
+          </div>
         </div>
 
         <!-- 3. แท็บใต้กราฟ: เหรียญ / สตรีค / รายสนาม (รายสนามเฉพาะของตัวเอง) -->
@@ -334,9 +343,11 @@ function showPlayerStats(playerName) {
           <button type="button" data-tab="streak">สตรีค</button>
           ${isMe ? '<button type="button" data-tab="races">รายสนาม</button>' : ''}
         </div>
-        <div class="ps-pane" data-ps="badges"><div class="ps-empty">กำลังโหลดเหรียญ...</div></div>
-        <div class="ps-pane d-none" data-ps="streak"><div class="ps-empty">กำลังโหลด...</div></div>
-        ${isMe ? '<div class="ps-pane d-none" data-ps="races">' + (buildMyRaceBreakdownList(res.history) || '<div class="ps-empty">ยังไม่มีสนามที่คิดคะแนนแล้ว</div>') + '</div>' : ''}
+        <div class="ps-card ps-pane-card">
+          <div class="ps-pane" data-ps="badges"><div class="ps-empty">กำลังโหลดเหรียญ...</div></div>
+          <div class="ps-pane d-none" data-ps="streak"><div class="ps-empty">กำลังโหลด...</div></div>
+          ${isMe ? '<div class="ps-pane d-none" data-ps="races">' + (buildMyRaceBreakdownList(res.history) || '<div class="ps-empty">ยังไม่มีสนามที่คิดคะแนนแล้ว</div>') + '</div>' : ''}
+        </div>
       </div>
     `;
     body.innerHTML = html;

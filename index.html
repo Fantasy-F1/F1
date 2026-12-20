@@ -1104,7 +1104,20 @@
   </div>
 
   <div class="modal fade" id="breakdownModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content f1-card border-success text-white"><div class="modal-header border-secondary"><h6 class="modal-title f1-font text-success"><i class="fa-solid fa-square-poll-vertical me-2"></i>RACE RESULT & SCORE BREAKDOWN</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body" id="breakdownBody">กำลังคำนวณผลการตรวจคะแนน...</div></div></div></div>
-  <div class="modal fade" id="statsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content f1-card border-secondary text-white"><div class="modal-header border-secondary"><h6 class="modal-title f1-font text-warning"><i class="fa-solid fa-chart-simple me-2"></i>PLAYER CAREER STATS</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body text-center" id="statsBody">กำลังประมวลผลสถิติ...</div></div></div></div>
+  <!-- PLAYER CAREER STATS: กระจกเต็มหน้าแบบแผงแอดมิน แสงพาดเปลี่ยนตามสีทีมของผู้เล่น (--team-color ตั้งใน showPlayerStats) -->
+  <div class="modal fade ps-glass" id="statsModal" tabindex="-1" aria-hidden="true" aria-label="Player career stats">
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content ps-glass-modal text-white">
+        <div class="ps-glass-bg" aria-hidden="true"><div class="lg-beam lg-b1"></div><div class="lg-beam lg-b2"></div><div class="lg-beam lg-b3"></div><div class="lg-dark"></div></div>
+        <div class="ps-glass-head">
+          <span class="ps-glass-dot"></span>
+          <h6 class="ps-glass-title m-0">PLAYER CAREER STATS</h6>
+          <button type="button" class="ps-glass-x" data-bs-dismiss="modal" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body text-center" id="statsBody">กำลังประมวลผลสถิติ...</div>
+      </div>
+    </div>
+  </div>
   
       <!-- =========================================================
        🏎️ FIA RACE CONTROL ADMIN CONSOLE (UPGRADED UI/UX)
