@@ -2,7 +2,7 @@
 // 🏅 สรุปสนาม + Badge / Streak
 // - ข้อมูล: getSeasonRecap (ผลจริง + โพยทุกคน + คะแนน ของทุกสนามที่ตัดคะแนนแล้ว)
 // - เหรียญ/สตรีคคำนวณในเครื่องทั้งหมด ไม่ต้องเพิ่มชีต
-// - การ์ดสรุปสนาม: วาดลง canvas 1080×1350 แล้วแชร์ผ่านเมนูแชร์ของมือถือ (LINE ฯลฯ)
+// - การ์ดสรุปสนาม: วาดลง canvas 1080×1920 แล้วแชร์ผ่านเมนูแชร์ของมือถือ (LINE ฯลฯ)
 // =========================================================
 
 // เหรียญทั้งหมด (need = ต้องทำกี่ครั้งถึงได้ 1 เหรียญ)
@@ -354,12 +354,6 @@ function rcRound(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-function rcFit(ctx, text, maxW) {
-  let t = String(text);
-  while (t.length > 1 && ctx.measureText(t).width > maxW) t = t.slice(0, -1);
-  return t === String(text) ? t : t.slice(0, -1) + '…';
-}
-
 function rcTeamOf(player) {
   const row = (Array.isArray(globalLeaderboard) ? globalLeaderboard : []).find(function(r) { return String(r[1]) === player; });
   return row ? (row[4] || '') : '';
@@ -379,224 +373,305 @@ function rcHexA(hex, a) {
   const n = parseInt(h.length === 3 ? h.split('').map(function(c) { return c + c; }).join('') : h.slice(0, 6), 16) || 0x555555;
   return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
 }
-// วาดลายแถบแดงเฉียง
+// สีการ์ดนักขับตามทีม: [ไล่สีบน, ไล่สีล่าง, ขอบเรือง, แถบชื่อ]
+const RC_TEAM_CARD = {
+  'McLaren': ['#ff8a00', '#e06a00', '#ffb03a', '#ff9a1a'],
+  'Red Bull Racing': ['#5b2bd6', '#d0103a', '#7a5cff', '#2a2ea8'],
+  'Ferrari': ['#e8102a', '#8a0010', '#ff5a5a', '#c8001e'],
+  'Mercedes': ['#00a19b', '#0b3b3a', '#4ff0dc', '#00857f'],
+  'Aston Martin': ['#0f7a5a', '#053d2d', '#3fd6a0', '#0b6b4e'],
+  'Alpine': ['#b02a8a', '#e0408f', '#e78bd8', '#c9a6f2'],
+  'Williams': ['#1a5cff', '#0a1f6b', '#64a0ff', '#1446c8'],
+  'VCARB': ['#3b5bd6', '#1b2a6b', '#8aa6ff', '#2e45b0'],
+  'Audi': ['#d4102e', '#3a0a10', '#ff5a70', '#a00a22'],
+  'Sauber': ['#d4102e', '#3a0a10', '#ff5a70', '#a00a22'],
+  'Haas': ['#9a9ea6', '#2a2d33', '#e0e3e8', '#6a6e76'],
+  'Cadillac': ['#c9a227', '#3a2f0a', '#ffe17a', '#a8861a'],
+  'Cadilac': ['#c9a227', '#3a2f0a', '#ffe17a', '#a8861a']
+};
+function rcCardStyle(team, fallback) {
+  if (RC_TEAM_CARD[team]) return RC_TEAM_CARD[team];
+  const c = fallback || (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[team]) || '#555555';
+  return [c, rcHexA(c, 0.55), c, c];
+}
+// แถบแดงเฉียงหัว/ท้ายภาพ (dir > 0 = ปลายขวาตัดเฉียง)
 function rcSlantBar(ctx, x1, x2, y, h, dir) {
-  ctx.fillStyle = '#e10600';
+  ctx.beginPath();
+  if (dir > 0) { ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.lineTo(x2 - h, y + h); ctx.lineTo(x1, y + h); }
+  else { ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.lineTo(x2, y + h); ctx.lineTo(x1 + h, y + h); }
+  ctx.closePath(); ctx.fillStyle = '#e10600'; ctx.fill();
+}
+// ลูกศรบั้งคู่ ขึ้น (dir < 0) / ลง (dir > 0)
+function rcChevrons(ctx, cx, cy, s, dir, color) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = s * 0.19; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   [0, 1].forEach(function(k) {
-    const yy = y + k * (h + 6);
+    const yy = cy + (k - 0.5) * s * 0.36;
     ctx.beginPath();
-    if (dir > 0) { ctx.moveTo(x1, yy); ctx.lineTo(x2, yy); ctx.lineTo(x2 - h, yy + h); ctx.lineTo(x1, yy + h); }
-    else { ctx.moveTo(x1 + h, yy); ctx.lineTo(x2, yy); ctx.lineTo(x2, yy + h); ctx.lineTo(x1, yy + h); }
-    ctx.closePath(); ctx.fill();
+    ctx.moveTo(cx - s * 0.42, yy - dir * s * 0.17); ctx.lineTo(cx, yy + dir * s * 0.17); ctx.lineTo(cx + s * 0.42, yy - dir * s * 0.17);
+    ctx.stroke();
   });
+  ctx.restore();
+}
+// เส้นทางกรอบการ์ดตัดมุมซ้ายบน
+function rcChamfer(ctx, x, y, w, h, k) {
+  ctx.beginPath();
+  ctx.moveTo(x + k, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + k);
+  ctx.closePath();
+}
+// การ์ดนักขับ: พื้นไล่สีทีม + กรอบเรือง + เลขอันดับ + รูปนักขับล้นขอบบน + แถบชื่อ
+function rcDriverCard(ctx, o) {
+  const st = o.style;
+  ctx.save();
+  ctx.shadowColor = st[2]; ctx.shadowBlur = 22;
+  rcChamfer(ctx, o.x, o.y, o.w, o.h, o.k); ctx.fillStyle = st[2]; ctx.fill();
+  ctx.restore();
+  const ix = o.x + 3, iy = o.y + 3, iw = o.w - 6, ih = o.h - 6, ik = o.k - 1;
+  let g = ctx.createLinearGradient(0, iy, 0, iy + ih);
+  g.addColorStop(0, st[0]); g.addColorStop(1, st[1]);
+  rcChamfer(ctx, ix, iy, iw, ih, ik); ctx.fillStyle = g; ctx.fill();
+  // เรืองด้านในขอบ + ขอบมืดลงเล็กน้อย
+  ctx.save();
+  rcChamfer(ctx, ix, iy, iw, ih, ik); ctx.clip();
+  ctx.shadowColor = st[2]; ctx.shadowBlur = 26; ctx.lineWidth = 8; ctx.strokeStyle = rcHexA(st[2], 0.55);
+  rcChamfer(ctx, ix - 4, iy - 4, iw + 8, ih + 8, ik + 2); ctx.stroke();
+  ctx.restore();
+  // เลขอันดับหลังรูปนักขับ
+  ctx.font = '400 ' + o.numSize + 'px "Russo One", sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.textBaseline = 'top'; ctx.fillText(o.num, o.x + o.numX, o.y + o.numY); ctx.textBaseline = 'alphabetic';
+  // รูปนักขับ: ล้นขอบบนได้ ซ้าย/ขวา/ล่างตัดตามกรอบ
+  if (o.img) {
+    const w = o.w * o.imgScale, h = o.img.height / o.img.width * w;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(o.x, o.y - 500, o.w, o.h + 500 - o.barH); ctx.clip();
+    ctx.drawImage(o.img, o.x + o.w * o.imgCx - w / 2, o.y + o.h - o.imgBottom - h, w, h);
+    ctx.restore();
+  }
+  // แถบชื่อ
+  const by = o.y + o.h - o.barH;
+  ctx.fillStyle = st[3]; ctx.fillRect(o.x, by, o.w, o.barH);
+  ctx.save(); ctx.shadowColor = st[2]; ctx.shadowBlur = 10; ctx.lineWidth = 2; ctx.strokeStyle = st[2];
+  ctx.strokeRect(o.x + 1, by + 1, o.w - 2, o.barH - 2); ctx.restore();
+  return by;
 }
 
-// วาดการ์ดกว้าง 1080 สูงตามจำนวนผู้เล่น (แสดงทุกคน เรียงตามคะแนนรวมหลังสนามนี้)
+// วาดการ์ดสรุปสนาม 1080×1920 (วางแบบในพิกัด 1125×2000 แล้วย่อ 0.96)
 async function rcDrawCard(sum) {
-  const W = 1080;
-  const rows = sum.standings || [];
-  const ROW_Y = 470, ROW_H = 84, ROW_GAP = 10;
-  const highlights = rcHighlights(sum);
-  const H = ROW_Y + 40 + rows.length * (ROW_H + ROW_GAP) + (highlights.length ? 70 : 10) + 110;
+  const S = 0.96, W = 1125, H = 2000;
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  cv.width = 1080; cv.height = 1920;
   const ctx = cv.getContext('2d');
+  ctx.scale(S, S);
   try {
     await Promise.all([
-      document.fonts.load('900 60px "Titillium Web"'), document.fonts.load('700 30px "Titillium Web"'), document.fonts.load('italic 700 30px "Titillium Web"'),
-      document.fonts.load('600 30px Kanit'), document.fonts.load('400 30px Kanit'), document.fonts.load('300 30px Kanit')
+      document.fonts.load('400 60px "Russo One"'), document.fonts.load('700 30px "Titillium Web"'), document.fonts.load('900 30px "Titillium Web"')
     ]);
   } catch (e) {}
   const race = sum.race;
   const meta = (Array.isArray(globalRaces) ? globalRaces : []).find(function(r) { return r.id === race.id; }) || race;
-  const T = function(w, px) { return w + ' ' + px + 'px "Titillium Web", Kanit, sans-serif'; };
-  const K = function(w, px) { return w + ' ' + px + 'px Kanit, sans-serif'; };
-  const L = 40, R = W - 40;
+  const D = function(px) { return '400 ' + px + 'px "Russo One", "Titillium Web", sans-serif'; };
+  const T = function(w, px) { return w + ' ' + px + 'px "Titillium Web", sans-serif'; };
+  const GREEN = '#39e75f', RED = '#ef3b3b';
+  const drvInfo = function(n) { return typeof DRIVER_INFO !== 'undefined' ? DRIVER_INFO[rcAppDriver(n)] || null : null; };
+  const drvStyle = function(info) { return rcCardStyle(info ? (info.standingsTeam || info.team) : '', info ? info.color : ''); };
+  const scoreTxt = function(v) { return v ? String(v) : '–'; };
 
-  // พื้นหลังดำสนิท + ไล่เฉดสีประจำสนามจางๆ ที่มุมบนขวา
+  // พื้นหลังดำ + แสงแดงจางมุมขวาบน
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const mainId = String(race.id).replace(/-SPRINT$/i, '-MAIN');
-  const trackColor = (typeof CIRCUIT_INFO !== 'undefined' && CIRCUIT_INFO[mainId] && CIRCUIT_INFO[mainId].color) || '#e10600';
-  let g = ctx.createRadialGradient(W, 0, 0, W, 0, W * 0.95);
-  g.addColorStop(0, rcHexA(trackColor, 0.32)); g.addColorStop(1, rcHexA(trackColor, 0));
+  let g = ctx.createRadialGradient(W, 160, 0, W, 160, 900);
+  g.addColorStop(0, 'rgba(160,40,20,0.38)'); g.addColorStop(1, 'rgba(160,40,20,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g = ctx.createRadialGradient(450, 1000, 0, 450, 1000, 560);
+  g.addColorStop(0, 'rgba(90,30,10,0.22)'); g.addColorStop(1, 'rgba(90,30,10,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-  // หัว: ชื่อลีก + วันที่ + แถบแดง
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = T(700, 22); ctx.fillStyle = '#e10600'; ctx.fillText('F1', L, 46);
-  ctx.fillStyle = '#fff'; ctx.fillText('PREDICT LEAGUE', L + ctx.measureText('F1 ').width, 46);
+  // หัว: ชื่อลีก / วันที่ / แถบแดง + โลโก้ F1
+  ctx.font = T(700, 22); ctx.fillStyle = '#e10600'; ctx.fillText('F1', 46, 44);
+  ctx.fillStyle = '#fff'; ctx.fillText('PREDICT LEAGUE', 46 + ctx.measureText('F1 ').width, 44);
   const rd = meta.deadline && typeof parseThaiDeadline === 'function' ? parseThaiDeadline(meta.deadline) : null;
   if (rd && !isNaN(rd.getTime())) {
     const m = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     const sun = new Date(rd.getTime() + (rd.getDay() === 6 ? 1 : rd.getDay() === 5 ? 2 : 0) * 864e5);
-    ctx.textAlign = 'right'; ctx.fillText(sun.getDate() + ' ' + m[sun.getMonth()] + ' ' + sun.getFullYear(), R, 46); ctx.textAlign = 'left';
+    ctx.textAlign = 'right'; ctx.fillText(sun.getDate() + ' ' + m[sun.getMonth()] + ' ' + sun.getFullYear(), W - 44, 44); ctx.textAlign = 'left';
   }
-  rcSlantBar(ctx, L, 400, 66, 16, 1);
-  rcSlantBar(ctx, 680, R, 66, 16, -1);
-  ctx.font = 'italic ' + T(900, 64); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-  ctx.fillText(sum.sprint ? 'SPRINT' : 'RESULTS', W / 2, 108); ctx.textAlign = 'left';
+  rcSlantBar(ctx, 0, 442, 62, 22, 1); rcSlantBar(ctx, 0, 420, 92, 22, 1);
+  rcSlantBar(ctx, W - 440, W, 62, 22, -1); rcSlantBar(ctx, W - 418, W, 92, 22, -1);
+  const logo = await rcLoadImg('assets/f1-logo.png');
+  if (logo) {
+    const lh = 54, lw = logo.width / logo.height * lh;
+    const off = document.createElement('canvas'); off.width = Math.ceil(lw); off.height = lh;
+    const oc = off.getContext('2d');
+    oc.drawImage(logo, 0, 0, lw, lh); oc.globalCompositeOperation = 'source-in'; oc.fillStyle = '#fff'; oc.fillRect(0, 0, lw, lh);
+    ctx.drawImage(off, W / 2 - lw / 2, 60);
+  }
 
-  // รอบ + ธง + ชื่อสนาม
-  ctx.font = T(900, 30); ctx.fillStyle = '#fff';
+  // รอบ + ธง (+ ป้าย SPRINT) และชื่อสนาม จัดกึ่งกลางเป็นก้อนเดียว
+  const title = rcRaceTitle(race).toUpperCase().replace(/ GP$/, ' GRAND PRIX');
+  let fs = 60;
+  ctx.font = D(fs);
+  while (fs > 34 && ctx.measureText(title).width * 1.04 > W - 120) { fs -= 2; ctx.font = D(fs); }
+  const tw = ctx.measureText(title).width * 1.04;
+  const tx = Math.max(60, (W - tw) / 2);
+  ctx.save(); ctx.translate(tx, 240); ctx.scale(1.04, 1); ctx.fillStyle = '#fff'; ctx.fillText(title, 0, 0); ctx.restore();
+  ctx.font = D(28); ctx.fillStyle = '#fff';
   const roundTxt = 'ROUND ' + rcRoundOf(race);
-  ctx.fillText(roundTxt, L, 166);
+  ctx.fillText(roundTxt, tx, 172);
+  let rx = tx + ctx.measureText(roundTxt).width + 16;
   const flagCode = typeof getRaceFlagCode === 'function' ? getRaceFlagCode(meta) : '';
   const flag = flagCode ? await rcLoadCors('https://flagcdn.com/w160/' + flagCode + '.png') : null;
-  if (flag) ctx.drawImage(flag, L + ctx.measureText(roundTxt).width + 16, 140, 48, 32);
-  let fs = 76;
-  const title = rcRaceTitle(race).toUpperCase().replace(/ GP$/, ' GRAND PRIX');
-  ctx.font = T(900, fs);
-  while (fs > 40 && ctx.measureText(title).width > R - L) { fs -= 2; ctx.font = T(900, fs); }
-  ctx.fillText(title, L, 166 + fs + 4);
+  if (flag) {
+    ctx.save(); ctx.translate(rx, 146); ctx.transform(1, 0, -0.1, 1, 0, 0); ctx.drawImage(flag, 0, 0, 52, 34); ctx.restore();
+    rx += 52 + 16;
+  }
+  if (sum.sprint) {
+    ctx.font = D(20);
+    const sw = ctx.measureText('SPRINT').width + 30;
+    ctx.beginPath(); ctx.moveTo(rx + 6, 146); ctx.lineTo(rx + sw + 6, 146); ctx.lineTo(rx + sw, 178); ctx.lineTo(rx, 178); ctx.closePath();
+    ctx.fillStyle = '#e10600'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText('SPRINT', rx + 17, 170);
+  }
 
-  // ผู้ชนะสนาม
-  let y = 268;
-  g = ctx.createLinearGradient(L + 80, 0, R - 140, 0);
-  g.addColorStop(0, 'rgba(255,204,0,0.16)'); g.addColorStop(1, 'rgba(255,204,0,0.02)');
-  ctx.fillStyle = g; ctx.fillRect(L + 80, y, R - L - 200, 60);
-  ctx.font = K(400, 40); ctx.fillText('👑', L + 96, y + 45);
-  const loc = rcRaceTitle(race).replace(/\s*(grand prix|gp)$/i, '');
-  ctx.font = K(300, 24); ctx.fillStyle = '#ffcc00';
-  const kingLbl = sum.sprint ? 'Sprint Winner' : 'King of ' + loc;
-  ctx.fillText(kingLbl, L + 152, y + 39);
-  let kx = L + 152 + ctx.measureText(kingLbl).width + 22;
-  sum.kings.forEach(function(n, i) {
-    const icons = rcState.stats.players[n].gains.filter(function(x) { return x.raceId === race.id && x.key !== 'king'; }).map(function(x) { return RC_BADGE_MAP[x.key].icon; }).join('');
-    const txt = (i ? ', ' : '') + rcCleanName(n).toUpperCase();
-    ctx.font = T(900, 30); ctx.fillStyle = '#fff';
-    if (kx + ctx.measureText(txt).width > R - 240) return;
-    ctx.fillText(txt, kx, y + 41); kx += ctx.measureText(txt).width + 6;
-    if (icons) { ctx.font = K(400, 26); ctx.fillText(icons, kx, y + 40); kx += ctx.measureText(icons).width + 4; }
-  });
-  if (!sum.kings.length) { ctx.font = T(900, 30); ctx.fillStyle = '#fff'; ctx.fillText('–', kx, y + 41); }
-  ctx.textAlign = 'right'; ctx.fillStyle = '#ffcc00';
-  ctx.font = T(900, 20); const ptsW = ctx.measureText('PTS').width; ctx.fillText('PTS', R - 130, y + 42);
-  ctx.font = T(900, 44); ctx.fillText('+' + sum.best, R - 136 - ptsW, y + 44); ctx.textAlign = 'left';
-
-  // ผลจริง P1–P4 + FL: รูปบนพื้นสีทีม
-  y = 340;
-  const slots = [['P1', race.p1], ['P2', race.p2], ['P3', race.p3], ['P4', race.p4]];
-  if (!sum.sprint && race.fl) slots.push(['FL', race.fl]);
-  const cw = (R - L) / 5;
-  const infos = slots.map(function(sl) { return typeof DRIVER_INFO !== 'undefined' ? DRIVER_INFO[rcAppDriver(sl[1])] : null; });
-  const imgs = await Promise.all(infos.map(function(info) { return rcLoadImg(info ? (info.pickImg || info.headshot) : ''); }));
-  slots.forEach(function(sl, i) {
-    const x = L + i * cw;
-    const color = infos[i] ? infos[i].color : '#555';
-    const bx = x + 26, bw = cw - 26, by = y + 20, bh = 110;
-    // พื้น: ดำด้านบน ค่อยๆ ไล่เป็นสีทีมเข้มด้านล่าง
-    g = ctx.createLinearGradient(0, by, 0, by + bh);
-    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(0.45, rcHexA(color, 0.18)); g.addColorStop(1, rcHexA(color, 0.85));
-    ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh);
-    if (imgs[i]) {
-      const ih = 124, iw = imgs[i].width / imgs[i].height * ih;
-      ctx.drawImage(imgs[i], bx + bw / 2 - iw / 2, by + bh - ih, iw, ih);
-    }
-    // ทับส่วนล่างของรูปด้วยสีทีมให้กลืน แล้ววางชื่อย่อ 3 ตัว
-    g = ctx.createLinearGradient(0, by + bh - 46, 0, by + bh);
-    g.addColorStop(0, rcHexA(color, 0)); g.addColorStop(1, rcHexA(color, 0.95));
-    ctx.fillStyle = g; ctx.fillRect(bx, by + bh - 46, bw, 46);
-    if (sl[1]) {
-      ctx.font = T(900, 20); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-      ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 6;
-      ctx.fillText(rcCode(sl[1]), bx + bw / 2, by + bh - 9);
-      ctx.shadowBlur = 0; ctx.textAlign = 'left';
-    }
-    ctx.font = 'italic ' + T(700, 36); ctx.fillStyle = sl[0] === 'FL' ? '#c77dff' : 'rgba(255,255,255,0.75)';
-    ctx.fillText(sl[0], x, y + 50);
-  });
-
-  // ตำแหน่งคอลัมน์: ขยับ / คะแนนสนามนี้ / คะแนนรวม (ไม่มีหัวคอลัมน์)
-  const MX = 778, SX = 880, TX = 990;
-
-  // แถวผู้เล่นทุกคน: รถทีม + พื้นสีทีม + ชื่อ / ขยับ / คะแนนสนามนี้ / คะแนนรวม
-  const teams = rows.map(function(r) { return rcTeamOf(r.player); });
-  const cars = await Promise.all(teams.map(function(t) { return rcLoadImg(typeof TEAM_CARS !== 'undefined' ? TEAM_CARS[t] : ''); }));
-  const logos = await Promise.all(teams.map(function(t) { return rcLoadImg(typeof TEAM_LOGOS !== 'undefined' ? TEAM_LOGOS[t] : ''); }));
-  rows.forEach(function(r, i) {
-    const ry = ROW_Y + 34 + i * (ROW_H + ROW_GAP);
-    const color = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teams[i]]) || '#555555';
-    const rx = L, rw = 690;
-    // พื้น: สีทีมเข้มด้านซ้าย ค่อยๆ จางเป็นสีดำทางขวา
-    rcRound(ctx, rx, ry, rw, ROW_H, 16);
-    ctx.fillStyle = '#0a0a0d'; ctx.fill();
-    g = ctx.createLinearGradient(rx, 0, rx + rw, 0);
-    g.addColorStop(0, rcHexA(color, 0.95)); g.addColorStop(0.3, rcHexA(color, 0.6)); g.addColorStop(0.75, rcHexA(color, 0.12)); g.addColorStop(1, rcHexA(color, 0));
-    ctx.fillStyle = g; ctx.fill();
-    ctx.save(); rcRound(ctx, rx, ry, rw, ROW_H, 16); ctx.clip();
-    // ลายน้ำโลโก้ทีม (ขวาสุด จางๆ)
-    if (logos[i]) {
-      // ย่อให้อยู่ในแถวทั้งหมด ไม่ล้นขอบ
-      let lh = ROW_H - 20, lw = logos[i].width / logos[i].height * lh;
-      if (lw > 150) { lw = 150; lh = lw / logos[i].width * logos[i].height; }
-      ctx.globalAlpha = 0.16;
-      ctx.drawImage(logos[i], rx + rw - lw - 16, ry + ROW_H / 2 - lh / 2, lw, lh);
-      ctx.globalAlpha = 1;
-    }
-    // รถทีม ต่อจากชื่อ
-    if (cars[i]) {
-      const maxW = 380, ch0 = ROW_H - 10;
-      let cw2 = cars[i].width / cars[i].height * ch0, ch2 = ch0;
-      if (cw2 > maxW) { cw2 = maxW; ch2 = cw2 / cars[i].width * cars[i].height; }
-      ctx.drawImage(cars[i], rx + 255, ry + ROW_H / 2 - ch2 / 2, cw2, ch2);
-    }
-    ctx.restore();
-    // ชื่อผู้เล่นชิดซ้าย
-    let nfs = 48;
-    const nm = rcCleanName(r.player).toUpperCase();
-    ctx.font = T(900, nfs);
-    while (nfs > 24 && ctx.measureText(nm).width > 270) { nfs -= 2; ctx.font = T(900, nfs); }
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
-    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 8;
-    ctx.fillText(nm, rx + 24, ry + ROW_H / 2 + nfs * 0.36);
+  // โพเดียม: คะแนนรวมอันดับ 1–3 (รูปนักขับ P1–P3 ของสนามนี้)
+  const rows = sum.standings || [];
+  const podRace = [race.p1, race.p2, race.p3];
+  const podInfo = podRace.map(drvInfo);
+  const podImgs = await Promise.all(podInfo.map(function(i) { return rcLoadImg(i ? (i.pickImg || i.headshot) : ''); }));
+  const podLay = [{ i: 1, x: 40, y: 365, w: 325 }, { i: 0, x: 390, y: 265, w: 345 }, { i: 2, x: 760, y: 390, w: 325 }];
+  podLay.forEach(function(L) {
+    const r = rows[L.i];
+    if (!r) return;
+    const p1 = L.i === 0;
+    const by = rcDriverCard(ctx, {
+      x: L.x, y: L.y, w: L.w, h: 915 - L.y, k: 44, style: drvStyle(podInfo[L.i]), num: String(r.rank || L.i + 1), numSize: 190, numX: 30, numY: 24,
+      img: podImgs[L.i], imgScale: p1 ? 1.72 : 1.5, imgCx: p1 ? 0.55 : 0.58, imgBottom: p1 ? 14 : 30, barH: 64
+    });
+    // คะแนนรวม
+    ctx.font = D(48); ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 10;
+    ctx.fillText(String(Math.round(r.total * 10) / 10), L.x + L.w - 16, by - 18);
     ctx.shadowBlur = 0;
-    // ใช้การ์ด DRS BOOST สนามนี้: ป้ายเขียวต่อท้ายชื่อ
-    if (r.drs) {
-      const px = rx + 24 + ctx.measureText(nm).width + 12, pw = 66, ph = 30, py = ry + ROW_H / 2 - ph / 2;
-      rcRound(ctx, px, py, pw, ph, 7); ctx.fillStyle = '#00e676'; ctx.fill();
-      ctx.font = T(900, 20); ctx.fillStyle = '#002a10'; ctx.textAlign = 'center';
-      ctx.fillText('DRS×2', px + pw / 2, py + ph / 2 + 7);
-      ctx.textAlign = 'left';
-    }
-    ctx.textAlign = 'center';
+    // แถบชื่อ: ขยับอันดับ / ชื่อ / คะแนนสนามนี้
+    const cy = by + 32;
     if (r.move) {
-      ctx.font = T(900, 34); ctx.fillStyle = r.move > 0 ? '#22c55e' : '#ef4444';
-      ctx.fillText((r.move > 0 ? '▲' : '▼') + Math.abs(r.move), MX, ry + ROW_H / 2 + 12);
+      rcChevrons(ctx, L.x + 30, cy, 26, r.move > 0 ? -1 : 1, r.move > 0 ? GREEN : RED);
+      if (r.move > 0) { ctx.font = D(22); ctx.fillStyle = GREEN; ctx.textAlign = 'left'; ctx.fillText(String(r.move), L.x + 46, cy + 9); }
     }
-    ctx.font = T(900, 50);
-    if (r.score) { ctx.fillStyle = '#39e75f'; ctx.fillText(String(r.score), SX, ry + ROW_H / 2 + 18); }
-    else { ctx.fillStyle = '#fff'; ctx.fillText('–', SX, ry + ROW_H / 2 + 18); }
-    rcRound(ctx, TX - 72, ry, 144, ROW_H, 16); ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(String(Math.round(r.total * 10) / 10), TX, ry + ROW_H / 2 + 18);
+    ctx.font = D(46); ctx.fillStyle = r.score ? GREEN : '#fff'; ctx.textAlign = 'right';
+    ctx.fillText(scoreTxt(r.score), L.x + L.w - 14, cy + 17);
+    let nfs = 44;
+    const nm = rcCleanName(r.player).toUpperCase();
+    ctx.font = D(nfs);
+    while (nfs > 22 && ctx.measureText(nm).width * 1.1 > L.w - 150) { nfs -= 2; ctx.font = D(nfs); }
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+    const nw = ctx.measureText(nm).width * 1.1;
+    ctx.save(); ctx.translate(L.x + L.w / 2 - nw / 2, cy + nfs * 0.36); ctx.scale(1.1, 1);
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 6; ctx.fillText(nm, 0, 0); ctx.restore();
+    if (r.drs) rcDrsPill(ctx, L.x + 12, by - 34);
     ctx.textAlign = 'left';
   });
 
-  // ไฮไลต์
-  y = ROW_Y + 34 + rows.length * (ROW_H + ROW_GAP) + 10;
-  if (highlights.length) {
-    let hx = L;
-    ctx.font = K(400, 24);
-    highlights.forEach(function(t) {
-      const w = Math.min(R - hx, ctx.measureText(t).width + 40);
-      if (w < 80) return;
-      rcRound(ctx, hx, y, w, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.fillText(rcFit(ctx, t, w - 40), hx + 20, y + 32);
-      hx += w + 10;
-    });
-    y += 70;
-  }
+  // อันดับ 4 ลงไป: ย่อแถวให้พอดีพื้นที่
+  const rest = rows.slice(3);
+  const TOP = 938, AREA = 676;
+  const pitch = rest.length ? Math.min(98, (AREA + 10) / rest.length) : 98;
+  const RH = pitch - Math.max(4, Math.round(pitch * 0.1));
+  const f = RH / 88;
+  const teams = rest.map(function(r) { return rcTeamOf(r.player); });
+  const cars = await Promise.all(teams.map(function(t) { return rcLoadImg(typeof TEAM_CARS !== 'undefined' ? TEAM_CARS[t] : ''); }));
+  const logos = await Promise.all(teams.map(function(t) { return rcLoadImg(typeof TEAM_LOGOS !== 'undefined' ? TEAM_LOGOS[t] : ''); }));
+  const RL = 38, RR = W - 44, BW = 700;
+  rest.forEach(function(r, i) {
+    const y = TOP + i * pitch, cy = y + RH / 2;
+    const color = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[teams[i]]) || '#555555';
+    ctx.save();
+    rcRound(ctx, RL, y, BW, RH, 14 * Math.min(1, f + 0.2)); ctx.clip();
+    g = ctx.createLinearGradient(RL, 0, RL + BW, 0);
+    g.addColorStop(0, color); g.addColorStop(0.22, rcHexA(color, 0.82)); g.addColorStop(0.6, rcHexA(color, 0.33)); g.addColorStop(1, rcHexA(color, 0));
+    ctx.fillStyle = g; ctx.fillRect(RL, y, BW, RH);
+    // ลายน้ำโลโก้ทีม
+    if (logos[i]) {
+      let lh = 64 * f, lw = logos[i].width / logos[i].height * lh;
+      if (lw > 140 * f) { lw = 140 * f; lh = lw / logos[i].width * logos[i].height; }
+      ctx.globalAlpha = 0.16; ctx.drawImage(logos[i], RL + BW - 70 - lw, cy - lh / 2, lw, lh); ctx.globalAlpha = 1;
+    }
+    if (cars[i]) {
+      let ch = 92 * f, cw = cars[i].width / cars[i].height * ch;
+      if (cw > 380 * f) { cw = 380 * f; ch = cw / cars[i].width * cars[i].height; }
+      ctx.drawImage(cars[i], RL + 190 * Math.max(f, 0.8), cy - ch / 2, cw, ch);
+    }
+    ctx.restore();
+    // ชื่อ (+ ป้าย DRS เล็ก)
+    let nfs = Math.round(46 * Math.max(f, 0.6));
+    const nm = rcCleanName(r.player).toUpperCase();
+    ctx.font = D(nfs);
+    while (nfs > 18 && ctx.measureText(nm).width > 330) { nfs -= 2; ctx.font = D(nfs); }
+    // ทีมสีอ่อน (เช่น Haas): ใช้ชื่อสีเข้มให้อ่านออก
+    const hx = parseInt(String(color).replace('#', '').slice(0, 6), 16) || 0;
+    const light = 0.299 * (hx >> 16 & 255) + 0.587 * (hx >> 8 & 255) + 0.114 * (hx & 255) > 170;
+    ctx.fillStyle = light ? '#111' : '#fff'; ctx.textAlign = 'left';
+    ctx.shadowColor = light ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 8;
+    ctx.fillText(nm, RL + 26, cy + nfs * 0.36);
+    ctx.shadowBlur = 0;
+    if (r.drs) rcDrsPill(ctx, RL + 26 + ctx.measureText(nm).width + 10, cy - 10);
+    // ขยับ / คะแนนสนามนี้ / คะแนนรวม
+    const sz = Math.max(f, 0.6);
+    if (r.move) {
+      const up = r.move > 0;
+      rcChevrons(ctx, up ? 728 : 740, cy, 26 * sz, up ? -1 : 1, up ? GREEN : RED);
+      if (up) { ctx.font = D(24 * sz); ctx.fillStyle = GREEN; ctx.fillText(String(r.move), 746, cy + 9 * sz); }
+    }
+    ctx.textAlign = 'center';
+    ctx.font = D(46 * sz); ctx.fillStyle = r.score ? GREEN : '#fff';
+    ctx.fillText(scoreTxt(r.score), 835, cy + 16 * sz);
+    rcRound(ctx, RR - 144, y, 144, RH, 14 * Math.min(1, f + 0.2)); ctx.fillStyle = '#0d0d0f'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(String(Math.round(r.total * 10) / 10), RR - 72, cy + 16 * sz);
+    ctx.textAlign = 'left';
+  });
 
-  // ท้าย: สนามหน้า + แถบแดง
+  // ผลจริงด้านล่าง: P1–P4 (+ FL สนามหลัก)
+  const slots = [['2', race.p2], ['1', race.p1], ['3', race.p3], ['4', race.p4]];
+  if (!sum.sprint && race.fl) slots.push(['FL', race.fl]);
+  const lay = slots.length === 5
+    ? [[110, 1665, 168], [294, 1615, 188], [498, 1680, 168], [682, 1717, 146], [844, 1720, 146]]
+    : [[150, 1665, 180], [346, 1615, 200], [562, 1680, 180], [758, 1700, 180]];
+  const sInfo = slots.map(function(s) { return drvInfo(s[1]); });
+  const sImgs = await Promise.all(sInfo.map(function(i) { return rcLoadImg(i ? (i.pickImg || i.headshot) : ''); }));
+  slots.forEach(function(s, i) {
+    const L = lay[i], p1 = s[0] === '1';
+    const by = rcDriverCard(ctx, {
+      x: L[0], y: L[1], w: L[2], h: 1950 - L[1], k: 24, style: drvStyle(sInfo[i]), num: s[0], numSize: 78, numX: 14, numY: 14,
+      img: sImgs[i], imgScale: p1 ? 1.72 : 1.5, imgCx: p1 ? 0.56 : 0.6, imgBottom: p1 ? 0 : 10, barH: 36
+    });
+    if (s[1]) {
+      ctx.font = D(24); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 4;
+      ctx.fillText(rcCode(s[1]), L[0] + L[2] / 2, by + 27);
+      ctx.shadowBlur = 0; ctx.textAlign = 'left';
+    }
+  });
+
+  // ท้าย: แถบแดง + สนามถัดไป
+  rcSlantBar(ctx, 0, 330, H - 12, 12, 1);
+  rcSlantBar(ctx, W - 330, W, H - 12, 12, -1);
   const nx = rcNextRace();
-  ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-  ctx.font = K(600, 28);
-  ctx.fillText(nx ? 'สนามหน้า  ' + rcRaceTitle(nx) : 'จบฤดูกาลแล้ว · ขอบคุณที่ร่วมทายผล', W / 2, y + 30);
-  if (nx) { ctx.font = K(300, 20); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(rcThaiDeadline(nx), W / 2, y + 60); }
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#e10600';
-  rcRound(ctx, L, y + 20, 200, 8, 4); ctx.fill();
-  rcRound(ctx, R - 200, y + 20, 200, 8, 4); ctx.fill();
+  const nxt = nx ? rcRaceTitle(nx).toUpperCase().replace(/ GP$/, ' GRAND PRIX') : 'SEASON COMPLETE';
+  ctx.font = D(19); ctx.textAlign = 'left';
+  const pre = nx ? 'NEXT ' : '', arrow = nx ? '› ' : '';
+  const total = ctx.measureText(pre + arrow + nxt).width;
+  let fx = W / 2 - total / 2;
+  ctx.fillStyle = '#fff'; ctx.fillText(pre, fx, H - 8); fx += ctx.measureText(pre).width;
+  ctx.fillStyle = '#e10600'; ctx.fillText(arrow, fx, H - 8); fx += ctx.measureText(arrow).width;
+  ctx.fillStyle = '#fff'; ctx.fillText(nxt, fx, H - 8);
   return cv;
+}
+// ป้าย DRS×2 ขนาดเล็ก
+function rcDrsPill(ctx, x, y) {
+  ctx.save();
+  ctx.font = '900 14px "Titillium Web", sans-serif';
+  const w = ctx.measureText('DRS×2').width + 14, h = 20;
+  rcRound(ctx, x, y, w, h, 5); ctx.fillStyle = '#00e676'; ctx.fill();
+  ctx.fillStyle = '#002a10'; ctx.textAlign = 'left'; ctx.fillText('DRS×2', x + 7, y + 15);
+  ctx.restore();
 }
 
 function rcShareText(sum) {
