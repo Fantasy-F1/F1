@@ -586,3 +586,68 @@
 .ps-bd-desc { margin-top: 12px; background: rgba(255, 255, 255, 0.04); border-radius: 10px; padding: 8px 12px; font-family: 'Kanit', sans-serif; font-weight: 300; font-size: 0.75rem; color: #aaa; text-align: center; line-height: 1.5; }
 .ps-bd-desc b { font-weight: 600; color: #fff; }
 .ps-bd-desc .ok { color: #22c55e; font-weight: 500; }
+
+/* =========================================================
+   PLAYER CAREER STATS แบบกระจกเต็มหน้า (แบบ B): โครงเดียวกับแผงแอดมิน (css/admin.css .ad-glass)
+   แต่แสงพาด เส้นกราฟ แท็บ และขอบโลโก้เป็นสีทีมของผู้เล่น (--team-color ตั้งบน #statsModal ใน showPlayerStats)
+   แสงพาด (.lg-beam / .lg-dark) ใช้ร่วมกับหน้า Login ใน base.css
+   ========================================================= */
+.ps-glass { --team-color: #e10600; --ps-tc: color-mix(in srgb, var(--team-color) 80%, #fff); }
+.ps-glass .ps-glass-modal { position: relative; overflow: hidden; background: #000 !important; border: 0 !important; border-radius: 0 !important; }
+.ps-glass .ps-glass-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ps-glass .lg-beam {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--team-color) 55%, transparent) 45%, color-mix(in srgb, var(--team-color) 85%, #000) 55%, transparent);
+}
+.ps-glass .ps-glass-head {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 10px;
+  padding: max(16px, env(safe-area-inset-top)) 16px 10px;
+}
+.ps-glass .ps-glass-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ps-tc); box-shadow: 0 0 10px var(--ps-tc); }
+.ps-glass .ps-glass-title { flex: 1; font: 900 16px 'Titillium Web', sans-serif; letter-spacing: 2px; color: #fff; }
+.ps-glass .ps-glass-x {
+  width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; padding: 0; flex: none;
+  background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15);
+  color: rgba(255, 255, 255, .75); font-size: 16px;
+}
+.ps-glass .modal-body { position: relative; z-index: 1; padding: 6px 16px max(24px, env(safe-area-inset-bottom)) !important; }
+.ps-glass .ps-v2 { max-width: 540px; margin: 0 auto; }
+.ps-glass .stats-super-license::before { display: none; }
+
+/* การ์ดกระจก (หัวโปรไฟล์ / กราฟ / แท็บเนื้อหา) */
+.ps-glass .ps-hero,
+.ps-glass .ps-card {
+  border-radius: 26px; margin: 0 0 12px;
+  background: color-mix(in srgb, var(--team-color) 6%, rgba(14, 6, 8, .58));
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .07), 0 20px 50px rgba(0, 0, 0, .55);
+}
+.ps-glass .ps-hero { padding: 20px 16px 16px; }
+.ps-glass .ps-card { padding: 14px 14px 12px; }
+.ps-glass .ps-logo { width: 70px; height: 70px; background: rgba(0, 0, 0, .45);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--team-color) 80%, transparent), 0 0 24px color-mix(in srgb, var(--team-color) 45%, transparent); }
+.ps-glass .ps-team { color: var(--ps-tc) !important; letter-spacing: 4px; }
+.ps-glass .ps-kpi { gap: 40px; }
+.ps-glass .ps-kpi small { color: rgba(255, 255, 255, .55); }
+.ps-glass .ps-chips > * { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.ps-glass .ps-card-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 2px; font: 700 13px 'Titillium Web', sans-serif; letter-spacing: 1px; color: #fff; }
+.ps-glass .ps-card-title i { color: var(--ps-tc); }
+
+/* แท็บแคปซูลแบบแผงแอดมิน: แท็บที่เลือกเป็นสีทีม */
+.ps-glass .ps-tabs { margin: 0 0 12px; padding: 4px; border-radius: 99px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.ps-glass .ps-tabs button { border-radius: 99px; padding: 8px 0; color: rgba(255, 255, 255, .55); }
+.ps-glass .ps-tabs button.active {
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team-color) 95%, transparent), color-mix(in srgb, var(--team-color) 75%, #000));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--team-color) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+/* ทีมสีอ่อน (Haas ขาว / Cadillac ทอง / Mercedes เขียวมิ้นต์): ตัวหนังสือบนแท็บเป็นสีดำให้อ่านออก */
+#statsModal.ps-light-team .ps-tabs button.active { color: #000; }
+.ps-glass .ps-pane-card { padding: 14px 10px 12px; }
+.ps-glass .ps-pane .lbx-bd-item { background: transparent; }
+
+/* เหรียญ: ไม่มีวงสีล้อมรอบ (สีเหรียญอยู่ที่ไอคอนอย่างเดียว) */
+.ps-glass .ps-badges .ps-bd .rc-m,
+.ps-glass .ps-badges .ps-bd.is-sel .rc-m { background: none; box-shadow: none; font-size: 1.75rem; }
+.ps-glass .ps-badges .ps-bd.is-sel .rc-m { transform: scale(1.18); }
+.ps-glass .ps-badges .ps-bd.is-sel b { color: #fff; font-weight: 600; }
+.ps-glass .ps-bd-desc { background: rgba(255, 255, 255, .06); border-radius: 14px; }
