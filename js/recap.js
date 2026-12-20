@@ -691,7 +691,7 @@ async function openRaceShare(raceId) {
   if (typeof triggerHaptic === 'function') triggerHaptic();
   const el = document.createElement('div');
   el.className = 'rc-ov rc-ov-sheet';
-  el.innerHTML = '<div class="rc-sheet"><div class="rc-grab"></div><div class="rc-sheet-t">แชร์สรุปสนามลงกลุ่ม</div><div class="rc-sheet-s">สร้างเป็นรูปพร้อมส่ง (คะแนนรวมทุกคน)</div>' +
+  el.innerHTML = '<div class="rc-sheet"><div class="rc-grab"></div><button type="button" class="rc-sheet-x" data-act="close" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button><div class="rc-sheet-t">แชร์สรุปสนามลงกลุ่ม</div><div class="rc-sheet-s">สร้างเป็นรูปพร้อมส่ง (คะแนนรวมทุกคน)</div>' +
     '<div class="rc-prev"><div class="text-secondary small py-5 text-center">กำลังสร้างการ์ด...</div></div>' +
     '<div class="rc-acts">' +
     '<button type="button" class="rc-ac" data-act="save" disabled><b><i class="fa-solid fa-download"></i></b>Save</button>' +
@@ -704,6 +704,7 @@ async function openRaceShare(raceId) {
   el.addEventListener('click', function(e) {
     if (e.target === el) return close();
     const act = e.target.closest && e.target.closest('[data-act]') && e.target.closest('[data-act]').getAttribute('data-act');
+    if (act === 'close') return close();
     if (act) rcShareAction(act);
   });
   try {

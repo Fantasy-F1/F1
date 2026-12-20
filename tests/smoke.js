@@ -242,6 +242,10 @@ function ixLaps(key) {
   check(await p.locator('.rc-prev img').count() === 1 && await p.locator('.rc-sheet [data-act="share"]:not([disabled])').count() === 1, 'แชร์สรุปสนาม: สร้างรูปการ์ดได้ ปุ่มแชร์พร้อม');
   if (process.env.RC_SHOT) { const src = await p.locator('.rc-prev img').getAttribute('src'); const b64 = await p.evaluate(async u => { const r = await fetch(u); const bl = await r.blob(); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result.split(',')[1]); fr.readAsDataURL(bl); }); }, src); fs.writeFileSync(process.env.RC_SHOT, Buffer.from(b64, 'base64')); }
   check(await p.evaluate(() => rcCleanName('🏆 JOE ♠️') === 'JOE' && rcCleanName('🛸 P\'JO 🚀') === "P'JO" && rcCleanName('⚒️ TANG ⚒') === 'TANG'), 'แชร์สรุปสนาม: ตัดอิโมจิออกจากชื่อผู้เล่น');
+  if (process.env.RC_SHEET) await p.screenshot({ path: process.env.RC_SHEET });
+  check(await p.locator('.rc-sheet-x').isVisible(), 'แชร์สรุปสนาม: มีปุ่ม X ปิดหน้า');
+  await p.locator('.rc-sheet-x').click(); await p.waitForTimeout(500);
+  check(await p.locator('.rc-ov').count() === 0, 'แชร์สรุปสนาม: กดปุ่ม X แล้วปิดหน้าได้');
   await p.evaluate(() => document.querySelectorAll('.rc-ov').forEach(e => e.remove()));
   await p.evaluate(() => setRaceContext('R22-MAIN')); await p.waitForTimeout(3000);
   check(!(await p.locator('#cmShareBtn').isVisible()), 'แชร์สรุปสนาม: ไม่มีปุ่มในสนามที่ยังไม่ประกาศผล');
