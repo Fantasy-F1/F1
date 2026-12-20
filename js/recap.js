@@ -572,7 +572,7 @@ async function rcDrawCard(sum) {
 
   // อันดับ 4 ลงไป: ย่อแถวให้พอดีพื้นที่
   const rest = rows.slice(3);
-  const TOP = 938, AREA = 676;
+  const TOP = 938, AREA = 664; // จบที่ ~1602 เว้นระยะก่อนการ์ดผลจริง (บนสุด 1650)
   const pitch = rest.length ? Math.min(98, (AREA + 10) / rest.length) : 98;
   const RH = pitch - Math.max(4, Math.round(pitch * 0.1));
   const f = RH / 88;
@@ -629,11 +629,12 @@ async function rcDrawCard(sum) {
   });
 
   // ผลจริงด้านล่าง: P1–P4 (+ FL สนามหลัก)
-  const slots = [['2', race.p2], ['1', race.p1], ['3', race.p3], ['4', race.p4]];
+  // ผลจริง เรียงแบบโพเดียม: 4 · 2 · 1 · 3 · FL (สนามหลัก) / 4 · 2 · 1 · 3 (Sprint)
+  const slots = [['4', race.p4], ['2', race.p2], ['1', race.p1], ['3', race.p3]];
   if (!sum.sprint && race.fl) slots.push(['FL', race.fl]);
   const lay = slots.length === 5
-    ? [[110, 1665, 168], [294, 1615, 188], [498, 1680, 168], [682, 1717, 146], [844, 1720, 146]]
-    : [[150, 1665, 180], [346, 1615, 200], [562, 1680, 180], [758, 1700, 180]];
+    ? [[118, 1740, 146], [282, 1695, 168], [468, 1650, 188], [674, 1710, 168], [860, 1745, 146]]
+    : [[160, 1740, 170], [350, 1695, 185], [555, 1650, 205], [780, 1710, 185]];
   const sInfo = slots.map(function(s) { return drvInfo(s[1]); });
   const sImgs = await Promise.all(sInfo.map(function(i) { return rcLoadImg(i ? (i.pickImg || i.headshot) : ''); }));
   slots.forEach(function(s, i) {
