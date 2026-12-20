@@ -643,6 +643,7 @@ async function rcDrawCard(sum) {
       x: L[0], y: L[1], w: L[2], h: 1950 - L[1], k: 24, style: drvStyle(sInfo[i]), num: s[0], numSize: 78, numX: 14, numY: 14,
       img: sImgs[i], imgScale: p1 ? 1.72 : 1.5, imgCx: p1 ? 0.56 : 0.6, imgBottom: p1 ? 0 : 10, barH: 36
     });
+    if (s[0] === 'FL') rcFastestLapTag(ctx, L[0] + 8, by - 34, L[2] - 30);
     if (s[1]) {
       ctx.font = D(24); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
       ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 4;
@@ -664,6 +665,31 @@ async function rcDrawCard(sum) {
   ctx.fillStyle = '#e10600'; ctx.fillText(arrow, fx, H - 8); fx += ctx.measureText(arrow).width;
   ctx.fillStyle = '#fff'; ctx.fillText(nxt, fx, H - 8);
   return cv;
+}
+// ป้าย FASTEST LAP เล็ก (ช่องม่วง + นาฬิกาจับเวลา | ช่องดำ + ตัวหนังสือม่วง, ขอบขาว)
+function rcFastestLapTag(ctx, x, y, w) {
+  const h = Math.round(w * 0.2), PURPLE = '#a63bd9';
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 8;
+  rcRound(ctx, x - 2, y - 2, w + 4, h + 4, 5); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = PURPLE; ctx.fillRect(x, y, h, h);
+  // นาฬิกาจับเวลา
+  const cx = x + h / 2, cy = y + h * 0.56, r = h * 0.27;
+  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = Math.max(1.4, h * 0.07); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillRect(cx - h * 0.07, cy - r - h * 0.17, h * 0.14, h * 0.08);
+  ctx.beginPath(); ctx.moveTo(cx + r * 0.75, cy - r * 0.75); ctx.lineTo(cx + r * 1.0, cy - r * 1.0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + r * 0.55, cy - r * 0.55); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, h * 0.06, 0, Math.PI * 2); ctx.fill();
+  // ตัวหนังสือ
+  let fs = Math.round(h * 0.52);
+  ctx.font = '400 ' + fs + 'px "Russo One", sans-serif';
+  while (fs > 6 && ctx.measureText('FASTEST LAP').width > w - h - 10) { fs--; ctx.font = '400 ' + fs + 'px "Russo One", sans-serif'; }
+  ctx.fillStyle = PURPLE; ctx.textAlign = 'center';
+  ctx.fillText('FASTEST LAP', x + h + (w - h) / 2, y + h / 2 + fs * 0.36);
+  ctx.restore();
 }
 // ป้าย DRS×2 ขนาดเล็ก
 function rcDrsPill(ctx, x, y) {
